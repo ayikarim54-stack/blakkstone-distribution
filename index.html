@@ -14714,13 +14714,30 @@ async function submitStreamEntry(){
     if(error)throw error;
 
     // Update the releases.streams total
+    let totalErr=null;
     if(releaseId){
-      const {data:existing}=await sb.from('stream_entries').select('total').eq('release_id',releaseId);
-      const newTotal=(existing||[]).reduce((a,e)=>a+(e.total||0),0);
-      await sb.from('releases').update({streams:newTotal}).eq('id',releaseId);
+      const {data:existing,error:sumErr}=await sb.from('stream_entries').select('total').eq('release_id',releaseId);
+      if(sumErr)totalErr=sumErr;
+      else{
+        const newTotal=(existing||[]).reduce((a,e)=>a+(e.total||0),0);
+        // The artist's dashboard totals read releases.streams, so this write must be checked: a silent failure here looks saved but changes nothing they can see.
+        const {error:updErr}=await sb.from('releases').update({streams:newTotal}).eq('id',releaseId);
+        if(updErr)totalErr=updErr;
+        else{
+          // A refused update can come back with no error and no change at all, so read the total back.
+          const {data:back}=await sb.from('releases').select('streams').eq('id',releaseId).single();
+          if(!back||(back.streams||0)!==newTotal)totalErr={message:'the database kept the old total'};
+        }
+      }
     }
-
-    toast('Stream entry saved!','ok');
+    if(totalErr){
+      console.error('Stream entry saved, but the release total was not updated:',totalErr);
+      toast('Entry saved, but the release\'s streams total was NOT updated ('+(totalErr.message||'unknown error')+'). The artist\'s dashboard will not show it yet.','err');
+      loadStreamEntries();loadStreamPlatformTotals();
+      return;
+    }
+    if(!releaseId)toast('Entry saved. No release was chosen, so release totals on the artist\'s dashboard are unchanged (it shows in their Analytics chart).','ok');
+    else toast('Stream entry saved!','ok');
     clearStreamForm();
     loadStreamEntries();
     loadStreamPlatformTotals();
