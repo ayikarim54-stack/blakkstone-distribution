@@ -722,6 +722,77 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid rgba(255,255,255,.1);z-index:300;padding:.5rem 0 calc(.5rem + env(safe-area-inset-bottom));justify-content:space-around;align-items:center}
 .chat-widget-btn{position:fixed;bottom:24px;right:24px;z-index:500;width:56px;height:56px;border-radius:50%}
 .chat-widget-popup{position:fixed;bottom:92px;right:24px;z-index:501;width:380px;max-width:calc(100vw - 48px);height:min(620px,calc(100vh - 120px))}
+
+/* ── support chat (artist side) ── */
+.sup-head{position:relative;padding:.75rem .75rem .75rem 1.1rem;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:2px;flex-shrink:0}
+.sup-head-t{flex:1;min-width:0}
+.sup-title{font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sup-sub{font-size:11px;color:rgba(255,255,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sup-ib{width:36px;height:36px;border-radius:8px;border:none;background:transparent;color:rgba(255,255,255,.55);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sup-ib:hover{background:rgba(255,255,255,.08);color:#fff}
+.sup-ib:focus-visible,.sup-send:focus-visible,.sup-topic:focus-visible,.sup-menu button:focus-visible,.sup-conv:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sup-menu{position:absolute;right:8px;top:48px;z-index:5;background:var(--surface2,#16161c);border:1px solid var(--line);border-radius:10px;padding:4px;min-width:200px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.sup-menu button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:none;color:#fff;font-size:13px;padding:8px 10px;border-radius:7px;cursor:pointer;text-align:left}
+.sup-menu button:hover{background:rgba(255,255,255,.08)}
+.sup-menu button.danger{color:#f87171}
+.sup-scroll{flex:1;overflow-y:auto;padding:1rem 1.1rem;min-height:0;overscroll-behavior:contain}
+.sup-hello{margin-bottom:1rem}
+.sup-hello-t{font-size:18px;font-weight:800;color:#fff}
+.sup-hello-s{font-size:12.5px;color:rgba(255,255,255,.5);margin-top:3px;line-height:1.5}
+.sup-day{display:flex;justify-content:center;margin:10px 0 8px}
+.sup-day span{font-size:10.5px;font-weight:600;color:rgba(255,255,255,.4);background:rgba(255,255,255,.06);padding:2px 10px;border-radius:20px}
+.sup-m{display:flex;margin-bottom:6px}
+.sup-m.mine{justify-content:flex-end}
+.sup-b{max-width:82%;min-width:0;padding:8px 11px;border-radius:14px 14px 14px 4px;background:var(--surface2,#1b1b22);border:1px solid var(--line);color:#fff;font-size:13px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+.sup-m.mine .sup-b{border-radius:14px 14px 4px 14px;background:linear-gradient(135deg,rgba(212,175,55,.22),rgba(212,175,55,.1));border-color:rgba(212,175,55,.3)}
+.sup-who{font-size:10.5px;font-weight:700;color:var(--gold);margin-bottom:2px}
+.sup-meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:10px;color:rgba(255,255,255,.4);margin-top:3px;white-space:normal}
+.sup-meta .seen{color:var(--gold)}
+.sup-img{display:block;max-width:100%;max-height:180px;border-radius:8px;margin-top:6px;cursor:zoom-in;object-fit:cover}
+.sup-status{display:flex;align-items:center;gap:8px;justify-content:center;margin:12px 0 4px;font-size:11.5px;color:rgba(255,255,255,.55);flex-wrap:wrap;text-align:center}
+.sup-card{margin:10px 0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);text-align:center;font-size:12.5px;color:rgba(255,255,255,.7)}
+.sup-card b{color:#fff}
+.sup-rate{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.sup-rate button,.sup-small-btn{border:1px solid var(--line);background:var(--surface2,#1b1b22);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.sup-rate button:hover,.sup-small-btn:hover{border-color:var(--gold)}
+.sup-rate button.on{border-color:var(--gold);background:rgba(212,175,55,.15)}
+.sup-card textarea{width:100%;margin-top:8px;background:var(--input-bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:#fff;font-size:12.5px;resize:vertical;min-height:54px;font-family:inherit}
+.sup-pill{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.7)}
+.sup-pill[data-s="open"]{background:rgba(251,191,36,.15);color:#fbbf24}
+.sup-pill[data-s="answered"]{background:rgba(96,165,250,.15);color:#60a5fa}
+.sup-pill[data-s="solved"]{background:rgba(52,211,153,.15);color:#34d399}
+.sup-conv{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:var(--surface2,#1b1b22);border:1px solid var(--line);border-radius:11px;padding:10px 11px;margin-bottom:7px;cursor:pointer;color:#fff;font-family:inherit}
+.sup-conv:hover{border-color:rgba(212,175,55,.5)}
+.sup-conv.unread{border-left:3px solid var(--gold)}
+.sup-conv i.ti{font-size:18px;color:var(--gold);margin-top:1px}
+.sup-conv-t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sup-conv-p{font-size:11.5px;color:rgba(255,255,255,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.sup-conv-r{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;font-size:10.5px;color:rgba(255,255,255,.35)}
+.sup-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.35);margin:14px 0 8px}
+.sup-newbtn{width:100%;justify-content:center;margin-bottom:10px;padding:9px;font-size:13px;font-weight:700;background:var(--gold);color:#111;border:none;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.sup-compose{padding:.7rem 1rem .8rem;border-top:1px solid var(--line);flex-shrink:0;position:relative}
+.sup-compose.drag::after{content:"Drop to attach";position:absolute;inset:4px;border:2px dashed var(--gold);border-radius:12px;background:rgba(10,10,14,.88);color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;z-index:3}
+.sup-topics{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.sup-topic{border:1px solid var(--line);background:transparent;color:rgba(255,255,255,.7);border-radius:20px;min-height:36px;padding:4px 12px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-family:inherit}
+.sup-topic[aria-checked="true"]{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+.sup-row{display:flex;gap:6px;align-items:flex-end}
+.sup-row textarea{flex:1;min-height:38px;max-height:120px;background:var(--input-bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:#fff;font-size:13px;resize:none;font-family:inherit;line-height:1.4}
+.sup-row textarea:focus{outline:none;border-color:var(--gold)}
+.sup-attach{width:38px;height:38px;border:1px solid var(--line);background:var(--input-bg)}
+.sup-send{flex-shrink:0;width:38px;height:38px;border-radius:10px;background:var(--gold);border:none;color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px}
+.sup-send:disabled{opacity:.5;cursor:default}
+@media (max-width:600px){.sup-ib{width:40px;height:40px}.sup-small-btn,.sup-rate button{min-height:40px}}
+.sup-hint{font-size:10.5px;color:rgba(255,255,255,.3);margin-top:5px}
+.sup-attach-preview{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);font-size:12px;color:rgba(255,255,255,.7)}
+.sup-attach-preview img{width:44px;height:44px;border-radius:7px;object-fit:cover}
+.sup-attach-preview span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sup-typing{font-size:11.5px;color:rgba(255,255,255,.55);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.sup-dots{display:inline-flex;gap:3px}
+.sup-dots i{width:5px;height:5px;border-radius:50%;background:var(--gold);display:block;animation:supDot 1.2s infinite ease-in-out}
+.sup-dots i:nth-child(2){animation-delay:.15s}.sup-dots i:nth-child(3){animation-delay:.3s}
+@keyframes supDot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sup-dots i{animation:none;opacity:.7}}
+.sup-closed{font-size:12px;color:rgba(255,255,255,.6);padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
 .chat-bubble-row:hover .chat-bubble-delete{display:flex!important}
 .chat-bubble-delete:hover{background:rgba(239,68,68,.15)!important}
 .mob-nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:.4rem .75rem;cursor:pointer;color:rgba(255,255,255,.4);transition:color .15s;min-width:48px}
@@ -996,6 +1067,104 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
 /* messages, requests, lists */
 :is(#page-admin,.axm) .ax-thread{background:var(--ax-card);border:1px solid var(--ax-line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+/* ── support inbox (admin) ── */
+:is(#page-admin,.axm) .ix{display:grid;grid-template-columns:360px minmax(0,1fr);gap:0;border:1px solid var(--ax-line);border-radius:var(--ax-r);background:var(--ax-card);overflow:hidden;height:min(78vh,760px);min-height:520px}
+:is(#page-admin,.axm) .ix-list{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--ax-line)}
+:is(#page-admin,.axm) .ix-list-h{padding:14px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--ax-line)}
+:is(#page-admin,.axm) .ix-chips{display:flex;gap:6px;flex-wrap:wrap}
+:is(#page-admin,.axm) .ix-chips .ax-chip{min-height:40px;padding:0 12px;font-size:13px}
+:is(#page-admin,.axm) .ix-chips .ax-chip[aria-pressed="true"]{background:var(--ax-gold);border-color:var(--ax-gold);color:var(--ax-ink)}
+:is(#page-admin,.axm) .ix-chips .ax-chip small{font-size:11px;opacity:.75;font-weight:700}
+:is(#page-admin,.axm) .ix-rows{flex:1;overflow-y:auto;min-height:0}
+:is(#page-admin,.axm) .ix-row{appearance:none;font:inherit;color:inherit;text-align:left;display:block;width:100%;background:none;border:none;border-bottom:1px solid var(--ax-line);padding:12px 14px;cursor:pointer;border-left:3px solid transparent}
+:is(#page-admin,.axm) .ix-row:hover{background:rgba(255,255,255,.03)}
+:is(#page-admin,.axm) .ix-row[aria-pressed="true"]{background:rgba(212,175,55,.08);border-left-color:var(--ax-gold)}
+:is(#page-admin,.axm) .ix-row.unread .ix-nm{color:#fff}
+:is(#page-admin,.axm) .ix-row:focus-visible{outline:2px solid var(--ax-gold);outline-offset:-2px}
+:is(#page-admin,.axm) .ix-r1{display:flex;align-items:center;gap:8px}
+:is(#page-admin,.axm) .ix-nm{font-weight:700;font-size:14px;color:var(--ax-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+:is(#page-admin,.axm) .ix-tm{font-size:11.5px;color:var(--ax-t3);flex-shrink:0}
+:is(#page-admin,.axm) .ix-sj{font-size:13px;color:var(--ax-t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+:is(#page-admin,.axm) .ix-pv{font-size:12.5px;color:var(--ax-t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+:is(#page-admin,.axm) .ix-r3{display:flex;align-items:center;gap:6px;margin-top:7px;flex-wrap:wrap}
+:is(#page-admin,.axm) .ix-pill{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(255,255,255,.08);color:var(--ax-t2)}
+:is(#page-admin,.axm) .ix-pill[data-s="open"]{background:rgba(251,191,36,.16);color:var(--ax-warn)}
+:is(#page-admin,.axm) .ix-pill[data-s="answered"]{background:rgba(96,165,250,.16);color:var(--ax-info)}
+:is(#page-admin,.axm) .ix-pill[data-s="solved"]{background:rgba(52,211,153,.16);color:var(--ax-ok)}
+:is(#page-admin,.axm) .ix-pill.topic{background:transparent;border:1px solid var(--ax-line2);color:var(--ax-t3)}
+:is(#page-admin,.axm) .ix-pill.rate{background:transparent;color:var(--ax-t3)}
+:is(#page-admin,.axm) .ix-conv{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+:is(#page-admin,.axm) .ix-conv>#ix-view{display:flex;flex-direction:column;min-height:0;height:100%}
+:is(#page-admin,.axm) .ix-empty{margin:auto;text-align:center;color:var(--ax-t3);padding:40px}
+:is(#page-admin,.axm) .ix-empty i{font-size:34px;display:block;margin-bottom:8px}
+:is(#page-admin,.axm) .ix-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ax-line);flex-wrap:wrap}
+:is(#page-admin,.axm) .ix-head-t{flex:1;min-width:180px}
+:is(#page-admin,.axm) .ix-head-n{font-weight:800;font-size:15px}
+:is(#page-admin,.axm) .ix-head-n button{appearance:none;font:inherit;color:inherit;background:none;border:none;padding:0;min-height:40px;display:inline-flex;align-items:center;cursor:pointer;font-weight:800;text-decoration:underline;text-decoration-color:var(--ax-line2);text-underline-offset:3px}
+:is(#page-admin,.axm) .ix-head-s{font-size:12.5px;color:var(--ax-t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#page-admin,.axm) .ix-back{display:none}
+:is(#page-admin,.axm) .ix-ctx{padding:12px 16px;border-bottom:1px solid var(--ax-line);background:var(--ax-inset);display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;font-size:12.5px}
+:is(#page-admin,.axm) .ix-ctx b{display:block;font-size:11px;font-weight:700;color:var(--ax-t3);margin-bottom:2px}
+:is(#page-admin,.axm) .ix-thread{flex:1;overflow-y:auto;padding:14px 16px;min-height:0}
+:is(#page-admin,.axm) .ix-day{display:flex;justify-content:center;margin:12px 0 8px}
+:is(#page-admin,.axm) .ix-day span{font-size:11px;font-weight:600;color:var(--ax-t3);background:rgba(255,255,255,.06);padding:2px 10px;border-radius:999px}
+:is(#page-admin,.axm) .ix-m{display:flex;margin-bottom:8px}
+:is(#page-admin,.axm) .ix-b{max-width:78%;min-width:0;padding:9px 12px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.06);border:1px solid var(--ax-line2);font-size:14px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap;position:relative}
+:is(#page-admin,.axm) .ix-m.out .ix-b{border-radius:14px 14px 4px 14px;background:rgba(212,175,55,.14);border-color:rgba(212,175,55,.35)}
+:is(#page-admin,.axm) .ix-m{align-items:center;gap:6px}
+:is(#page-admin,.axm) .ix-m.out{flex-direction:row-reverse}
+:is(#page-admin,.axm) .ix-m{justify-content:flex-start}
+:is(#page-admin,.axm) .ix-m.out{justify-content:flex-start}
+:is(#page-admin,.axm) .ix-m .ix-del{flex:0 0 auto}
+:is(#page-admin,.axm) .ix-m .ix-sp{flex:1}
+:is(#page-admin,.axm) .ix-mf{font-size:11px;color:var(--ax-t3);margin-top:4px;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+:is(#page-admin,.axm) .ix-mf .seen{color:var(--ax-gold)}
+:is(#page-admin,.axm) .ix-img{display:block;max-width:100%;max-height:240px;border-radius:8px;margin-top:6px;object-fit:cover}
+:is(#page-admin,.axm) .ix-note{margin:8px 0;padding:9px 12px;border:1px dashed rgba(251,191,36,.55);border-radius:10px;background:rgba(251,191,36,.07);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+:is(#page-admin,.axm) .ix-note .ix-nh{display:flex;gap:6px;align-items:center;font-size:11px;font-weight:700;color:var(--ax-warn);margin-bottom:3px}
+:is(#page-admin,.axm) .ix-note .ix-nh button{margin-left:auto}
+:is(#page-admin,.axm) .ix-note .ix-nd{width:30px;height:30px;font-size:14px}
+:is(#page-admin,.axm) .ix-sys{text-align:center;font-size:12px;color:var(--ax-t3);margin:10px 0}
+:is(#page-admin,.axm) .ix-typing{padding:0 16px 8px;font-size:12px;color:var(--ax-t3);display:flex;align-items:center;gap:6px}
+:is(#page-admin,.axm) .ix-dots{display:inline-flex;gap:3px}
+:is(#page-admin,.axm) .ix-dots i{width:5px;height:5px;border-radius:50%;background:var(--ax-gold);display:block;animation:ixDot 1.2s infinite ease-in-out}
+:is(#page-admin,.axm) .ix-dots i:nth-child(2){animation-delay:.15s}
+:is(#page-admin,.axm) .ix-dots i:nth-child(3){animation-delay:.3s}
+@keyframes ixDot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){:is(#page-admin,.axm) .ix-dots i{animation:none;opacity:.7}}
+:is(#page-admin,.axm) .ix-composer{border-top:1px solid var(--ax-line);padding:12px 16px 14px;position:relative}
+:is(#page-admin,.axm) .ix-composer.drag::after{content:"Drop to attach";position:absolute;inset:6px;border:2px dashed var(--ax-gold);border-radius:12px;background:rgba(8,8,12,.9);color:var(--ax-gold);display:flex;align-items:center;justify-content:center;font-weight:700;z-index:3}
+:is(#page-admin,.axm) .ix-composer.note{background:rgba(251,191,36,.05)}
+:is(#page-admin,.axm) .ix-composer .ax-ta{min-height:76px;max-height:200px}
+:is(#page-admin,.axm) .ix-modes{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+:is(#page-admin,.axm) .ix-modes button{appearance:none;font:inherit;font-size:13px;font-weight:600;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--ax-line2);background:transparent;color:var(--ax-t2);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+:is(#page-admin,.axm) .ix-modes button[aria-selected="true"]{background:var(--ax-gold);border-color:var(--ax-gold);color:var(--ax-ink)}
+:is(#page-admin,.axm) .ix-modes button[id="ix-mode-note"][aria-selected="true"]{background:var(--ax-warn);border-color:var(--ax-warn)}
+:is(#page-admin,.axm) .ix-modehint{font-size:12px;color:var(--ax-t3)}
+:is(#page-admin,.axm) .ix-bar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+:is(#page-admin,.axm) .ix-bar .ix-hint{margin-left:auto;font-size:11.5px;color:var(--ax-t3)}
+:is(#page-admin,.axm) .ix-attach-prev{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 8px;border:1px solid var(--ax-line2);border-radius:10px;font-size:13px}
+:is(#page-admin,.axm) .ix-attach-prev img{width:44px;height:44px;border-radius:7px;object-fit:cover}
+:is(#page-admin,.axm) .ix-attach-prev span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#page-admin,.axm) .ix-pop{position:absolute;bottom:calc(100% + 6px);left:0;z-index:20;min-width:300px;max-width:min(420px,80vw);max-height:300px;overflow-y:auto;background:var(--ax-card);border:1px solid var(--ax-line2);border-radius:12px;padding:6px;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+:is(#page-admin,.axm) .ix-pop .it{display:flex;align-items:flex-start;gap:6px;border-radius:8px}
+:is(#page-admin,.axm) .ix-pop .it:hover{background:rgba(255,255,255,.06)}
+:is(#page-admin,.axm) .ix-pop .use{appearance:none;font:inherit;color:inherit;background:none;border:none;text-align:left;flex:1;min-width:0;padding:8px 10px;cursor:pointer}
+:is(#page-admin,.axm) .ix-pop .use b{display:block;font-size:13px}
+:is(#page-admin,.axm) .ix-pop .use span{display:block;font-size:12px;color:var(--ax-t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#page-admin,.axm) .ix-pop .it .ax-ib{width:28px;height:28px;margin:6px 4px 0 0}
+:is(#page-admin,.axm) .ix-pop .sv{appearance:none;font:inherit;display:flex;width:100%;gap:6px;align-items:center;min-height:44px;padding:8px 10px;border:none;border-top:1px solid var(--ax-line);background:none;color:var(--ax-gold);font-size:13px;font-weight:600;cursor:pointer;margin-top:4px}
+@media (max-width:900px){
+  :is(#page-admin,.axm) .ix{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
+  :is(#page-admin,.axm) .ix-list{border-right:none;max-height:70vh}
+  :is(#page-admin,.axm) .ix-conv{display:none;min-height:70vh;max-height:85vh}
+  :is(#page-admin,.axm) .ix.conv-open .ix-list{display:none}
+  :is(#page-admin,.axm) .ix.conv-open .ix-conv{display:flex}
+  :is(#page-admin,.axm) .ix-back{display:inline-flex}
+  :is(#page-admin,.axm) .ix-b{max-width:80%}
+  :is(#page-admin,.axm) .ix-m .ix-del{width:44px;height:44px}
+  :is(#page-admin,.axm) .ix-note .ix-nd,:is(#page-admin,.axm) .ix-pop .it .ax-ib{width:40px;height:40px;margin:0}
+}
 :is(#page-admin,.axm) .ax-thread-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px 16px;cursor:pointer;border-left:3px solid transparent}
 :is(#page-admin,.axm) .ax-thread-h[data-unread]{border-left-color:var(--ax-gold)}
 :is(#page-admin,.axm) .ax-thread-h:hover{background:rgba(255,255,255,.02)}
@@ -4293,12 +4462,22 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <i class="ti ti-message-circle" style="font-size:24px"></i>
       <span id="chat-widget-badge" style="display:none;position:absolute;top:-2px;right:-2px;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:20px">0</span>
     </button>
-    <div id="chat-widget-popup" class="chat-widget-popup" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5);flex-direction:column;overflow:hidden">
-      <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-shrink:0">
-        <div><div style="font-size:15px;font-weight:800;color:#fff">Chat with us</div><div style="font-size:11px;color:rgba(255,255,255,.4)">Typically reply within 24 hours</div></div>
-        <button onclick="closeSupportChat()" style="background:none;border:none;cursor:pointer;color:rgba(255,255,255,.4);font-size:20px;line-height:1">×</button>
+    <div id="chat-widget-popup" class="chat-widget-popup" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5);flex-direction:column;overflow:hidden" role="dialog" aria-label="Chat with Blakkstone support">
+      <div class="sup-head">
+        <button type="button" id="sup-back" class="sup-ib" onclick="supShowList(false)" aria-label="Back to the conversation" style="display:none"><i class="ti ti-arrow-left"></i></button>
+        <div class="sup-head-t"><div id="sup-title" class="sup-title">Chat with us</div><div id="sup-sub" class="sup-sub">Typically reply within 24 hours</div></div>
+        <button type="button" id="sup-list-btn" class="sup-ib" onclick="supShowList(true)" aria-label="All conversations" title="All conversations"><i class="ti ti-messages"></i></button>
+        <button type="button" id="sup-menu-btn" class="sup-ib" onclick="supToggleMenu()" aria-label="Conversation options" aria-haspopup="true" aria-expanded="false" title="Options" style="display:none"><i class="ti ti-dots-vertical"></i></button>
+        <button type="button" class="sup-ib" onclick="closeSupportChat()" aria-label="Close chat" title="Close"><i class="ti ti-x"></i></button>
+        <div id="sup-menu" class="sup-menu" style="display:none" role="menu">
+          <button type="button" role="menuitem" id="sup-menu-solve" onclick="supMarkSolved()"><i class="ti ti-circle-check"></i> Mark as solved</button>
+          <button type="button" role="menuitem" onclick="supNewConversation()"><i class="ti ti-plus"></i> New conversation</button>
+          <button type="button" role="menuitem" class="danger" onclick="supDeleteActive()"><i class="ti ti-trash"></i> Delete conversation</button>
+        </div>
       </div>
-      <div style="flex:1;overflow-y:auto;padding:1rem 1.25rem;min-height:0">
+      <div class="sup-scroll" id="sup-scroll">
+        <div id="sup-empty" style="display:none">
+          <div class="sup-hello"><div class="sup-hello-t">How can we help?</div><div class="sup-hello-s">Pick a topic and write to us. We reply here and by email.</div></div>
         <div id="support-faq" style="margin-bottom:1.25rem">
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.35);margin-bottom:.625rem">Quick Answers</div>
           <div class="faq-item" onclick="toggleFaq(this)">
@@ -4322,20 +4501,21 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <div class="faq-a">Label plan accounts can invite a Manager or Viewer from Profile → Team Access. Neither can touch billing or payouts.</div>
           </div>
         </div>
-        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.35);margin-bottom:.5rem">Your Messages</div>
+        </div>
+        <div id="sup-list" style="display:none"></div>
         <div id="my-messages-list"></div>
       </div>
-      <div style="padding:.875rem 1.25rem;border-top:1px solid var(--line);flex-shrink:0">
-        <input id="sup-subject" type="text" placeholder="Subject (optional)" style="width:100%;background:var(--input-bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:#fff;font-size:12px;margin-bottom:6px">
-        <div style="display:flex;gap:6px;align-items:flex-end">
-          <textarea id="sup-body" placeholder="Type your message..." style="flex:1;min-height:44px;max-height:100px;background:var(--input-bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:#fff;font-size:13px;resize:vertical"></textarea>
-          <button type="button" onclick="document.getElementById('sup-attachment-input').click()" title="Attach file" style="flex-shrink:0;width:38px;height:38px;border-radius:8px;background:var(--input-bg);border:1px solid var(--line);color:rgba(255,255,255,.5);cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ti ti-paperclip"></i></button>
-          <button id="sup-send-btn" onclick="sendSupportMessage()" title="Send" style="flex-shrink:0;width:38px;height:38px;border-radius:8px;background:var(--gold);border:none;color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center"><i class="ti ti-send"></i></button>
+      <div class="sup-compose" id="sup-compose" ondragover="supDragOver(event)" ondragleave="supDragLeave(event)" ondrop="supDrop(event)">
+        <div id="sup-typing" class="sup-typing" style="display:none" aria-live="polite"><span class="sup-dots"><i></i><i></i><i></i></span> Support is typing…</div>
+        <div id="sup-topics" class="sup-topics" role="radiogroup" aria-label="Topic"></div>
+        <div id="sup-attach-preview" class="sup-attach-preview" style="display:none"></div>
+        <div id="sup-closed-note" class="sup-closed" style="display:none"></div>
+        <div class="sup-row" id="sup-row">
+          <button type="button" class="sup-ib sup-attach" onclick="document.getElementById('sup-attachment-input').click()" title="Attach a file or screenshot" aria-label="Attach a file or screenshot"><i class="ti ti-paperclip"></i></button>
+          <textarea id="sup-body" rows="1" placeholder="Write a message…" aria-label="Message" oninput="supOnInput(this)" onkeydown="supKey(event)" onpaste="supPaste(event)"></textarea>
+          <button id="sup-send-btn" type="button" class="sup-send" onclick="sendSupportMessage()" title="Send" aria-label="Send"><i class="ti ti-send"></i></button>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;margin-top:6px">
-          <span id="sup-attachment-name" style="font-size:11px;color:rgba(255,255,255,.4)"></span>
-          <button type="button" id="sup-attachment-clear" onclick="clearSupportAttachment()" style="display:none;background:none;border:none;cursor:pointer;color:rgba(255,255,255,.35);font-size:14px;padding:0">×</button>
-        </div>
+        <div class="sup-hint" id="sup-hint">Enter to send · Shift+Enter for a new line · paste or drop a screenshot</div>
         <input type="file" id="sup-attachment-input" accept="image/*,.pdf,.doc,.docx" style="display:none" onchange="onSupportAttachmentSelected(this)">
       </div>
     </div>
@@ -4722,41 +4902,82 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 
           <!-- ── MESSAGES ── -->
           <div class="admin-section" id="admin-messages">
-            <div class="ax-grid2 msg">
-              <div>
-                <h2 class="ax-sect" style="margin-top:0">Inbox</h2>
-                <input id="msg-search" class="ax-in" type="text" placeholder="Search by name, email or message…" aria-label="Search messages" oninput="filterAdminMessages(this.value)" style="margin-bottom:14px">
-                <div id="messages-list"></div>
-              </div>
-              <section class="ax-card">
-                <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-send"></i> Send a message</h2></div>
-                <div class="ax-field" style="position:relative">
-                  <label class="ax-lab" for="msg-to">To (email)</label>
-                  <input id="msg-to" class="ax-in" type="text" placeholder="Search by name or email…" autocomplete="off" oninput="onMsgToInput(this.value)" onfocus="onMsgToInput(this.value)">
-                  <div id="msg-to-results" class="ax-pop" style="display:none;left:0;right:0;top:100%;margin-top:4px;max-height:240px;overflow-y:auto"></div>
+            <div class="ix" id="ix">
+              <aside class="ix-list" id="ix-list-pane" aria-label="Conversations">
+                <div class="ix-list-h">
+                  <input id="msg-search" class="ax-in" type="text" placeholder="Search name, email, subject or message…" aria-label="Search conversations" oninput="filterAdminMessages(this.value)">
+                  <div class="ix-chips" id="ix-chips" role="group" aria-label="Filter by status"></div>
+                  <select id="ix-topic" class="ax-sel" aria-label="Filter by topic" onchange="ixSetTopic(this.value)">
+                    <option value="all">All topics</option>
+                    <option value="general">General</option><option value="release">Releases</option><option value="payout">Payouts</option>
+                    <option value="billing">Plans &amp; billing</option><option value="account">Account</option><option value="technical">Something broken</option>
+                  </select>
                 </div>
-                <div class="ax-field"><label class="ax-lab" for="msg-subject">Subject</label><input id="msg-subject" class="ax-in" type="text" placeholder="Message subject"></div>
-                <div class="ax-field">
-                  <div class="ax-lab">Quick replies</div>
-                  <div style="display:flex;flex-wrap:wrap;gap:6px">
-                    <button type="button" class="ax-chip" onclick="insertCannedReply('timing')">Release timing</button>
-                    <button type="button" class="ax-chip" onclick="insertCannedReply('payout')">Payout process</button>
-                    <button type="button" class="ax-chip" onclick="insertCannedReply('mistake')">Fixing a mistake</button>
+                <div id="messages-list" class="ix-rows"></div>
+              </aside>
+              <section class="ix-conv" id="ix-conv-pane" aria-label="Conversation">
+                <div id="ix-empty" class="ix-empty"><i class="ti ti-messages"></i><p>Pick a conversation to read and reply.</p></div>
+                <div id="ix-view" style="display:none">
+                  <div class="ix-head" id="ix-head"></div>
+                  <div class="ix-ctx" id="ix-ctx" style="display:none"></div>
+                  <div class="ix-thread" id="ix-thread"></div>
+                  <div class="ix-typing" id="ix-typing" style="display:none" aria-live="polite"><span class="ix-dots"><i></i><i></i><i></i></span> <span id="ix-typing-who">Artist</span> is typing…</div>
+                  <div class="ix-composer" id="ix-composer" ondragover="ixDragOver(event)" ondragleave="ixDragLeave(event)" ondrop="ixDrop(event)">
+                    <div class="ix-modes" role="tablist" aria-label="Reply or private note">
+                      <button type="button" role="tab" id="ix-mode-reply" aria-selected="true" onclick="ixSetMode('reply')"><i class="ti ti-arrow-back-up"></i> Reply</button>
+                      <button type="button" role="tab" id="ix-mode-note" aria-selected="false" onclick="ixSetMode('note')"><i class="ti ti-lock"></i> Private note</button>
+                      <span class="ix-modehint" id="ix-modehint">The artist gets this by email and in their chat.</span>
+                    </div>
+                    <div id="ix-attach-prev" class="ix-attach-prev" style="display:none"></div>
+                    <textarea id="ix-body" class="ax-ta" rows="3" placeholder="Write a reply…" aria-label="Reply" oninput="ixOnInput(this)" onkeydown="ixKey(event)" onpaste="ixPaste(event)"></textarea>
+                    <div class="ix-bar">
+                      <div style="position:relative">
+                        <button type="button" class="ax-btn sm" id="ix-replies-btn" aria-haspopup="true" aria-expanded="false" onclick="ixToggleReplies()"><i class="ti ti-bolt"></i> Saved replies</button>
+                        <div class="ix-pop" id="ix-replies-pop" style="display:none" role="menu"></div>
+                      </div>
+                      <button type="button" class="ax-btn sm" id="ix-attach-btn" onclick="document.getElementById('ix-file').click()"><i class="ti ti-paperclip"></i> Attach</button>
+                      <input type="file" id="ix-file" accept="image/*,.pdf,.doc,.docx" style="display:none" onchange="ixOnFile(this)">
+                      <span class="ix-hint">Ctrl+Enter to send</span>
+                      <button type="button" class="ax-btn primary" id="ix-send" onclick="ixSend()"><i class="ti ti-send"></i> <span id="ix-send-t">Send reply</span></button>
+                    </div>
                   </div>
                 </div>
-                <div class="ax-field"><label class="ax-lab" for="msg-body">Message</label><textarea id="msg-body" class="ax-ta" placeholder="Type your message…"></textarea></div>
-                <div class="ax-field">
-                  <div class="ax-lab">Attachment (optional)</div>
-                  <div class="ax-attach">
-                    <button type="button" class="ax-btn sm" onclick="document.getElementById('msg-attachment-input').click()"><i class="ti ti-paperclip"></i> Attach file</button>
-                    <span id="msg-attachment-name" class="ax-sm"></span>
-                    <button type="button" id="msg-attachment-clear" class="ax-ib" aria-label="Remove attachment" onclick="clearAdminAttachment()" style="display:none"><i class="ti ti-x"></i></button>
-                  </div>
-                  <input type="file" id="msg-attachment-input" accept="image/*,.pdf,.doc,.docx" style="display:none" onchange="onAdminAttachmentSelected(this)">
-                </div>
-                <button type="button" class="ax-btn primary block" onclick="sendAdminMessage()"><i class="ti ti-send"></i> Send message</button>
               </section>
             </div>
+            <section class="ax-card" style="margin-top:18px">
+              <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-send"></i> Start a new conversation</h2></div>
+              <div class="ax-grid2">
+                <div>
+                  <div class="ax-field" style="position:relative">
+                    <label class="ax-lab" for="msg-to">To (email)</label>
+                    <input id="msg-to" class="ax-in" type="text" placeholder="Search by name or email…" autocomplete="off" oninput="onMsgToInput(this.value)" onfocus="onMsgToInput(this.value)">
+                    <div id="msg-to-results" class="ax-pop" style="display:none;left:0;right:0;top:100%;margin-top:4px;max-height:240px;overflow-y:auto"></div>
+                  </div>
+                  <div class="ax-field"><label class="ax-lab" for="msg-subject">Subject</label><input id="msg-subject" class="ax-in" type="text" placeholder="Message subject"></div>
+                  <div class="ax-field">
+                    <div class="ax-lab">Quick replies</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                      <button type="button" class="ax-chip" onclick="insertCannedReply('timing')">Release timing</button>
+                      <button type="button" class="ax-chip" onclick="insertCannedReply('payout')">Payout process</button>
+                      <button type="button" class="ax-chip" onclick="insertCannedReply('mistake')">Fixing a mistake</button>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <div class="ax-field"><label class="ax-lab" for="msg-body">Message</label><textarea id="msg-body" class="ax-ta" placeholder="Type your message…"></textarea></div>
+                  <div class="ax-field">
+                    <div class="ax-lab">Attachment (optional)</div>
+                    <div class="ax-attach">
+                      <button type="button" class="ax-btn sm" onclick="document.getElementById('msg-attachment-input').click()"><i class="ti ti-paperclip"></i> Attach file</button>
+                      <span id="msg-attachment-name" class="ax-sm"></span>
+                      <button type="button" id="msg-attachment-clear" class="ax-ib" aria-label="Remove attachment" onclick="clearAdminAttachment()" style="display:none"><i class="ti ti-x"></i></button>
+                    </div>
+                    <input type="file" id="msg-attachment-input" accept="image/*,.pdf,.doc,.docx" style="display:none" onchange="onAdminAttachmentSelected(this)">
+                  </div>
+                  <button type="button" class="ax-btn primary block" onclick="sendAdminMessage()"><i class="ti ti-send"></i> Send message</button>
+                </div>
+              </div>
+            </section>
           </div>
 
           <!-- ── BROADCAST ── -->
@@ -6176,6 +6397,7 @@ function paywallPay(plan){
   updateRateNote();
 }
 async function logout(){
+  supResetState();
   await sb.auth.signOut();user=null;profile=null;
   const lr=document.getElementById('lnav-right');
   if(lr) lr.innerHTML='<button class="btn btn-ghost btn-sm" onclick="showAuth(\'login\')">Log in</button><button class="btn btn-gold btn-sm" onclick="showAuth(\'signup\')"><i class="ti ti-rocket"></i> Get started</button>';
@@ -6375,7 +6597,7 @@ function enterDashboard(){
     // reply arrives via realtime while already logged in — otherwise
     // unread replies from a previous session would show no indication
     // until something new happened to arrive during this one.
-    if(user)loadMySupportMessages();
+    if(user)loadMySupportMessages().then(supApplyDeepLink);
     const name=profile?.full_name||profile?.artist_name||user.email.split('@')[0];
     const initials=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
     const adminNow=isAdmin();
@@ -6510,7 +6732,6 @@ function goPage(id,el){
   startPageProgress();
   if(_wizardAutosaveTimer){clearInterval(_wizardAutosaveTimer);_wizardAutosaveTimer=null;}
   if(_analyticsTickTimer){clearInterval(_analyticsTickTimer);_analyticsTickTimer=null;}
-  if(_supportRealtimeChannel){try{sb.removeChannel(_supportRealtimeChannel);}catch(e){}_supportRealtimeChannel=null;}
   if(_previewingTrackId){
     const previewAudio=document.getElementById('wiz-audio-preview');
     if(previewAudio){previewAudio.pause();previewAudio.src='';}
@@ -6563,7 +6784,6 @@ window.addEventListener('popstate',function(e){
   if(page!=='submit')wzOnLeave();
   if(_wizardAutosaveTimer){clearInterval(_wizardAutosaveTimer);_wizardAutosaveTimer=null;}
   if(_analyticsTickTimer){clearInterval(_analyticsTickTimer);_analyticsTickTimer=null;}
-  if(_supportRealtimeChannel){try{sb.removeChannel(_supportRealtimeChannel);}catch(e){}_supportRealtimeChannel=null;}
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById('page-'+page)?.classList.add('active');
   document.querySelectorAll('.tnav-item').forEach(n=>n.classList.remove('active'));
@@ -6611,10 +6831,6 @@ function logAudit(targetReleaseId,targetUserId,field,oldValue,newValue){
   }).then(({error})=>{if(error)console.error('Audit log insert error ('+field+'):',error);});
 }
 const _messageMap={};
-const _threadIds={};
-let _allMessageThreads=[];
-const _supportThreadIds={};
-const _supportThreadSubjects={};
 async function _softDeleteMessage(id,field){
   const otherField=field==='deleted_by_admin'?'deleted_by_artist':'deleted_by_admin';
   const msg=_messageMap[id];
@@ -6663,12 +6879,6 @@ async function deleteSupportThread(ids){
   else if(succeeded>0)toast(succeeded+' of '+ids.length+' messages deleted — some failed, see above','err');
   else toast('Could not delete this conversation','err');
   loadMySupportMessages();
-}
-function continueSupportThread(threadId){
-  const subject=_supportThreadSubjects[threadId]||'';
-  const subEl=document.getElementById('sup-subject');if(subEl)subEl.value=subject;
-  document.getElementById('sup-body')?.focus();
-  document.getElementById('sup-subject')?.closest('.profcard')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function normalizeSubjectKey(s){
   let x=(s||'General').trim();
@@ -8609,12 +8819,7 @@ async function loadPayout(){
   }).join('');
 }
 function contactSupportAboutPayout(amount){
-  openSupportChat();
-  setTimeout(()=>{
-    const subjEl=document.getElementById('sup-subject');const bodyEl=document.getElementById('sup-body');
-    if(subjEl)subjEl.value='Failed payout — $'+amount;
-    if(bodyEl){bodyEl.value='Hi, my payout of $'+amount+' failed and I\'d like help resolving it.';bodyEl.focus();}
-  },150);
+  openSupportChat({topic:'payout',subject:'Failed payout — $'+amount,body:'Hi, my payout of $'+amount+' failed and I\'d like help resolving it.'});
 }
 function fillMaxWithdraw(){
   const label=document.getElementById('payout-available-label');
@@ -13793,112 +13998,6 @@ async function loadAdminReports(){
     if(trendEl) trendEl.innerHTML=kv2('This month','$'+thisMonthTotal.toFixed(2),'var(--ax-ok)')+kv2('Last month','$'+lastMonthTotal.toFixed(2),'var(--ax-t2)')+kv2('Change','<i class="ti ti-trending-'+(up?'up':'down')+'"></i> '+(up?'+':'')+delta+'%',up?'var(--ax-ok)':'var(--ax-bad)');
   }catch(e){console.warn('loadAdminReports:',e);}
 }
-async function loadAdminMessages(){
-  const container=document.getElementById('messages-list');if(!container)return;
-  try{
-    const {data,error}=await sb.from('messages').select('*').order('created_at',{ascending:false}).limit(50);
-    if(error)throw error;
-    (data||[]).forEach(m=>{_messageMap[m.id]=m;});
-    const visible=(data||[]).filter(m=>!m.deleted_by_admin&&!m.broadcast_batch_id);
-    const unread=visible.filter(m=>!m.read_at&&m.direction==='in').length;
-    axBadge('msg-alert',unread);
-    if(!visible.length){container.innerHTML=axEmpty('ti-message-off','No messages yet.');return;}
-    // Resolve real artist names for both directions — profiles keyed by id (covers 'in' messages via from_id)
-    // AND by lowercased email (covers 'out' messages, which only ever store to_email, no to_id column exists)
-    const {data:profList}=await sb.from('profiles').select('id,artist_name,full_name,email,account_id');
-    const profileMap={};
-    (profList||[]).forEach(p=>{
-      profileMap[p.id]=p;
-      if(p.email)profileMap[p.email.toLowerCase()]=p;
-    });
-    const threads=groupMessagesByThread(visible,profileMap);
-    _allMessageThreads=threads;
-    const searchVal=document.getElementById('msg-search')?.value||'';
-    renderMessageThreads(searchVal?filterThreadsByQuery(threads,searchVal):threads);
-  }catch(e){
-    console.error('Messages load error:',e);
-    container.innerHTML=axEmpty('ti-message-off',"Couldn't load messages: "+(e.message||e.details||JSON.stringify(e)),'err');
-  }
-}
-function groupMessagesByThread(messages,profileMap){
-  const threadsByKey={};
-  messages.forEach(m=>{
-    const rawKey=m.direction==='in'?m.from_email:(m.to_email||m.from_email||'');
-    const key=(rawKey||'').toLowerCase().trim();
-    if(!key)return;
-    if(!threadsByKey[key]){
-      const prof=profileMap[m.from_id]||profileMap[key];
-      threadsByKey[key]={key,email:key,name:prof?.artist_name||prof?.full_name||key,messages:[],unreadCount:0,lastTime:m.created_at};
-    }
-    const t=threadsByKey[key];
-    t.messages.push(m);
-    if(m.direction==='in'&&!m.read_at)t.unreadCount++;
-    if(new Date(m.created_at)>new Date(t.lastTime))t.lastTime=m.created_at;
-  });
-  const threads=Object.values(threadsByKey);
-  threads.forEach(t=>t.messages.sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)));
-  threads.sort((a,b)=>new Date(b.lastTime)-new Date(a.lastTime));
-  return threads;
-}
-function filterThreadsByQuery(threads,query){
-  const q=query.toLowerCase().trim();
-  if(!q)return threads;
-  return threads.filter(t=>
-    (t.name||'').toLowerCase().includes(q)
-    ||(t.email||'').toLowerCase().includes(q)
-    ||t.messages.some(m=>(m.body||'').toLowerCase().includes(q))
-  );
-}
-function filterAdminMessages(query){
-  renderMessageThreads(filterThreadsByQuery(_allMessageThreads,query));
-}
-function renderMessageThreads(threads){
-  const container=document.getElementById('messages-list');if(!container)return;
-  if(!threads.length){container.innerHTML=axEmpty('ti-message-off','No messages yet.');return;}
-  container.innerHTML=threads.map((t,i)=>{
-    const last=t.messages[t.messages.length-1];
-    const lastPreview=(last.body||'').slice(0,80)+((last.body||'').length>80?'…':'');
-    const lastTime=t.lastTime?new Date(t.lastTime).toLocaleString('en-GB'):'—';
-    const threadId='thread-'+i;
-    const expanded=i===0;
-    _threadIds[threadId]=t.messages.map(m=>m.id);
-    return '<div class="ax-thread">'
-      +'<div class="ax-thread-h" role="button" tabindex="0" aria-expanded="'+(expanded?'true':'false')+'" aria-controls="'+threadId+'-body" onclick="toggleMessageThread(\''+threadId+'\')" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();toggleMessageThread(\''+threadId+'\')}"'+(t.unreadCount>0?' data-unread':'')+'>'
-        +'<div style="min-width:0"><div class="nm"><span>'+esc(t.name)+'</span>'+(t.unreadCount>0?'<span class="ax-badge">'+t.unreadCount+'</span>':'')+'</div>'
-        +'<div class="em">'+esc(t.email)+'</div>'
-        +'<div class="pv">'+esc(lastPreview)+'</div></div>'
-        +'<div class="meta">'
-          +'<div style="display:flex;align-items:center;gap:8px"><span>'+lastTime+'</span><button type="button" class="ax-ib danger" title="Delete conversation" aria-label="Delete conversation" onclick="event.stopPropagation();deleteAdminThread(_threadIds[\''+threadId+'\'])"><i class="ti ti-trash"></i></button></div>'
-          +'<span>'+t.messages.length+' message'+(t.messages.length===1?'':'s')+' <i class="ti ti-chevron-down" id="'+threadId+'-chevron" style="transition:transform .15s'+(expanded?';transform:rotate(180deg)':'')+'"></i></span>'
-        +'</div>'
-      +'</div>'
-      +'<div class="ax-thread-b" id="'+threadId+'-body" style="display:'+(expanded?'block':'none')+'">'
-        +t.messages.map(m=>{
-          const isIn=m.direction==='in';
-          const actions=(isIn?'<button type="button" class="ax-btn sm primary" onclick="event.stopPropagation();replyToMessage(\''+m.id+'\')"><i class="ti ti-arrow-back-up"></i> Reply</button>':'')
-            +(isIn&&!m.read_at?'<button type="button" class="ax-btn sm" onclick="event.stopPropagation();markRead(\''+m.id+'\')">Mark read</button>':'');
-          return axBubble(m,m.direction==='out','deleteAdminMessage',actions,m.subject);
-        }).join('')
-      +'</div>'
-    +'</div>';
-  }).join('');
-}
-function toggleMessageThread(threadId){
-  const body=document.getElementById(threadId+'-body');
-  const chevron=document.getElementById(threadId+'-chevron');
-  if(!body)return;
-  const opening=body.style.display==='none';
-  body.style.display=opening?'block':'none';
-  const hd=body.previousElementSibling;if(hd&&hd.classList.contains('ax-thread-h'))hd.setAttribute('aria-expanded',opening?'true':'false');
-  if(chevron)chevron.style.transform=opening?'rotate(180deg)':'rotate(0deg)';
-}
-function replyToMessage(id){
-  const m=_messageMap[id];if(!m)return;
-  const toEl=document.getElementById('msg-to');if(toEl)toEl.value=m.from_email||'';
-  const subEl=document.getElementById('msg-subject');if(subEl)subEl.value=m.subject?(/^re:\s*/i.test(m.subject)?m.subject:'Re: '+m.subject):'';
-  const bodyEl=document.getElementById('msg-body');if(bodyEl){bodyEl.value='';bodyEl.focus();}
-  toEl?.closest('.ax-card,.adm-card')?.scrollIntoView({behavior:'smooth',block:'start'});
-}
 async function loadNotifications(){
   const container=document.getElementById('notifications-list');if(!container)return;
   try{
@@ -14074,6 +14173,465 @@ function insertCannedReply(type){
   el.value=el.value.trim()?el.value.trim()+'\n\n'+text:text;
   el.focus();
 }
+// ── SUPPORT INBOX (ADMIN) · conversations, status, notes, saved replies ──
+const IX_STATUS=[['all','All'],['open','Needs reply'],['answered','Answered'],['solved','Solved']];
+const IX_TOPIC_LABEL={general:'General',release:'Releases',payout:'Payouts',billing:'Plans & billing',account:'Account',technical:'Something broken'};
+const IX_PLAN_LABEL={free:'Free',solo_paid:'Solo',artist_plus:'Artist Plus',label:'Label',admin:'Admin'};
+const IX_BUILTIN_REPLIES=[
+  {id:'b:timing',title:'Release timing',body:CANNED_REPLIES.timing,builtin:true},
+  {id:'b:payout',title:'Payout process',body:CANNED_REPLIES.payout,builtin:true},
+  {id:'b:mistake',title:'Fixing a mistake',body:CANNED_REPLIES.mistake,builtin:true}
+];
+const _ix={convs:[],profByEmail:{},profById:{},notes:{},ctx:{},replies:[],repliesLoaded:false,status:'all',topic:'all',q:'',active:null,mode:'reply',
+  legacy:false,loading:null,again:false,typingUntil:0,typingHideT:null,typingCh:null,typingKey:null,lastTyping:0,rt:null,pollT:null,file:null,sending:false,ctxOpen:false,renderKey:''};
+function ixActive(){return _ix.convs.find(c=>c.id===_ix.active)||null;}
+function ixFmtTime(d){return new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+function ixAgo(d){
+  const s=(Date.now()-new Date(d))/1000;
+  if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';
+  return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+}
+function ixIsMessagesTabOpen(){return !!document.getElementById('admin-messages')?.classList.contains('active');}
+async function loadAdminMessages(){
+  if(!document.getElementById('messages-list'))return;
+  if(_ix.loading){_ix.again=true;return _ix.loading;}
+  _ix.loading=ixLoad();
+  try{await _ix.loading;}finally{_ix.loading=null;}
+  if(_ix.again){_ix.again=false;return loadAdminMessages();}
+}
+async function ixLoad(){
+  const container=document.getElementById('messages-list');
+  try{
+    const [mr,cr,pr]=await Promise.all([
+      sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
+      sb.from('support_conversations').select('*').order('last_message_at',{ascending:false}).limit(300),
+      sb.from('profiles').select('id,artist_name,full_name,email,account_id,plan,created_at')
+    ]);
+    if(mr.error)throw mr.error;
+    _ix.legacy=!!cr.error;
+    const profs=pr.data||[];
+    _ix.profById={};_ix.profByEmail={};
+    profs.forEach(p=>{_ix.profById[p.id]=p;if(p.email)_ix.profByEmail[p.email.toLowerCase()]=p;});
+    const all=(mr.data||[]);
+    all.forEach(m=>{_messageMap[m.id]=m;});
+    const vis=all.filter(m=>!m.deleted_by_admin&&!m.broadcast_batch_id).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    const byConv={},loose=[];
+    vis.forEach(m=>{if(m.conversation_id&&!_ix.legacy)(byConv[m.conversation_id]=byConv[m.conversation_id]||[]).push(m);else loose.push(m);});
+    const convs=[];
+    (cr.data||[]).forEach(c=>{
+      const ms=byConv[c.id];if(!ms||!ms.length)return;
+      const p=_ix.profById[c.user_id];
+      convs.push({...c,messages:ms,email:(p?.email||'').toLowerCase(),name:p?.artist_name||p?.full_name||p?.email||'Unknown artist',prof:p||null});
+    });
+    const lg={};
+    loose.forEach(m=>{
+      const email=((m.direction==='in'?m.from_email:m.to_email)||'').toLowerCase().trim();if(!email)return;
+      const key=email+'|'+normalizeSubjectKey(m.subject);
+      if(!lg[key]){const p=_ix.profByEmail[email]||_ix.profById[m.from_id]||null;lg[key]={id:'lg-'+supHash(key),legacy:true,user_id:p?.id||null,topic:'general',subject:stripReprefix(m.subject)||'General',messages:[],email,name:p?.artist_name||p?.full_name||email,prof:p};}
+      lg[key].messages.push(m);
+    });
+    Object.values(lg).forEach(g=>{
+      const last=g.messages[g.messages.length-1];
+      g.last_message_at=last.created_at;g.last_direction=last.direction;
+      g.status=(Date.now()-new Date(last.created_at))>14*864e5?'solved':(last.direction==='out'?'answered':'open');
+      g.rating=null;convs.push(g);
+    });
+    convs.forEach(c=>{c.unread=c.messages.filter(m=>m.direction==='in'&&!m.read_at).length;});
+    _ix.convs=convs;
+    axBadge('msg-alert',convs.reduce((n,c)=>n+c.unread,0));
+    if(_ix.active&&!ixActive())_ix.active=null;
+    ixRender();
+    ixStartRealtime();
+    if(_ix.active)ixAfterOpen(false);
+  }catch(e){
+    console.error('Messages load error:',e);
+    if(container)container.innerHTML=axEmpty('ti-message-off',"Couldn't load messages: "+(e.message||e.details||JSON.stringify(e)),'err');
+  }
+}
+function ixSorted(){
+  const q=_ix.q.toLowerCase().trim();
+  let list=_ix.convs.filter(c=>{
+    if(_ix.status!=='all'&&c.status!==_ix.status)return false;
+    if(_ix.topic!=='all'&&c.topic!==_ix.topic)return false;
+    if(!q)return true;
+    return (c.name||'').toLowerCase().includes(q)||(c.email||'').toLowerCase().includes(q)||(c.subject||'').toLowerCase().includes(q)
+      ||(IX_TOPIC_LABEL[c.topic]||'').toLowerCase().includes(q)||(c.prof?.account_id||'').toLowerCase().includes(q)
+      ||c.messages.some(m=>(m.body||'').toLowerCase().includes(q));
+  });
+  list=list.slice().sort((a,b)=>{
+    if((a.unread>0)!==(b.unread>0))return a.unread>0?-1:1;
+    return new Date(b.last_message_at)-new Date(a.last_message_at);
+  });
+  return list;
+}
+function ixRender(){
+  ixRenderChips();ixRenderRows();ixRenderConv();
+}
+function ixRenderChips(){
+  const el=document.getElementById('ix-chips');if(!el)return;
+  const n=s=>s==='all'?_ix.convs.length:_ix.convs.filter(c=>c.status===s).length;
+  el.innerHTML=IX_STATUS.map(([k,l])=>'<button type="button" class="ax-chip" data-f="'+k+'" aria-pressed="'+(_ix.status===k)+'" onclick="ixSetStatus(\''+k+'\')">'+l+' <small>'+n(k)+'</small></button>').join('');
+}
+function ixRenderRows(){
+  const el=document.getElementById('messages-list');if(!el)return;
+  const list=ixSorted();
+  if(!list.length){
+    el.innerHTML=axEmpty('ti-message-off',_ix.convs.length?'No conversations match.':'No messages yet.');
+    return;
+  }
+  el.innerHTML=list.map(c=>{
+    const last=c.messages[c.messages.length-1];
+    const pv=(last.direction==='out'?'You: ':'')+(last.body||(last.attachment_name?'Attachment':''));
+    return '<button type="button" class="ix-row'+(c.unread?' unread':'')+'" data-id="'+esc(c.id)+'" aria-pressed="'+(c.id===_ix.active)+'" onclick="ixOpen(\''+esc(c.id)+'\')">'
+      +'<div class="ix-r1"><span class="ix-nm">'+esc(c.name)+'</span>'+(c.unread?'<span class="ax-badge">'+c.unread+'</span>':'')+'<span class="ix-tm">'+ixAgo(c.last_message_at)+'</span></div>'
+      +'<div class="ix-sj">'+esc(c.subject||'(no subject)')+'</div>'
+      +'<div class="ix-pv">'+esc(pv)+'</div>'
+      +'<div class="ix-r3"><span class="ix-pill" data-s="'+esc(c.status)+'">'+esc(ixStatusText(c.status))+'</span><span class="ix-pill topic">'+esc(IX_TOPIC_LABEL[c.topic]||'General')+'</span>'
+      +(c.rating?'<span class="ix-pill rate" title="Artist rating"><i class="ti ti-thumb-'+(c.rating>0?'up':'down')+'"></i></span>':'')+'</div>'
+    +'</button>';
+  }).join('');
+}
+function ixStatusText(s){return s==='open'?'Needs reply':s==='answered'?'Answered':s==='solved'?'Solved':s;}
+function ixSetStatus(s){_ix.status=s;ixRenderChips();ixRenderRows();}
+function ixSetTopic(t){_ix.topic=t;ixRenderRows();}
+function filterAdminMessages(query){_ix.q=query||'';ixRenderRows();}
+function ixOpen(id){
+  _ix.active=id;_ix.mode='reply';_ix.ctxOpen=false;
+  const body=document.getElementById('ix-body');if(body)body.value='';
+  ixClearFile();
+  document.getElementById('ix')?.classList.add('conv-open');
+  ixRender();
+  ixAfterOpen(true);
+  document.getElementById('ix-body')?.focus();
+}
+function ixBack(){document.getElementById('ix')?.classList.remove('conv-open');}
+async function ixAfterOpen(first){
+  const c=ixActive();if(!c)return;
+  ixSubscribeTyping(c);
+  ixMarkRead(c);
+  if(!c.legacy)await ixLoadNotes(c);
+  if(first){ixLoadReplies();ixLoadContext(c);}
+}
+async function ixMarkRead(c){
+  if(!ixIsMessagesTabOpen()||document.hidden)return;
+  const ids=c.messages.filter(m=>m.direction==='in'&&!m.read_at).map(m=>m.id);
+  if(!ids.length)return;
+  const now=new Date().toISOString();
+  c.messages.forEach(m=>{if(ids.includes(m.id))m.read_at=now;});
+  c.unread=0;
+  axBadge('msg-alert',_ix.convs.reduce((n,x)=>n+x.unread,0));
+  ixRenderRows();ixRenderThread(c);
+  const {error}=await sb.from('messages').update({read_at:now}).in('id',ids);
+  if(error){console.error('Mark read error:',error);toast('Could not mark read: '+error.message,'err');}
+}
+async function ixLoadNotes(c){
+  try{
+    const {data,error}=await sb.from('support_notes').select('*').eq('conversation_id',c.id).order('created_at',{ascending:true});
+    if(error)throw error;
+    const before=JSON.stringify((_ix.notes[c.id]||[]).map(n=>n.id));
+    _ix.notes[c.id]=data||[];
+    if(before!==JSON.stringify(_ix.notes[c.id].map(n=>n.id))&&ixActive()?.id===c.id)ixRenderThread(c);
+  }catch(e){console.warn('Notes load:',e);_ix.notes[c.id]=_ix.notes[c.id]||[];}
+}
+async function ixLoadReplies(force){
+  if(_ix.repliesLoaded&&!force)return;
+  try{
+    const {data,error}=await sb.from('support_saved_replies').select('*').order('created_at',{ascending:true});
+    if(error)throw error;
+    _ix.replies=data||[];_ix.repliesLoaded=true;
+  }catch(e){console.warn('Saved replies load:',e);_ix.replies=[];}
+}
+async function ixLoadContext(c){
+  const uid=c.user_id||c.prof?.id;if(!uid)return;
+  const hit=_ix.ctx[uid];
+  if(hit&&Date.now()-hit.at<60000)return;
+  try{
+    const [rr,pp]=await Promise.all([
+      Promise.resolve(sb.from('releases').select('id,title,status').eq('user_id',uid)).catch(()=>({data:[]})),
+      Promise.resolve(sb.from('payouts').select('amount,status').eq('user_id',uid)).catch(()=>({data:[]}))
+    ]);
+    _ix.ctx[uid]={at:Date.now(),releases:rr.data||[],payouts:pp.data||[]};
+    if(ixActive()&&(ixActive().user_id||ixActive().prof?.id)===uid)ixRenderConv();
+  }catch(e){console.warn('Context load:',e);}
+}
+function ixRenderConv(){
+  const c=ixActive();
+  const $=id=>document.getElementById(id);
+  if(!$('ix-view'))return;
+  $('ix-empty').style.display=c?'none':'flex';
+  $('ix-view').style.display=c?'flex':'none';
+  if(!c){document.getElementById('ix')?.classList.remove('conv-open');return;}
+  const uid=c.user_id||c.prof?.id;
+  const dis=c.legacy;
+  $('ix-head').innerHTML='<button type="button" class="ax-ib ix-back" onclick="ixBack()" aria-label="Back to conversations"><i class="ti ti-arrow-left"></i></button>'
+    +'<div class="ix-head-t"><div class="ix-head-n">'+(uid?'<button type="button" onclick="openArtistModal('+jsArg(uid)+','+jsArg(c.name)+')">'+esc(c.name)+'</button>':esc(c.name))+'</div>'
+    +'<div class="ix-head-s">'+esc(c.email||'')+' · '+esc(c.subject||'(no subject)')+'</div></div>'
+    +'<span class="ix-pill topic">'+esc(IX_TOPIC_LABEL[c.topic]||'General')+'</span><span class="ix-pill" data-s="'+esc(c.status)+'">'+esc(ixStatusText(c.status))+'</span>'
+    +'<button type="button" class="ax-btn sm" id="ix-ctx-btn" aria-expanded="'+_ix.ctxOpen+'" onclick="ixToggleCtx()"><i class="ti ti-user-circle"></i> Artist</button>'
+    +(dis?'':(c.status==='solved'
+      ?'<button type="button" class="ax-btn sm" id="ix-status-btn" onclick="ixSetConvStatus(\'open\')"><i class="ti ti-rotate"></i> Reopen</button>'
+      :'<button type="button" class="ax-btn sm" id="ix-status-btn" onclick="ixSetConvStatus(\'solved\')"><i class="ti ti-circle-check"></i> Mark solved</button>'))
+    +'<button type="button" class="ax-ib danger" title="Delete conversation" aria-label="Delete conversation" onclick="ixDeleteActive()"><i class="ti ti-trash"></i></button>';
+  const ctx=$('ix-ctx');
+  ctx.style.display=_ix.ctxOpen?'grid':'none';
+  if(_ix.ctxOpen)ctx.innerHTML=ixCtxHtml(c);
+  ixRenderThread(c);
+  const note=_ix.mode==='note';
+  $('ix-composer').classList.toggle('note',note);
+  $('ix-mode-reply').setAttribute('aria-selected',String(!note));$('ix-mode-note').setAttribute('aria-selected',String(note));
+  $('ix-mode-note').style.display=dis?'none':'';
+  $('ix-modehint').textContent=note?'Only you and your team see this. The artist never does.':'The artist gets this by email and in their chat.';
+  $('ix-body').placeholder=note?'Write a private note…':'Write a reply…';
+  $('ix-send-t').textContent=note?'Save note':'Send reply';
+  $('ix-attach-btn').style.display=note?'none':'';
+  $('ix-replies-btn').style.display=note?'none':'';
+  ixRenderTyping();
+}
+function ixCtxHtml(c){
+  const p=c.prof||{};const uid=c.user_id||p.id;const x=uid?_ix.ctx[uid]:null;
+  const rel=x?x.releases:null;
+  const by={};if(rel)rel.forEach(r=>{by[r.status]=(by[r.status]||0)+1;});
+  const pend=x?x.payouts.filter(o=>o.status==='pending').reduce((s,o)=>s+parseFloat(o.amount||0),0):null;
+  const relTxt=rel?(rel.length+(rel.length?' ('+Object.entries(by).map(([k,v])=>v+' '+k).join(', ')+')':'')):'Loading…';
+  const rate=c.rating?('<div><b>Rating</b>'+(c.rating>0?'Helpful':'Not helpful')+(c.rating_comment?' — “'+esc(c.rating_comment)+'”':'')+'</div>'):'';
+  return '<div><b>Artist name</b>'+esc(p.artist_name||'—')+'</div>'
+    +'<div><b>Legal name</b>'+esc(p.full_name||'—')+'</div>'
+    +'<div><b>Account</b>'+esc(p.account_id||'—')+'</div>'
+    +'<div><b>Plan</b>'+esc(IX_PLAN_LABEL[p.plan]||p.plan||'—')+'</div>'
+    +'<div><b>Joined</b>'+(p.created_at?new Date(p.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—')+'</div>'
+    +'<div><b>Releases</b>'+esc(relTxt)+'</div>'
+    +'<div><b>Pending payouts</b>'+(pend===null?'Loading…':'$'+pend.toFixed(2))+'</div>'
+    +rate;
+}
+function ixToggleCtx(){_ix.ctxOpen=!_ix.ctxOpen;const c=ixActive();if(c){ixRenderConv();ixLoadContext(c);}}
+function ixMsgHtml(m){
+  const out=m.direction==='out';
+  const name=m.attachment_name||'';
+  const u=m.attachment_url?safeUrl(m.attachment_url):'';
+  const img=u&&/\.(png|jpe?g|gif|webp)$/i.test(name);
+  const att=m.attachment_url?(img?'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img class="ix-img" src="'+esc(u)+'" alt="'+esc(name||'Screenshot')+'" loading="lazy"></a>':renderAttachmentChip(m)):'';
+  const tick=out?(m.read_at?'<span class="seen"><i class="ti ti-checks"></i> Seen</span>':'<span><i class="ti ti-check"></i> Sent</span>'):'';
+  return '<div class="ix-m'+(out?' out':'')+'" data-mid="'+esc(m.id)+'"><div class="ix-b">'
+    +(m.body?esc(m.body):'')+att
+    +'<div class="ix-mf"><span>'+ixFmtTime(m.created_at)+'</span>'+(m.via==='email'?'<span>via email</span>':'')+tick+'</div></div>'
+    +'<button type="button" class="ax-ib danger ix-del" title="Delete message" aria-label="Delete message" onclick="event.stopPropagation();deleteAdminMessage(\''+esc(m.id)+'\')"><i class="ti ti-trash"></i></button>'
+    +'<span class="ix-sp"></span></div>';
+}
+function ixRenderThread(c){
+  const el=document.getElementById('ix-thread');if(!el)return;
+  const near=el.scrollHeight-el.scrollTop-el.clientHeight<140;
+  const items=c.messages.map(m=>({t:m.created_at,k:'m',m}));
+  (_ix.notes[c.id]||[]).forEach(n=>items.push({t:n.created_at,k:'n',n}));
+  items.sort((a,b)=>new Date(a.t)-new Date(b.t));
+  let html='',day='';
+  items.forEach(it=>{
+    const d=supDayLabel(it.t);
+    if(d!==day){day=d;html+='<div class="ix-day"><span>'+esc(d)+'</span></div>';}
+    if(it.k==='m')html+=ixMsgHtml(it.m);
+    else html+='<div class="ix-note" data-nid="'+esc(it.n.id)+'"><div class="ix-nh"><i class="ti ti-lock"></i> Private note · '+esc(it.n.author_email||'team')+' · '+ixFmtTime(it.n.created_at)+'<button type="button" class="ax-ib danger ix-nd" title="Delete note" aria-label="Delete note" onclick="ixDeleteNote(\''+esc(it.n.id)+'\')"><i class="ti ti-trash"></i></button></div>'+esc(it.n.body)+'</div>';
+  });
+  if(c.status==='solved'){
+    html+='<div class="ix-sys">Marked solved'+(c.solved_at?' · '+new Date(c.solved_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'')+(c.rating?' · '+(c.rating>0?'👍 helpful':'👎 not helpful')+(c.rating_comment?' — “'+esc(c.rating_comment)+'”':''):'')+'</div>';
+  }
+  el.innerHTML=html;
+  const key=c.id;const changed=_ix.renderKey!==key;_ix.renderKey=key;
+  if(changed||near)el.scrollTop=el.scrollHeight;
+}
+function ixSetMode(m){_ix.mode=m;ixRenderConv();document.getElementById('ix-body')?.focus();}
+async function ixSetConvStatus(status){
+  const c=ixActive();if(!c||c.legacy)return;
+  const {error}=await sb.from('support_conversations').update({status}).eq('id',c.id);
+  if(error){toast('Could not update: '+error.message,'err');return;}
+  logAudit(null,c.user_id||null,'support_status',c.status,status);
+  toast(status==='solved'?'Marked as solved':'Reopened','ok');
+  await loadAdminMessages();
+}
+async function ixDeleteActive(){
+  const c=ixActive();if(!c)return;
+  await deleteAdminThread(c.messages.map(m=>m.id));
+}
+async function ixDeleteNote(id){
+  const c=ixActive();if(!c)return;
+  if(!confirm('Delete this private note?'))return;
+  const {error}=await sb.from('support_notes').delete().eq('id',id);
+  if(error){toast('Could not delete: '+error.message,'err');return;}
+  _ix.notes[c.id]=(_ix.notes[c.id]||[]).filter(n=>n.id!==id);ixRenderThread(c);toast('Note deleted','ok');
+}
+// ── composer ──
+function ixOnInput(el){
+  if(el.value.trim()&&_ix.mode==='reply')ixSendTyping();
+}
+function ixKey(e){
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();ixSend();}
+}
+function ixPaste(e){
+  if(_ix.mode!=='reply')return;
+  const items=(e.clipboardData&&e.clipboardData.items)||[];
+  for(const it of items){
+    if(it.kind==='file'&&/^image\//.test(it.type)){
+      const f=it.getAsFile();if(!f)continue;
+      const ext=(f.type.split('/')[1]||'png').replace('jpeg','jpg');
+      ixSetFile(f.name&&f.name!=='image.png'?f:new File([f],'screenshot-'+Date.now()+'.'+ext,{type:f.type}));
+      e.preventDefault();return;
+    }
+  }
+}
+function ixDragOver(e){if(_ix.mode!=='reply')return;if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files')){e.preventDefault();document.getElementById('ix-composer').classList.add('drag');}}
+function ixDragLeave(e){if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.classList.remove('drag');}
+function ixDrop(e){e.preventDefault();document.getElementById('ix-composer').classList.remove('drag');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f&&_ix.mode==='reply')ixSetFile(f);}
+function ixOnFile(input){if(input.files[0])ixSetFile(input.files[0]);}
+function ixSetFile(file){
+  const err=validateAttachmentFile(file);
+  if(err){toast(err,'err');const i=document.getElementById('ix-file');if(i)i.value='';return;}
+  ixClearFile();
+  _ix.file=file;
+  const box=document.getElementById('ix-attach-prev');
+  box.innerHTML=(/^image\//.test(file.type)?'<img alt="" src="'+URL.createObjectURL(file)+'">':'<i class="ti ti-file-text" style="font-size:22px;color:var(--ax-gold)"></i>')+'<span>'+esc(file.name)+'</span><button type="button" class="ax-ib" aria-label="Remove attachment" onclick="ixClearFile()"><i class="ti ti-x"></i></button>';
+  box.style.display='flex';
+}
+function ixClearFile(){
+  _ix.file=null;
+  const i=document.getElementById('ix-file');if(i)i.value='';
+  const box=document.getElementById('ix-attach-prev');
+  if(box){const im=box.querySelector('img');if(im&&im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);box.innerHTML='';box.style.display='none';}
+}
+async function ixSend(){
+  const c=ixActive();if(!c||_ix.sending)return;
+  const bodyEl=document.getElementById('ix-body');const body=bodyEl.value.trim();
+  const btn=document.getElementById('ix-send');
+  if(_ix.mode==='note'){
+    if(!body){toast('Write a note first','err');return;}
+    _ix.sending=true;btn.disabled=true;
+    try{
+      const {data,error}=await sb.from('support_notes').insert({conversation_id:c.id,author_email:user.email,body}).select('*').single();
+      if(error)throw error;
+      (_ix.notes[c.id]=_ix.notes[c.id]||[]).push(data);
+      bodyEl.value='';ixRenderThread(c);toast('Note saved','ok');
+    }catch(e){console.error('Note save error:',e);toast('Could not save the note: '+(e.message||'try again'),'err');}
+    _ix.sending=false;btn.disabled=false;return;
+  }
+  if(!body&&!_ix.file){toast('Write a reply first','err');return;}
+  const to=c.email;
+  if(!to){toast('This artist has no email on record','err');return;}
+  _ix.sending=true;btn.disabled=true;
+  try{
+    let attachmentUrl=null,attachmentName=null;
+    if(_ix.file){
+      const file=_ix.file;
+      const ext=(file.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin';
+      const path=user.id+'/support/'+Date.now()+'.'+ext;
+      const {error:upErr}=await sb.storage.from('attachments').upload(path,file);
+      if(upErr)throw new Error('Attachment upload failed: '+upErr.message);
+      const {data}=sb.storage.from('attachments').getPublicUrl(path);
+      attachmentUrl=data.publicUrl;attachmentName=file.name;
+    }
+    const subject=/^re:\s*/i.test(c.subject||'')?c.subject:'Re: '+(c.subject||'Your message');
+    const text=body||'(attachment)';
+    let payload={from_id:user.id,from_email:user.email,to_email:to,subject,body:text,direction:'out',read_at:null,attachment_url:attachmentUrl,attachment_name:attachmentName};
+    if(!c.legacy){payload.conversation_id=c.id;payload.via='web';}
+    let {error}=await sb.from('messages').insert(payload);
+    if(error&&/attachment_url|attachment_name/i.test(error.message||'')){
+      delete payload.attachment_url;delete payload.attachment_name;
+      ({error}=await sb.from('messages').insert(payload));
+      if(!error&&attachmentUrl)toast('Reply sent, but the attachment could not be saved — run the message attachments SQL in Supabase','err');
+    }
+    if(error)throw error;
+    bodyEl.value='';ixClearFile();
+    toast('Reply sent','ok');
+    notifyArtistEmail('admin_reply',{subject,body:text,conversationId:c.legacy?null:c.id},to);
+    await loadAdminMessages();
+    const el=document.getElementById('ix-thread');if(el)el.scrollTop=el.scrollHeight;
+  }catch(e){console.error('Send reply error:',e);toast('Could not send: '+(e.message||'please try again.'),'err');}
+  _ix.sending=false;btn.disabled=false;
+}
+// ── saved replies ──
+function ixToggleReplies(force){
+  const pop=document.getElementById('ix-replies-pop'),b=document.getElementById('ix-replies-btn');if(!pop)return;
+  const on=force===undefined?pop.style.display==='none':!!force;
+  if(on)ixRenderReplies();
+  pop.style.display=on?'block':'none';
+  if(b)b.setAttribute('aria-expanded',on?'true':'false');
+}
+function ixRenderReplies(){
+  const pop=document.getElementById('ix-replies-pop');if(!pop)return;
+  const all=[...IX_BUILTIN_REPLIES,..._ix.replies];
+  pop.innerHTML=all.map(r=>'<div class="it"><button type="button" class="use" role="menuitem" onclick="ixUseReply(\''+esc(r.id)+'\')"><b>'+esc(r.title)+'</b><span>'+esc((r.body||'').replace(/\s+/g,' '))+'</span></button>'
+    +(r.builtin?'':'<button type="button" class="ax-ib danger" title="Delete saved reply" aria-label="Delete saved reply '+esc(r.title)+'" onclick="ixDeleteReply(\''+esc(r.id)+'\')"><i class="ti ti-trash"></i></button>')+'</div>').join('')
+    +'<button type="button" class="sv" onclick="ixSaveReply()"><i class="ti ti-plus"></i> Save what I have typed as a reply</button>';
+}
+function ixUseReply(id){
+  const r=[...IX_BUILTIN_REPLIES,..._ix.replies].find(x=>x.id===id);if(!r)return;
+  const el=document.getElementById('ix-body');
+  el.value=el.value.trim()?el.value.trim()+'\n\n'+r.body:r.body;
+  ixToggleReplies(false);el.focus();
+}
+async function ixSaveReply(){
+  const el=document.getElementById('ix-body');const body=el.value.trim();
+  if(!body){toast('Type the reply you want to save first','err');return;}
+  const title=(prompt('Name for this saved reply (for example "Payout is on the way")','')||'').trim();
+  if(!title)return;
+  const {data,error}=await sb.from('support_saved_replies').insert({title:title.slice(0,80),body}).select('*').single();
+  if(error){toast('Could not save: '+error.message,'err');return;}
+  _ix.replies.push(data);ixRenderReplies();toast('Saved reply added','ok');
+}
+async function ixDeleteReply(id){
+  const r=_ix.replies.find(x=>x.id===id);if(!r)return;
+  if(!confirm('Delete the saved reply "'+r.title+'"?'))return;
+  const {error}=await sb.from('support_saved_replies').delete().eq('id',id);
+  if(error){toast('Could not delete: '+error.message,'err');return;}
+  _ix.replies=_ix.replies.filter(x=>x.id!==id);ixRenderReplies();toast('Saved reply deleted','ok');
+}
+document.addEventListener('click',function(e){
+  const pop=document.getElementById('ix-replies-pop');
+  if(pop&&pop.style.display!=='none'&&!pop.contains(e.target)&&!e.target.closest('#ix-replies-btn'))ixToggleReplies(false);
+});
+// ── live updates ──
+function ixSubscribeTyping(c){
+  const uid=c.user_id||c.prof?.id;if(!uid||_ix.typingKey===uid)return;
+  if(_ix.typingCh){try{sb.removeChannel(_ix.typingCh);}catch(e){}_ix.typingCh=null;}
+  _ix.typingKey=uid;
+  _ix.typingCh=sb.channel('support-typing-'+uid,{config:{broadcast:{self:false}}})
+    .on('broadcast',{event:'typing'},({payload})=>{
+      const a=ixActive();
+      if(payload&&payload.role==='artist'&&a&&(a.user_id||a.prof?.id)===uid&&(!payload.conv||payload.conv===a.id||payload.conv==='new'))ixShowTyping();
+    })
+    .subscribe();
+}
+function ixShowTyping(){
+  _ix.typingUntil=Date.now()+5000;ixRenderTyping();
+  clearTimeout(_ix.typingHideT);_ix.typingHideT=setTimeout(ixRenderTyping,5200);
+}
+function ixRenderTyping(){
+  const el=document.getElementById('ix-typing');if(!el)return;
+  const c=ixActive();
+  el.style.display=(c&&Date.now()<_ix.typingUntil)?'flex':'none';
+  const w=document.getElementById('ix-typing-who');if(w&&c)w.textContent=c.name;
+}
+function ixSendTyping(){
+  const c=ixActive();const now=Date.now();
+  if(!c||!_ix.typingCh||now-_ix.lastTyping<2500)return;
+  _ix.lastTyping=now;
+  try{_ix.typingCh.send({type:'broadcast',event:'typing',payload:{role:'admin',conv:c.legacy?null:c.id}});}catch(e){}
+}
+function ixStartRealtime(){
+  if(_ix.rt)return;
+  let t=null;const refresh=()=>{clearTimeout(t);t=setTimeout(()=>loadAdminMessages(),350);};
+  _ix.rt=sb.channel('support-admin-rt')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'to_email=eq.'+ADMIN_EMAIL},payload=>{
+      if(!ixIsMessagesTabOpen())toast('New support message','ok');
+      _ix.typingUntil=0;refresh();
+    })
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages'},refresh)
+    .on('postgres_changes',{event:'*',schema:'public',table:'support_conversations'},refresh)
+    .subscribe();
+  _ix.pollT=setInterval(()=>{if(document.hidden||!ixIsMessagesTabOpen())return;loadAdminMessages();},20000);
+}
+function ixStop(){
+  if(_ix.rt){try{sb.removeChannel(_ix.rt);}catch(e){}_ix.rt=null;}
+  if(_ix.typingCh){try{sb.removeChannel(_ix.typingCh);}catch(e){}_ix.typingCh=null;_ix.typingKey=null;}
+  if(_ix.pollT){clearInterval(_ix.pollT);_ix.pollT=null;}
+  _ix.convs=[];_ix.active=null;_ix.notes={};_ix.ctx={};_ix.profById={};_ix.profByEmail={};_ix.replies=[];_ix.repliesLoaded=false;
+}
 async function sendAdminMessage(){
   const to=document.getElementById('msg-to').value.trim();const body=document.getElementById('msg-body').value.trim();const subject=document.getElementById('msg-subject')?.value.trim()||'Message from Blakkstone';
   if(!to||!body){toast('Fill in email and message','err');return;}
@@ -14090,16 +14648,29 @@ async function sendAdminMessage(){
       attachmentUrl=data.publicUrl;
       attachmentName=file.name;
     }
+    // A message to an artist starts a conversation (when the support tables exist and the address belongs to an artist).
+    let convId=null;
+    const target=_ix.profByEmail[to.toLowerCase()]||null;
+    if(target&&!_ix.legacy){
+      const {data:nc,error:ce}=await sb.from('support_conversations').insert({user_id:target.id,topic:'general',subject}).select('id').single();
+      if(!ce&&nc)convId=nc.id;else if(ce)console.warn('Conversation not created, sending as a plain message:',ce);
+    }
     let insertPayload={from_id:user.id,from_email:user.email,to_email:to,subject,body,direction:'out',read_at:null,attachment_url:attachmentUrl,attachment_name:attachmentName};
+    if(convId){insertPayload.conversation_id=convId;insertPayload.via='web';}
     let {error}=await sb.from('messages').insert(insertPayload);
     if(error&&/attachment_url|attachment_name/i.test(error.message||'')){
       delete insertPayload.attachment_url;delete insertPayload.attachment_name;
       ({error}=await sb.from('messages').insert(insertPayload));
       if(!error&&attachmentUrl)toast('Message sent, but the attachment could not be saved — run the message attachments SQL in Supabase','err');
     }
-    if(error)throw error;
-    document.getElementById('msg-to').value='';document.getElementById('msg-body').value='';clearAdminAttachment();toast('Message sent','ok');loadAdminMessages();
-    notifyArtistEmail('admin_reply',{subject,body},to);
+    if(error){
+      if(convId){try{await sb.from('support_conversations').delete().eq('id',convId);}catch(_){}}
+      throw error;
+    }
+    document.getElementById('msg-to').value='';document.getElementById('msg-body').value='';clearAdminAttachment();toast('Message sent','ok');
+    notifyArtistEmail('admin_reply',{subject,body,conversationId:convId},to);
+    await loadAdminMessages();
+    if(convId)ixOpen(convId);
   }catch(e){console.error('Send admin message error:',e);toast('Could not send: '+(e.message||'please try again.'),'err');}
 }
 function toggleBroadcastPlanRows(){
@@ -14252,72 +14823,505 @@ async function loadBroadcastHistory(){
     }).join('');
   }catch(e){console.error('Broadcast history load error:',e);el.innerHTML=axEmpty('ti-alert-circle','Could not load: '+(e.message||'unknown error'),'err');}
 }
-// ── SUPPORT (ARTIST-FACING) ──────────────────────────────
-function openSupportChat(){
+// ── SUPPORT (ARTIST-FACING) · chat with topics ───────────
+const SUP_TOPICS=[
+  {k:'general',l:'General',i:'ti-help-circle'},
+  {k:'release',l:'Releases',i:'ti-disc'},
+  {k:'payout',l:'Payouts',i:'ti-cash'},
+  {k:'billing',l:'Plans & billing',i:'ti-credit-card'},
+  {k:'account',l:'Account',i:'ti-user'},
+  {k:'technical',l:'Something broken',i:'ti-bug'}
+];
+// An email link like /?chat=<conversation id> opens the chat on that conversation once the artist is signed in.
+let _supDeepLink=(function(){try{const c=new URLSearchParams(window.location.search).get('chat');return c&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(c)?c.toLowerCase():null;}catch(e){return null;}})();
+function supApplyDeepLink(){
+  if(!_supDeepLink||!user)return;
+  const id=_supDeepLink;_supDeepLink=null;
+  try{
+    const u=new URL(window.location.href);u.searchParams.delete('chat');
+    window.history.replaceState(window.history.state,'',u.pathname+(u.search||'')+u.hash);
+  }catch(e){}
+  openSupportChat();
+  setTimeout(()=>{if(_sup.convs.find(c=>c.id===id))supOpenConv(id);},0);
+}
+const _sup={convs:[],msgs:[],ann:[],active:null,view:'chat',topic:'general',legacy:false,loaded:false,
+  typingUntil:0,typingHideT:null,lastTypingSent:0,pollT:null,rtKey:null,loading:null,draft:null,pendingOpen:null,rateDraft:'',sending:false};
+function supTopic(k){return SUP_TOPICS.find(t=>t.k===k)||SUP_TOPICS[0];}
+function supOwnerEmail(){return profile?.email||user?.email;}
+function supIsOpen(){return document.getElementById('chat-widget-popup')?.style.display==='flex';}
+function supHash(s){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
+function supDayLabel(d){
+  const x=new Date(d),n=new Date();
+  const k=v=>v.getFullYear()+'-'+v.getMonth()+'-'+v.getDate();
+  const y=new Date(n);y.setDate(n.getDate()-1);
+  if(k(x)===k(n))return 'Today';
+  if(k(x)===k(y))return 'Yesterday';
+  return x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:x.getFullYear()===n.getFullYear()?undefined:'numeric'});
+}
+function supTime(d){return new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
+function supAgo(d){
+  const s=(Date.now()-new Date(d))/1000;
+  if(s<60)return 'now';if(s<3600)return Math.floor(s/60)+'m';if(s<86400)return Math.floor(s/3600)+'h';
+  return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+}
+function openSupportChat(opts){
   const popup=document.getElementById('chat-widget-popup');
   if(!popup)return;
   popup.style.display='flex';
+  const btn=document.getElementById('chat-widget-btn');if(btn)btn.setAttribute('aria-expanded','true');
   const badge=document.getElementById('chat-widget-badge');if(badge)badge.style.display='none';
-  loadMySupportMessages();
+  _sup.pendingOpen=(opts&&typeof opts==='object'&&!opts.type)?opts:null; // a click event is not options
+  supStartPoll();
+  supLoad().then(()=>{
+    const o=_sup.pendingOpen;_sup.pendingOpen=null;
+    if(o)supNewConversation(o);
+    supMarkSeen();
+  });
 }
 function closeSupportChat(){
   const popup=document.getElementById('chat-widget-popup');
   if(popup)popup.style.display='none';
+  const btn=document.getElementById('chat-widget-btn');if(btn)btn.setAttribute('aria-expanded','false');
+  supToggleMenu(false);supStopPoll();
 }
 function toggleSupportChat(){
-  const popup=document.getElementById('chat-widget-popup');
-  if(!popup)return;
-  if(popup.style.display==='flex')closeSupportChat();
-  else openSupportChat();
+  if(supIsOpen())closeSupportChat();else openSupportChat();
 }
-async function loadMySupportMessages(){
-  const container=document.getElementById('my-messages-list');if(!container||!user)return;
-  // Team members see the OWNER's support conversation, not their own
-  // separate one — this is account history, part of "viewing the
-  // account," the same way releases or payouts are.
-  const contextEmail=profile?.email||user.email;
-  const emEl=document.getElementById('support-my-email');if(emEl)emEl.textContent=contextEmail||'your account email';
-  try{
-    const {data,error}=await sb.from('messages').select('*').or('to_email.eq.'+contextEmail+',from_email.eq.'+contextEmail).order('created_at',{ascending:false}).limit(50);
-    if(error)throw error;
-    (data||[]).forEach(m=>{_messageMap[m.id]=m;});
-    const visible=(data||[]).filter(m=>!m.deleted_by_artist);
-    renderSupportThreads(groupSupportMessagesBySubject(visible));
-    const unread=(data||[]).filter(m=>m.direction==='out'&&!m.read_at);
-    // Only mark as read while the widget is actually open and visible —
-    // this function also runs from the realtime handler below the instant
-    // a new reply arrives, regardless of whether anyone has the widget
-    // open to see it. Marking read unconditionally meant messages were
-    // being marked seen before they were ever actually seen, which in
-    // turn meant the unread badge below could never have anything to show.
-    const widgetOpen=document.getElementById('chat-widget-popup')?.style.display==='flex';
-    if(widgetOpen){
-      unread.forEach(m=>{sb.from('messages').update({read_at:new Date().toISOString()}).eq('id',m.id).then(({error})=>{if(error)console.error('Mark read error:',error);});});
-    }
-    const badge=document.getElementById('chat-widget-badge');
-    if(badge){
-      if(!widgetOpen&&unread.length>0){badge.textContent=unread.length>9?'9+':String(unread.length);badge.style.display='inline-block';}
-      else{badge.style.display='none';}
-    }
-    startSupportRealtime();
-  }catch(e){
-    console.error('My support messages load error:',e);
-    container.innerHTML='<div class="empty"><i class="ti ti-message-off"></i><p>'+esc('Unable to load messages: '+(e.message||e.details||JSON.stringify(e)))+'</p></div>';
-  }
+function supStartPoll(){
+  supStopPoll();
+  _sup.pollT=setInterval(()=>{if(document.hidden||!supIsOpen())return;supLoad(true);},20000);
 }
-function startSupportRealtime(){
+function supStopPoll(){if(_sup.pollT){clearInterval(_sup.pollT);_sup.pollT=null;}}
+function supStopRealtime(){
+  if(_supportRealtimeChannel){try{sb.removeChannel(_supportRealtimeChannel);}catch(e){}_supportRealtimeChannel=null;}
+  if(_sup.typingCh){try{sb.removeChannel(_sup.typingCh);}catch(e){}_sup.typingCh=null;}
+  _sup.rtKey=null;
+}
+function supResetState(){
+  supStopRealtime();supStopPoll();ixStop();
+  Object.assign(_sup,{convs:[],msgs:[],ann:[],active:null,view:'chat',topic:'general',legacy:false,loaded:false,draft:null});
+  clearSupportAttachment();
+  const ml=document.getElementById('my-messages-list');if(ml)ml.innerHTML='';
+  const ll=document.getElementById('sup-list');if(ll)ll.innerHTML='';
+  const bd=document.getElementById('sup-body');if(bd){bd.value='';bd.style.height='auto';}
+  const pp=document.getElementById('chat-widget-popup');if(pp)pp.style.display='none';
+  const bg=document.getElementById('chat-widget-badge');if(bg)bg.style.display='none';
+}
+async function loadMySupportMessages(){return supLoad(true);}
+async function supLoad(quiet){
   if(!user)return;
-  const contextEmail=profile?.email||user.email;
-  if(_supportRealtimeChannel){try{sb.removeChannel(_supportRealtimeChannel);}catch(e){}}
-  _supportRealtimeChannel=sb.channel('support-rt-'+activeAccountId())
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'to_email=eq.'+contextEmail},payload=>{
-      if(payload.new?.direction==='out'){
-        toast('New reply from Blakkstone Support','ok');
-        loadMySupportMessages();
+  if(_sup.loading){_sup.again=true;return _sup.loading;}
+  _sup.loading=(async()=>{
+    const email=supOwnerEmail();
+    const emEl=document.getElementById('support-my-email');if(emEl)emEl.textContent=email||'your account email';
+    try{
+      const [mr,cr]=await Promise.all([
+        sb.from('messages').select('*').or('to_email.eq.'+email+',from_email.eq.'+email).order('created_at',{ascending:false}).limit(300),
+        sb.from('support_conversations').select('*').eq('user_id',activeAccountId()).order('last_message_at',{ascending:false}).limit(60)
+      ]);
+      if(mr.error)throw mr.error;
+      _sup.legacy=!!cr.error;
+      const all=(mr.data||[]);
+      all.forEach(m=>{_messageMap[m.id]=m;});
+      const vis=all.filter(m=>!m.deleted_by_artist).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+      _sup.ann=vis.filter(m=>m.direction==='out'&&m.broadcast_batch_id&&!m.conversation_id);
+      const chat=vis.filter(m=>!(m.direction==='out'&&m.broadcast_batch_id&&!m.conversation_id));
+      const byConv={};const loose=[];
+      chat.forEach(m=>{if(m.conversation_id&&!_sup.legacy)(byConv[m.conversation_id]=byConv[m.conversation_id]||[]).push(m);else loose.push(m);});
+      const convs=[];
+      (cr.data||[]).forEach(c=>{
+        const ms=byConv[c.id]||[];
+        if(!ms.length)return; // fully deleted or never sent
+        convs.push({...c,messages:ms});
+      });
+      // Messages from before topics existed: group by subject so nothing is lost.
+      const lg={};
+      loose.forEach(m=>{const key=normalizeSubjectKey(m.subject);(lg[key]=lg[key]||{id:'legacy-'+supHash(key),legacy:true,topic:'general',subject:stripReprefix(m.subject)||'General',messages:[]}).messages.push(m);});
+      Object.values(lg).forEach(g=>{
+        const last=g.messages[g.messages.length-1];
+        g.last_message_at=last.created_at;g.last_direction=last.direction;
+        g.status=(Date.now()-new Date(last.created_at))>14*864e5?'solved':(last.direction==='out'?'answered':'open');
+        convs.push(g);
+      });
+      convs.sort((a,b)=>new Date(b.last_message_at)-new Date(a.last_message_at));
+      _sup.convs=convs;_sup.msgs=chat;_sup.loaded=true;
+      if(!_sup.active||(_sup.active!=='new'&&!convs.find(c=>c.id===_sup.active))){
+        const cur=convs.find(c=>c.status!=='solved');
+        _sup.active=cur?cur.id:'new';
       }
+      supRender();
+      supUpdateBadge();
+      supStartRealtime();
+    }catch(e){
+      console.error('My support messages load error:',e);
+      const c=document.getElementById('my-messages-list');
+      if(c&&!quiet)c.innerHTML='<div class="empty"><i class="ti ti-message-off"></i><p>'+esc('Unable to load messages: '+(e.message||e.details||JSON.stringify(e)))+'</p></div>';
+    }
+  })();
+  try{await _sup.loading;}finally{_sup.loading=null;}
+  if(_sup.again){_sup.again=false;return supLoad(true);}
+}
+function supUnreadCount(){
+  let n=_sup.ann.filter(m=>!m.read_at).length;
+  _sup.convs.forEach(c=>{n+=c.messages.filter(m=>m.direction==='out'&&!m.read_at).length;});
+  return n;
+}
+function supUpdateBadge(){
+  const badge=document.getElementById('chat-widget-badge');if(!badge)return;
+  const n=supUnreadCount();
+  if(!supIsOpen()&&n>0){badge.textContent=n>9?'9+':String(n);badge.style.display='inline-block';}
+  else badge.style.display='none';
+}
+function supActiveConv(){return _sup.convs.find(c=>c.id===_sup.active)||null;}
+// Mark replies as seen only for what is actually on screen (the open conversation / announcements while the widget is open).
+function supMarkSeen(){
+  if(!supIsOpen()||document.hidden)return;
+  const ids=[];
+  _sup.ann.forEach(m=>{if(!m.read_at)ids.push(m);});
+  if(_sup.view==='chat'){const c=supActiveConv();if(c)c.messages.forEach(m=>{if(m.direction==='out'&&!m.read_at)ids.push(m);});}
+  if(!ids.length)return;
+  const now=new Date().toISOString();
+  ids.forEach(m=>{
+    m.read_at=now;
+    sb.from('messages').update({read_at:now}).eq('id',m.id).then(({error})=>{if(error){console.error('Mark read error:',error);m.read_at=null;}});
+  });
+  supRender();supUpdateBadge();
+}
+function supStartRealtime(){
+  if(!user)return;
+  const email=supOwnerEmail(),owner=activeAccountId();
+  const key=owner+'|'+email;
+  if(_supportRealtimeChannel&&_sup.rtKey===key)return;
+  supStopRealtime();
+  _sup.rtKey=key;
+  const refresh=()=>{supLoad(true).then(()=>supMarkSeen());};
+  _supportRealtimeChannel=sb.channel('support-rt-'+owner)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'to_email=eq.'+email},payload=>{
+      if(payload.new?.direction==='out'){
+        _sup.typingUntil=0;
+        if(!supIsOpen())toast('New reply from Blakkstone Support','ok');
+        refresh();
+      }
+    })
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:'from_email=eq.'+email},()=>refresh())
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'support_conversations',filter:'user_id=eq.'+owner},()=>refresh())
+    .subscribe();
+  _sup.typingCh=sb.channel('support-typing-'+owner,{config:{broadcast:{self:false}}})
+    .on('broadcast',{event:'typing'},({payload})=>{
+      if(payload&&payload.role==='admin'&&(!payload.conv||payload.conv===_sup.active))supShowTyping();
     })
     .subscribe();
 }
+function supShowTyping(){
+  _sup.typingUntil=Date.now()+5000;
+  supRenderTyping();
+  clearTimeout(_sup.typingHideT);
+  _sup.typingHideT=setTimeout(supRenderTyping,5200);
+}
+function supRenderTyping(){
+  const el=document.getElementById('sup-typing');if(!el)return;
+  el.style.display=(Date.now()<_sup.typingUntil&&_sup.view==='chat')?'flex':'none';
+  if(el.style.display==='flex')supScrollBottom(true);
+}
+function supSendTyping(){
+  const now=Date.now();
+  if(!_sup.typingCh||now-_sup.lastTypingSent<2500)return;
+  _sup.lastTypingSent=now;
+  try{_sup.typingCh.send({type:'broadcast',event:'typing',payload:{role:'artist',conv:_sup.active==='new'?null:_sup.active}});}catch(e){}
+}
+function supScrollBottom(onlyIfNear){
+  const sc=document.getElementById('sup-scroll');if(!sc)return;
+  if(onlyIfNear&&sc.scrollHeight-sc.scrollTop-sc.clientHeight>140)return;
+  sc.scrollTop=sc.scrollHeight;
+}
+function supShowList(on){
+  _sup.view=on?'list':'chat';
+  supToggleMenu(false);
+  supRender();
+  if(!on)supMarkSeen();
+}
+function supOpenConv(id){
+  _sup.active=id;_sup.view='chat';supToggleMenu(false);
+  clearSupportAttachment();
+  supRender();supMarkSeen();supScrollBottom();
+  document.getElementById('sup-body')?.focus();
+}
+function supNewConversation(o){
+  o=(o&&typeof o==='object'&&!o.type)?o:{};
+  _sup.active='new';_sup.view='chat';
+  _sup.topic=SUP_TOPICS.find(t=>t.k===o.topic)?o.topic:'general';
+  _sup.draft=o.subject||null;
+  supToggleMenu(false);
+  supRender();
+  const b=document.getElementById('sup-body');
+  if(b){b.value=o.body||'';supOnInput(b);b.focus();}
+}
+function supToggleMenu(force){
+  const m=document.getElementById('sup-menu'),b=document.getElementById('sup-menu-btn');if(!m)return;
+  const on=force===undefined?m.style.display==='none':!!force;
+  m.style.display=on?'block':'none';
+  if(b)b.setAttribute('aria-expanded',on?'true':'false');
+}
+function supPickTopic(k){_sup.topic=k;supRenderTopics();}
+function supRenderTopics(){
+  const el=document.getElementById('sup-topics');if(!el)return;
+  el.innerHTML=SUP_TOPICS.map(t=>'<button type="button" role="radio" class="sup-topic" aria-checked="'+(_sup.topic===t.k)+'" onclick="supPickTopic(\''+t.k+'\')"><i class="ti '+t.i+'"></i>'+esc(t.l)+'</button>').join('');
+}
+function supStatusText(c){
+  if(c.status==='solved')return 'Solved';
+  if(c.status==='answered')return 'Answered';
+  return 'Waiting for reply';
+}
+function supBubble(m){
+  const mine=m.direction==='in';
+  const name=m.attachment_name||'';
+  const img=m.attachment_url&&/\.(png|jpe?g|gif|webp)$/i.test(name)&&safeUrl(m.attachment_url);
+  let att='';
+  if(m.attachment_url){
+    const u=esc(safeUrl(m.attachment_url));
+    att=img?'<a href="'+u+'" target="_blank" rel="noopener"><img class="sup-img" src="'+u+'" alt="'+esc(name||'Screenshot')+'" loading="lazy"></a>'
+      :renderAttachmentChip(m);
+  }
+  const tick=mine?(m.read_at?'<span class="seen" title="Seen by support"><i class="ti ti-checks"></i> Seen</span>':'<span title="Sent"><i class="ti ti-check"></i> Sent</span>'):'';
+  return '<div class="sup-m'+(mine?' mine':'')+'" data-mid="'+esc(m.id)+'"><div class="sup-b">'
+    +(mine?'':'<div class="sup-who">Blakkstone Support</div>')
+    +(m.body?esc(m.body):'')+att
+    +'<div class="sup-meta">'+supTime(m.created_at)+(m.via==='email'?' · via email':'')+(tick?' · '+tick:'')+'</div>'
+    +'</div></div>';
+}
+function supRenderChatBody(c){
+  let html='',day='';
+  c.messages.forEach(m=>{
+    const d=supDayLabel(m.created_at);
+    if(d!==day){day=d;html+='<div class="sup-day"><span>'+esc(d)+'</span></div>';}
+    html+=supBubble(m);
+  });
+  if(c.status==='answered'&&!c.legacy)html+='<div class="sup-status"><span class="sup-pill" data-s="answered">Answered</span><button type="button" class="sup-small-btn" onclick="supMarkSolved()"><i class="ti ti-circle-check"></i> That solved it</button></div>';
+  if(c.status==='solved'){
+    if(c.legacy){
+      html+='<div class="sup-status"><span class="sup-pill" data-s="solved">Closed</span> Reply below to continue this conversation.</div>';
+    }else{
+      const r=c.rating;
+      html+='<div class="sup-card"><b>Marked as solved</b>';
+      if(r){
+        html+='<div style="margin-top:6px">'+(r===1?'<i class="ti ti-thumb-up"></i> You rated this helpful.':'<i class="ti ti-thumb-down"></i> You rated this not helpful.')+(c.rating_comment?'<div style="margin-top:4px;color:rgba(255,255,255,.5)">“'+esc(c.rating_comment)+'”</div>':'')+'</div>';
+      }else{
+        html+='<div style="margin-top:4px">How was the help you got?</div><div class="sup-rate"><button type="button" onclick="supRate(1)"><i class="ti ti-thumb-up"></i> Helpful</button><button type="button" onclick="supRate(-1)"><i class="ti ti-thumb-down"></i> Not helpful</button></div>';
+      }
+      if(r===-1&&!c.rating_comment&&_sup.rateAsk===c.id)html+='<textarea id="sup-rate-comment" maxlength="500" placeholder="What went wrong? (optional)" aria-label="What went wrong"></textarea><div style="margin-top:6px"><button type="button" class="sup-small-btn" onclick="supRateComment()">Send feedback</button></div>';
+      html+='<div style="margin-top:8px"><button type="button" class="sup-small-btn" onclick="supReopen()"><i class="ti ti-rotate"></i> Still need help</button></div></div>';
+    }
+  }
+  return html;
+}
+function supRenderList(){
+  const t=[];
+  t.push('<button type="button" class="sup-newbtn" onclick="supNewConversation()"'+(isTeamViewerOnly()?' disabled style="opacity:.5"':'')+'><i class="ti ti-plus"></i> New conversation</button>');
+  const open=_sup.convs.filter(c=>c.status!=='solved'),done=_sup.convs.filter(c=>c.status==='solved');
+  const row=c=>{
+    const last=c.messages[c.messages.length-1];
+    const un=c.messages.filter(m=>m.direction==='out'&&!m.read_at).length;
+    const tp=supTopic(c.topic);
+    const prev=(last.direction==='in'?'You: ':'')+(last.body||(last.attachment_name?'Attachment':''));
+    return '<button type="button" class="sup-conv'+(un?' unread':'')+'" onclick="supOpenConv(\''+esc(c.id)+'\')"><i class="ti '+tp.i+'"></i><div style="min-width:0;flex:1"><div class="sup-conv-t">'+esc(c.subject||tp.l)+'</div><div class="sup-conv-p">'+esc(prev)+'</div></div><div class="sup-conv-r"><span>'+supAgo(c.last_message_at)+'</span><span class="sup-pill" data-s="'+c.status+'">'+supStatusText(c)+'</span></div></button>';
+  };
+  if(open.length){t.push('<div class="sup-h">Active</div>');open.forEach(c=>t.push(row(c)));}
+  if(done.length){t.push('<div class="sup-h">Solved</div>');done.forEach(c=>t.push(row(c)));}
+  if(!_sup.convs.length)t.push('<div class="empty"><i class="ti ti-message-off"></i><p>No conversations yet.</p></div>');
+  if(_sup.ann.length){
+    t.push('<div class="sup-h">Announcements</div>');
+    _sup.ann.slice().reverse().slice(0,10).forEach(m=>{
+      t.push('<div class="sup-conv" style="cursor:default;display:block"><div class="sup-conv-t"><i class="ti ti-speakerphone" style="font-size:14px"></i> '+esc(m.subject||'Announcement')+'</div><div style="font-size:12.5px;color:rgba(255,255,255,.65);margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere">'+esc(m.body||'')+'</div>'+renderAttachmentChip(m)+'<div style="font-size:10.5px;color:rgba(255,255,255,.35);margin-top:4px">'+new Date(m.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+'</div></div>');
+    });
+  }
+  return t.join('');
+}
+function supRender(){
+  if(!document.getElementById('sup-scroll'))return;
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.sup-card textarea'))return;
+  const sc=document.getElementById('sup-scroll');
+  const near=sc.scrollHeight-sc.scrollTop-sc.clientHeight<140;
+  const listMode=_sup.view==='list';
+  const c=supActiveConv();
+  const isNew=_sup.active==='new'||!c;
+  const viewer=isTeamViewerOnly();
+  const $=id=>document.getElementById(id);
+  $('sup-back').style.display=listMode&&(c||_sup.active==='new')?'inline-flex':'none';
+  $('sup-list-btn').style.display=listMode?'none':'inline-flex';
+  $('sup-menu-btn').style.display=(!listMode&&c)?'inline-flex':'none';
+  $('sup-title').textContent=listMode?'Conversations':(isNew?'New conversation':(c.subject||supTopic(c.topic).l));
+  $('sup-sub').textContent=listMode?(_sup.convs.length+' conversation'+(_sup.convs.length===1?'':'s')):(isNew?'We reply here and by email':supStatusText(c)+' · '+supTopic(c.topic).l);
+  const ms=$('sup-menu-solve');if(ms)ms.style.display=(c&&!c.legacy&&c.status!=='solved'&&!viewer)?'flex':'none';
+  // body
+  $('sup-empty').style.display=(!listMode&&isNew)?'block':'none';
+  $('sup-list').style.display=listMode?'block':'none';
+  if(listMode)$('sup-list').innerHTML=supRenderList();
+  const my=$('my-messages-list');
+  my.style.display=(!listMode&&!isNew)?'block':'none';
+  if(!listMode&&!isNew)my.innerHTML=supRenderChatBody(c);
+  else my.innerHTML='';
+  // compose
+  $('sup-compose').style.display=listMode?'none':'block';
+  $('sup-topics').style.display=(!listMode&&isNew&&!viewer)?'flex':'none';
+  if(!listMode&&isNew)supRenderTopics();
+  $('sup-row').style.display=viewer?'none':'flex';
+  $('sup-hint').style.display=viewer?'none':'block';
+  const note=$('sup-closed-note');
+  if(viewer){note.style.display='block';note.textContent='You are viewing this account as a team member. Only the account owner can write to support.';}
+  else if(!listMode&&c&&c.status==='solved'&&!c.legacy){note.style.display='block';note.textContent='This conversation is solved. Send a message to reopen it.';}
+  else note.style.display='none';
+  supRenderTyping();
+  if(_sup.draft!==null&&isNew){_sup.draftSubject=_sup.draft;_sup.draft=null;}
+  const rk=_sup.view+'|'+_sup.active;
+  const changed=_sup.renderKey!==rk;_sup.renderKey=rk;
+  if(changed)sc.scrollTop=(listMode||isNew)?0:sc.scrollHeight;
+  else if(!listMode&&!isNew&&near)supScrollBottom();
+}
+function supOnInput(el){
+  el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px';
+  if(el.value.trim())supSendTyping();
+}
+function supKey(e){
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendSupportMessage();}
+}
+function supPaste(e){
+  const items=(e.clipboardData&&e.clipboardData.items)||[];
+  for(const it of items){
+    if(it.kind==='file'&&/^image\//.test(it.type)){
+      const f=it.getAsFile();if(!f)continue;
+      const ext=(f.type.split('/')[1]||'png').replace('jpeg','jpg');
+      const named=f.name&&f.name!=='image.png'?f:new File([f],'screenshot-'+Date.now()+'.'+ext,{type:f.type});
+      supSetAttachment(named);e.preventDefault();return;
+    }
+  }
+}
+function supDragOver(e){if(isTeamViewerOnly())return;if(e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files')){e.preventDefault();document.getElementById('sup-compose').classList.add('drag');}}
+function supDragLeave(e){if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.classList.remove('drag');}
+function supDrop(e){
+  e.preventDefault();document.getElementById('sup-compose').classList.remove('drag');
+  const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+  if(f&&!isTeamViewerOnly())supSetAttachment(f);
+}
+function validateAttachmentFile(file){
+  const maxBytes=10*1024*1024;
+  if(file.size>maxBytes){
+    return 'That file is too large ('+(file.size/1024/1024).toFixed(1)+'MB) — please choose one under 10MB.';
+  }
+  return null;
+}
+let _supAttachmentFile=null;
+function supSetAttachment(file){
+  const err=validateAttachmentFile(file);
+  if(err){toast(err,'err');const i=document.getElementById('sup-attachment-input');if(i)i.value='';return;}
+  clearSupportAttachment();
+  _supAttachmentFile=file;
+  const box=document.getElementById('sup-attach-preview');
+  const isImg=/^image\//.test(file.type);
+  box.innerHTML=(isImg?'<img alt="" src="'+URL.createObjectURL(file)+'">':'<i class="ti ti-file-text" style="font-size:22px;color:var(--gold)"></i>')
+    +'<span>'+esc(file.name)+'</span><button type="button" class="sup-ib" onclick="clearSupportAttachment()" aria-label="Remove attachment"><i class="ti ti-x"></i></button>';
+  box.style.display='flex';
+}
+function onSupportAttachmentSelected(input){
+  if(!input.files[0])return;
+  supSetAttachment(input.files[0]);
+}
+function clearSupportAttachment(){
+  _supAttachmentFile=null;
+  const input=document.getElementById('sup-attachment-input');if(input)input.value='';
+  const box=document.getElementById('sup-attach-preview');
+  if(box){const im=box.querySelector('img');if(im&&im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);box.innerHTML='';box.style.display='none';}
+}
+async function sendSupportMessage(){
+  if(isTeamViewerOnly()){toast('Team members can only view this account, not send messages','err');return;}
+  if(_sup.sending)return;
+  const btn=document.getElementById('sup-send-btn');
+  const bodyEl=document.getElementById('sup-body');
+  const body=bodyEl.value.trim();
+  if(!body&&!_supAttachmentFile){toast('Write a message first','err');return;}
+  const isNew=_sup.active==='new'||!supActiveConv();
+  const conv=isNew?null:supActiveConv();
+  const topic=isNew?_sup.topic:conv.topic;
+  const first=(body||_supAttachmentFile?.name||'Message').replace(/\s+/g,' ');
+  const subject=isNew?((_sup.draftSubject||first).slice(0,60)+(!_sup.draftSubject&&first.length>60?'…':'')):conv.subject;
+  _sup.sending=true;
+  const originalBtnHtml=btn.innerHTML;
+  btn.disabled=true;btn.innerHTML='<span class="loader" style="width:14px;height:14px"></span>';
+  let createdConvId=null;
+  try{
+    let attachmentUrl=null,attachmentName=null;
+    if(_supAttachmentFile){
+      const file=_supAttachmentFile;
+      const ext=(file.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin';
+      const path=activeAccountId()+'/support/'+Date.now()+'.'+ext;
+      const {error:upErr}=await sb.storage.from('attachments').upload(path,file);
+      if(upErr)throw new Error('Attachment upload failed: '+upErr.message);
+      const {data}=sb.storage.from('attachments').getPublicUrl(path);
+      attachmentUrl=data.publicUrl;attachmentName=file.name;
+    }
+    let convId=conv&&!conv.legacy?conv.id:null;
+    if(isNew&&!_sup.legacy){
+      const {data:nc,error:ce}=await sb.from('support_conversations').insert({user_id:activeAccountId(),topic,subject}).select('id').single();
+      if(ce)throw ce;
+      convId=nc.id;createdConvId=nc.id;
+    }
+    const mailSubject=subject||'Message from '+(profile?.artist_name||profile?.full_name||user.email);
+    let payload={from_id:user.id,from_email:user.email,to_email:ADMIN_EMAIL,subject:mailSubject,body:body||'(attachment)',direction:'in',read_at:null,attachment_url:attachmentUrl,attachment_name:attachmentName};
+    if(convId){payload.conversation_id=convId;payload.via='web';}
+    let {error}=await sb.from('messages').insert(payload);
+    if(error&&/attachment_url|attachment_name/i.test(error.message||'')){
+      delete payload.attachment_url;delete payload.attachment_name;
+      ({error}=await sb.from('messages').insert(payload));
+      if(!error&&attachmentUrl)toast('Message sent, but the attachment could not be saved — run the message attachments SQL in Supabase','err');
+    }
+    if(error)throw error;
+    createdConvId=null; // message landed — keep the conversation
+    bodyEl.value='';bodyEl.style.height='auto';
+    clearSupportAttachment();
+    _sup.draftSubject=null;
+    if(convId)_sup.active=convId;
+    else _sup.active='legacy-'+supHash(normalizeSubjectKey(mailSubject));
+    _sup.view='chat';
+    notifyAdminEmail('support_message',{subject:mailSubject,body:body||'(attachment)',email:user?.email,topic,conversationId:convId});
+    await supLoad(true);
+    supScrollBottom();
+  }catch(e){
+    console.error('Send support message error:',e);
+    if(createdConvId){try{await sb.from('support_conversations').delete().eq('id',createdConvId);}catch(_){}}
+    toast('Could not send: '+(e.message||'please try again.'),'err');
+  }
+  _sup.sending=false;
+  btn.disabled=false;btn.innerHTML=originalBtnHtml;
+}
+async function supSetStatus(status){
+  const c=supActiveConv();if(!c||c.legacy||isTeamViewerOnly())return false;
+  const {error}=await sb.from('support_conversations').update({status}).eq('id',c.id);
+  if(error){toast('Could not update: '+error.message,'err');return false;}
+  await supLoad(true);return true;
+}
+async function supMarkSolved(){supToggleMenu(false);if(await supSetStatus('solved'))toast('Marked as solved','ok');}
+async function supReopen(){if(await supSetStatus('open'))toast('Reopened — tell us what is still wrong','ok');document.getElementById('sup-body')?.focus();}
+async function supRate(v){
+  const c=supActiveConv();if(!c||c.legacy||isTeamViewerOnly())return;
+  const {error}=await sb.from('support_conversations').update({rating:v}).eq('id',c.id);
+  if(error){toast('Could not save your rating: '+error.message,'err');return;}
+  _sup.rateAsk=v===-1?c.id:null;
+  await supLoad(true);
+  if(v===-1)document.getElementById('sup-rate-comment')?.focus();
+  else toast('Thanks for the feedback','ok');
+}
+async function supRateComment(){
+  const c=supActiveConv();const t=document.getElementById('sup-rate-comment');if(!c||!t)return;
+  const v=t.value.trim();if(!v){toast('Thanks for the feedback','ok');t.blur();_sup.rateAsk=null;supRender();return;}
+  const {error}=await sb.from('support_conversations').update({rating_comment:v}).eq('id',c.id);
+  if(error){toast('Could not save: '+error.message,'err');return;}
+  t.blur();_sup.rateAsk=null;await supLoad(true);toast('Thanks for the feedback','ok');
+}
+async function supDeleteActive(){
+  supToggleMenu(false);
+  const c=supActiveConv();if(!c)return;
+  await deleteSupportThread(c.messages.map(m=>m.id));
+}
+
 function renderAttachmentChip(m){
   if(!m.attachment_url)return'';
   const name=m.attachment_name||'Attachment';
@@ -14350,98 +15354,6 @@ function renderChatBubble(m,isOwn,deleteFnName,extraActionsHtml,subjectLabel){
       +'</div>'
     +'</div>'
   +'</div>';
-}
-function renderSupportThreads(threads){
-  const container=document.getElementById('my-messages-list');if(!container)return;
-  if(!threads.length){container.innerHTML='<div class="empty"><i class="ti ti-message-off"></i><p>No messages yet. Send one and we\'ll get back to you.</p></div>';return;}
-  container.innerHTML=threads.map((t,i)=>{
-    const last=t.messages[t.messages.length-1];
-    const lastPreview=(last.body||'').slice(0,80)+((last.body||'').length>80?'…':'');
-    const lastTime=t.lastTime?new Date(t.lastTime).toLocaleString('en-GB'):'—';
-    const threadId='sthread-'+i;
-    const expanded=i===0; // most recent conversation opens already visible — no click needed just to see what was said
-    _supportThreadIds[threadId]=t.messages.map(m=>m.id);
-    _supportThreadSubjects[threadId]=t.subject;
-    return '<div style="background:var(--surface2);border:1px solid var(--line);border-radius:11px;margin-bottom:8px;overflow:hidden">'
-      +'<div onclick="toggleMessageThread(\''+threadId+'\')" style="padding:1rem 1.1rem;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;gap:8px'+(t.unreadCount>0?';border-left:3px solid var(--gold)':'')+'">'
-        +'<div style="min-width:0"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:13px;font-weight:600;color:#fff">'+esc(t.subject)+'</span>'+(t.unreadCount>0?'<span style="font-size:10px;font-weight:700;color:var(--black);background:var(--gold);padding:1px 7px;border-radius:20px">'+t.unreadCount+'</span>':'')+'</div>'
-        +'<div style="font-size:12px;color:rgba(255,255,255,.35);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(lastPreview)+'</div></div>'
-        +'<div style="text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px">'
-          +'<div style="display:flex;align-items:center;gap:8px"><div style="font-size:11px;color:rgba(255,255,255,.25)">'+lastTime+'</div><button class="btn adm-btn-sec btn-sm" title="Delete conversation" style="padding:3px 6px;font-size:10px;color:#f87171" onclick="event.stopPropagation();deleteSupportThread(_supportThreadIds[\''+threadId+'\'])"><i class="ti ti-trash"></i></button></div>'
-          +'<div style="font-size:11px;color:rgba(255,255,255,.3)">'+t.messages.length+' message'+(t.messages.length===1?'':'s')+' <i class="ti ti-chevron-down" id="'+threadId+'-chevron" style="font-size:11px;transition:transform .15s'+(expanded?';transform:rotate(180deg)':'')+'"></i></div>'
-        +'</div>'
-      +'</div>'
-      +'<div id="'+threadId+'-body" style="display:'+(expanded?'block':'none')+';padding:.75rem 1.1rem 1rem;border-top:1px solid rgba(255,255,255,.06)">'
-        +t.messages.map(m=>renderChatBubble(m,m.direction==='in','deleteSupportMessage')).join('')
-        +'<div style="padding-top:.25rem"><button class="btn adm-btn-sec btn-sm" style="font-size:11px" onclick="event.stopPropagation();continueSupportThread(\''+threadId+'\')"><i class="ti ti-arrow-back-up"></i> Continue this conversation</button></div>'
-      +'</div>'
-    +'</div>';
-  }).join('');
-}
-function validateAttachmentFile(file){
-  const maxBytes=10*1024*1024;
-  if(file.size>maxBytes){
-    return 'That file is too large ('+(file.size/1024/1024).toFixed(1)+'MB) — please choose one under 10MB.';
-  }
-  return null;
-}
-let _supAttachmentFile=null;
-function onSupportAttachmentSelected(input){
-  if(!input.files[0])return;
-  const file=input.files[0];
-  const err=validateAttachmentFile(file);
-  if(err){toast(err,'err');input.value='';return;}
-  _supAttachmentFile=file;
-  const nameEl=document.getElementById('sup-attachment-name');if(nameEl)nameEl.textContent=file.name;
-  const clearBtn=document.getElementById('sup-attachment-clear');if(clearBtn)clearBtn.style.display='inline';
-}
-function clearSupportAttachment(){
-  _supAttachmentFile=null;
-  const input=document.getElementById('sup-attachment-input');if(input)input.value='';
-  const nameEl=document.getElementById('sup-attachment-name');if(nameEl)nameEl.textContent='';
-  const clearBtn=document.getElementById('sup-attachment-clear');if(clearBtn)clearBtn.style.display='none';
-}
-async function sendSupportMessage(){
-  if(isTeamViewerOnly()){toast('Team members can only view this account, not send messages','err');return;}
-  const btn=document.getElementById('sup-send-btn');
-  const subject=document.getElementById('sup-subject').value.trim();const body=document.getElementById('sup-body').value.trim();
-  if(!body){toast('Write a message first','err');return;}
-  const originalBtnHtml=btn.innerHTML;
-  btn.disabled=true;btn.innerHTML='<span class="loader" style="width:14px;height:14px"></span>';
-  try{
-    let attachmentUrl=null,attachmentName=null;
-    if(_supAttachmentFile){
-      const file=_supAttachmentFile;
-      const ext=file.name.split('.').pop();
-      const path=activeAccountId()+'/support/'+Date.now()+'.'+ext;
-      const {error:upErr}=await sb.storage.from('attachments').upload(path,file);
-      if(upErr)throw new Error('Attachment upload failed: '+upErr.message);
-      const {data}=sb.storage.from('attachments').getPublicUrl(path);
-      attachmentUrl=data.publicUrl;
-      attachmentName=file.name;
-    }
-    let insertPayload={from_id:user.id,from_email:user.email,to_email:ADMIN_EMAIL,subject:subject||'Message from '+(profile?.artist_name||profile?.full_name||user.email),body,direction:'in',read_at:null,attachment_url:attachmentUrl,attachment_name:attachmentName};
-    let {error}=await sb.from('messages').insert(insertPayload);
-    if(error&&/attachment_url|attachment_name/i.test(error.message||'')){
-      delete insertPayload.attachment_url;delete insertPayload.attachment_name;
-      ({error}=await sb.from('messages').insert(insertPayload));
-      if(!error&&attachmentUrl)toast('Message sent, but the attachment could not be saved — run the message attachments SQL in Supabase','err');
-    }
-    if(error)throw error;
-    document.getElementById('sup-subject').value='';document.getElementById('sup-body').value='';
-    clearSupportAttachment();
-    toast("Message sent! We'll get back to you soon.",'ok');
-    notifyAdminEmail('support_message',{
-      subject:subject||'Message from '+(profile?.artist_name||profile?.full_name||user.email),
-      body,
-      email:user?.email
-    });
-    loadMySupportMessages();
-  }catch(e){
-    console.error('Send support message error:',e);
-    toast('Could not send: '+(e.message||'please try again.'),'err');
-  }
-  btn.disabled=false;btn.innerHTML=originalBtnHtml;
 }
 function toggleAdminExportMenu(){
   const menu=document.getElementById('adm-export-menu');if(!menu)return;
