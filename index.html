@@ -10598,7 +10598,7 @@ function renderViewAsArtist(profileData,releases,payoutsData,referralEarnings){
   const joined=profileData?.created_at?new Date(profileData.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'—';
   const profileCard='<div class="adm-card" style="margin-bottom:1.25rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">'
     +(profileData?.avatar_url?'<img src="'+esc(profileData.avatar_url)+'" alt="'+esc(profileData?.artist_name||profileData?.full_name||'Artist')+'" style="width:56px;height:56px;border-radius:50%;object-fit:cover">':'<div style="width:56px;height:56px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center"><i class="ti ti-user" style="font-size:22px;color:rgba(255,255,255,.3)"></i></div>')
-    +'<div><div style="font-size:16px;font-weight:800;color:#fff">'+esc(profileData?.artist_name||profileData?.full_name||'—')+'</div><div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:2px">'+esc(profileData?.email||'')+' · '+planLabel+' plan · Joined '+joined+'</div></div>'
+    +'<div><div style="font-size:16px;font-weight:800;color:#fff">'+esc(profileData?.artist_name||profileData?.full_name||'—')+'</div><div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:2px">'+esc(profileData?.email||'')+' · '+planLabel+' plan · Joined '+joined+'</div>'+(((profileData?.full_name||'').trim().split(/\s+/).filter(Boolean).length>=2)?'<div style="font-size:12px;color:rgba(255,255,255,.4);margin-top:2px">Legal name: '+esc(profileData.full_name.trim())+'</div>':'<div style="font-size:12px;color:rgba(255,255,255,.3);margin-top:2px">Legal name: not given yet</div>')+'</div>'
   +'</div>';
   const cards='<div class="overview-cards" style="margin-bottom:1.25rem">'
     +'<div class="ov-card ov-card-1"><div class="ov-card-icon"><i class="ti ti-wave-sine"></i></div><div style="flex:1"><div class="ov-card-label">Total Streams</div><div class="ov-card-value">'+streams.toLocaleString()+'</div><div class="ov-card-sub">All stores · all time</div></div></div>'
@@ -13533,6 +13533,12 @@ async function executeAdminDeleteUser(){
     btn.disabled=false;btn.innerHTML=originalHtml;
   }
 }
+// The legal first + last name an artist gives when they add payout details (sign-up only collects the artist name).
+function axLegalName(p){
+  const n=((p&&p.full_name)||'').trim();
+  const two=n.split(/\s+/).filter(Boolean).length>=2;
+  return two?'<small class="ax-legal">Legal name: '+esc(n)+'</small>':'<small class="ax-legal ax-legal-none">Legal name: not given yet</small>';
+}
 function renderAdminUsersTable(data){
   const tbody=document.getElementById('admin-users-tbody');if(!tbody)return;
   if(!data.length){tbody.innerHTML=axMsgRow(8,'No artists match.');axChips('user');return;}
@@ -13540,7 +13546,7 @@ function renderAdminUsersTable(data){
   tbody.innerHTML=data.map(p=>{
     const name=p.artist_name||p.full_name||p.email;const joined=p.created_at?new Date(p.created_at).toLocaleDateString('en-GB'):'—';
     return '<tr>'
-      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(p.email||'')+'</small></div></td>'
+      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(p.email||'')+'</small>'+axLegalName(p)+'</div></td>'
       +'<td data-l="Account ID"><span class="ax-id">'+esc(p.account_id||'—')+'</span></td>'
       +'<td data-l="Plan"><select class="ax-pillsel" data-s="'+esc(p.plan||'free')+'" aria-label="Plan for '+esc(name)+'" onchange="this.dataset.s=this.value;updateUserPlan(\''+p.id+'\',this.value)">'+axOpts(AX_PLAN_LABEL,p.plan)+'</select></td>'
       +'<td class="r" data-l="Releases">'+(relCount[p.id]||0)+'</td>'
@@ -13603,7 +13609,7 @@ function renderAdminPayoutsTable(payouts){
     }
     return '<tr>'
       +'<td class="ax-c-sel"><input type="checkbox" class="ax-cb payout-cb" data-id="'+p.id+'" aria-label="Select payout for '+esc(name)+'" onchange="axSyncBulk(\'payout\')"></td>'
-      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(prof.email||'')+'</small><span class="ax-id">'+esc(accId)+'</span></div></td>'
+      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(prof.email||'')+'</small>'+axLegalName(prof)+'<span class="ax-id">'+esc(accId)+'</span></div></td>'
       +'<td data-l="Method"><div class="ax-who"><b class="ax-nw" style="font-weight:600">'+adminMethodLabel+'</b><small>'+esc(p.network||'—')+'</small></div></td>'
       +'<td data-l="Account details" style="max-width:200px;overflow-wrap:anywhere">'+esc(p.account||'—')+'</td>'
       +'<td data-l="Amount">'+adminAmountCell+'</td>'
