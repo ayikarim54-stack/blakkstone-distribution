@@ -2529,6 +2529,38 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
   .ov2-addtile-title{font-size:15px}
   .ov2-addtile-meta{font-size:13px}
 }
+/* ===== LANDING REFRESH ===== */
+.lp-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lp-wall{display:flex;flex-wrap:wrap;gap:10px;margin-top:36px;border:0;border-radius:0;background:none;overflow:visible}
+.lp-wall li{display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--lp-line2);font-size:17px;transition:border-color .15s,background .15s}
+.lp-wall li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--lp-gold)}
+.lp-wall li:hover{border-color:rgba(212,175,55,.5);background:rgba(212,175,55,.06)}
+.lp-wall .lp-wall-total{background:var(--lp-gold);border-color:var(--lp-gold);color:#08080C}
+.lp-wall .lp-wall-total::before{background:#08080C}
+.lp-stores-sec .lp-lede,#lp-stores-h+.lp-lede{margin-top:16px}
+.lp-feat-cta{margin-top:32px;max-width:360px;padding:22px;border:1px solid var(--lp-line2);border-radius:16px;background:var(--lp-surface)}
+.lp-feat-cta p{font-size:15px;line-height:1.6;color:var(--lp-body)}
+.lp-feat-cta .lp-btn{margin-top:16px}
+.lp-float{display:none}
+@media(min-width:1280px){
+  .lp-float{display:grid;grid-template-columns:minmax(0,1fr) 126px;grid-template-areas:"label tag" "big spark";gap:2px 14px;align-items:center;position:absolute;z-index:2;right:20px;bottom:-90px;width:330px;padding:14px 18px;border-radius:16px;background:#17171f;border:1px solid var(--lp-line2);box-shadow:0 30px 60px -24px rgba(0,0,0,.9)}
+  .lp-fl-tag{grid-area:tag;justify-self:end;white-space:nowrap;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:500;color:var(--lp-dim);border:1px solid var(--lp-line)}
+  .lp-fl-label{grid-area:label;font-size:13px;color:var(--lp-dim)}
+  .lp-fl-big{grid-area:big;font:800 30px/1.1 var(--lp-display);font-stretch:86%;letter-spacing:-.03em;color:var(--lp-text)}
+  .lp-fl-spark{grid-area:spark;display:block;width:100%;height:34px}
+  .lp-fl-foot{display:none}
+}
+.lp-cta-in{padding:clamp(28px,5vw,64px);border-radius:28px;border:1px solid rgba(212,175,55,.35);background:radial-gradient(120% 140% at 0% 0%,rgba(212,175,55,.16),transparent 55%),linear-gradient(180deg,#16151c,#0f0f15);box-shadow:0 40px 90px -50px rgba(212,175,55,.4)}
+.lp-cta-h{font-size:clamp(36px,5vw,68px)}
+.lp-cta-trust{margin-top:22px;grid-template-columns:repeat(3,max-content);gap:10px 28px}
+@media(max-width:700px){
+  .lp-wall li{padding:10px 16px;font-size:15px}
+  .lp-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lp-stat{padding:22px 0 22px 12px}
+  .lp-stat dd{font-size:26px}
+  .lp-stat dt{font-size:12.5px}
+  .lp-cta-trust{grid-template-columns:minmax(0,max-content)}
+}
 </style>
 </head>
 <body>
@@ -2615,6 +2647,13 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <div class="lp-pay-chips"><span>Mobile Money</span><span>Bank transfer</span></div>
           </div>
         </div>
+        <div class="lp-float" aria-hidden="true">
+          <p class="lp-fl-tag">Sample dashboard</p>
+          <p class="lp-fl-label">Available to withdraw</p>
+          <p class="lp-fl-big">$128.40</p>
+          <svg class="lp-fl-spark" viewBox="0 0 200 44" preserveAspectRatio="none"><polyline points="0,38 22,34 44,36 66,26 88,29 110,18 132,22 154,12 176,15 200,4" fill="none" stroke="#D4AF37" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <p class="lp-fl-foot"><i class="ti ti-device-mobile"></i>Paid to Mobile Money</p>
+        </div>
       </div>
     </div>
   </section>
@@ -2624,8 +2663,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     <div class="lp-wrap">
       <dl class="lp-stats-grid">
         <div class="lp-stat"><dt>DSP platforms</dt><dd>150+</dd></div>
-        <div class="lp-stat"><dt>Tracks distributed</dt><dd>5,000+</dd></div>
-        <div class="lp-stat"><dt>Countries reached</dt><dd>150+</dd></div>
+                <div class="lp-stat"><dt>Countries reached</dt><dd>150+</dd></div>
         <div class="lp-stat"><dt>Support response</dt><dd>24h</dd></div>
       </dl>
     </div>
@@ -2635,6 +2673,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
   <section class="lp-sec lp-sec-alt" aria-labelledby="lp-stores-h">
     <div class="lp-wrap">
       <h2 class="lp-h2" id="lp-stores-h">Distribute everywhere that matters</h2>
+      <p class="lp-lede">One upload reaches the stores your fans already use, from Spotify to Boomplay.</p>
       <ul class="lp-wall">
         <li>Spotify</li><li>Apple Music</li><li>YouTube Music</li><li>Audiomack</li>
         <li>Boomplay</li><li>TikTok</li><li>Amazon Music</li><li>Tidal</li>
@@ -2650,6 +2689,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <div class="lp-split-head">
         <h2 class="lp-h2" id="lp-feat-h">Built for African independent artists</h2>
         <p class="lp-lede">Everything you need to distribute worldwide, in one platform.</p>
+        <div class="lp-feat-cta">
+          <p>Create a free account first. You only pay when you submit a release.</p>
+          <button class="lp-btn lp-btn-ghost" onclick="showAuth('signup')">Create free account</button>
+        </div>
       </div>
       <div class="lp-feats">
         <article class="lp-feat">
@@ -2791,15 +2834,21 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 
   <!-- CLOSING CTA -->
   <section class="lp-cta" aria-labelledby="lp-cta-h">
-    <div class="lp-wrap lp-cta-in">
+    <div class="lp-wrap"><div class="lp-cta-in">
       <div>
         <h2 class="lp-cta-h" id="lp-cta-h">Ready to go worldwide?</h2>
         <p class="lp-lede">Create a free account, submit your first release, and get paid by Mobile Money or bank transfer.</p>
+        <ul class="lp-trust lp-cta-trust">
+          <li><i class="ti ti-check" aria-hidden="true"></i>Free account</li>
+          <li><i class="ti ti-check" aria-hidden="true"></i>No per-release fees</li>
+          <li><i class="ti ti-check" aria-hidden="true"></i>0% commission</li>
+        </ul>
       </div>
       <div class="lp-cta-row">
         <button class="lp-btn lp-btn-gold" onclick="showAuth('signup')">Create account</button>
         <button class="lp-btn lp-btn-ghost" onclick="showAuth('login')">Log in</button>
       </div>
+    </div>
     </div>
   </section>
 
