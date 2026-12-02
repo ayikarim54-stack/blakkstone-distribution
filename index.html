@@ -12789,7 +12789,7 @@ async function submitRelease(){
       accountId:profile?.account_id,
       email:user?.email
     });
-    notifyArtistEmail('release_confirmation',{title,artist,isFirstEver:isFirstEverRelease},user?.email);
+    notifyArtistEmail('release_confirmation',{title,artist,isFirstEver:isFirstEverRelease,artworkUrl:artPublicUrl||undefined},user?.email);
     // Clear only THIS draft on success — not every draft this artist has
     // saved. Previously this wiped the entire local storage key outright,
     // which would silently destroy any other unrelated, still-unfinished
