@@ -1,18 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18307232731"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'AW-18307232731');
-</script>
-<!-- Google AdSense -->
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2271718853246805"
-     crossorigin="anonymous"></script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
 <meta name="description" content="Music distribution for African artists — Ghana, Nigeria, South Africa & Kenya. Spotify, Apple Music, Boomplay & 150+ stores. Mobile Money payouts."/>
@@ -2339,6 +2327,10 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .sd-steps li:first-child .sd-dot{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3);color:#34d399}
 .sd-steps b{display:block;font-size:13.5px;color:#fff;font-weight:700}
 .sd-steps span.sd-t{display:block;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.5);margin-top:1px}
+.tc-list{margin:0 0 1rem;padding-left:20px;font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.65)}
+.tc-list li{margin:5px 0}
+.tc-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 1.4rem;font-size:13.5px}
+.tc-links a{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .sd-actions .btn{flex:1 1 150px;justify-content:center}
 @media (prefers-reduced-motion:no-preference){.sd-card{animation:sdIn .25s ease-out}@keyframes sdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
@@ -5373,6 +5365,24 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
   </div>
 </div>
 
+<!-- UPDATED TERMS: shown once to people who had an account before the new Terms and Privacy Policy -->
+<div class="overlay" id="tc-overlay" role="dialog" aria-modal="true" aria-labelledby="tc-h">
+  <div class="sd-card" style="text-align:left">
+    <h3 id="tc-h">We've updated our Terms and Privacy Policy</h3>
+    <p class="sd-lead" style="margin-top:.5rem">We rewrote both documents to explain clearly how Blakkstone works and how we look after your information. Please read them, then accept to continue.</p>
+    <ul class="tc-list">
+      <li>What personal information we collect, why, and who we share it with</li>
+      <li>Your rights over your information, under Ghana's Data Protection Act</li>
+      <li>The licence you give us to deliver your music, plus our rules on copyright complaints and the referral program</li>
+    </ul>
+    <p class="tc-links"><a href="?legal=terms" target="_blank" rel="noopener">Read the Terms of Service</a><a href="?legal=privacy" target="_blank" rel="noopener">Read the Privacy Policy</a></p>
+    <div class="sd-actions">
+      <button class="btn btn-outline" id="tc-out" onclick="document.getElementById('tc-overlay').classList.remove('open');logout()">Log out</button>
+      <button class="btn btn-gold" id="tc-ok" onclick="acceptTerms()">I agree and continue</button>
+    </div>
+  </div>
+</div>
+
 <!-- PAYSTACK MODAL -->
 <div class="overlay" id="pay-overlay">
   <div class="pay-modal">
@@ -6177,6 +6187,7 @@ async function loadProfile(u){
   }
   profile=data;
   setTimeout(()=>{try{retryPendingPayment();}catch(e){}},2500);
+  setTimeout(maybeShowTermsPrompt,1200);
   claimReferralIfAny(); // attaches a referral link this person arrived with (never blocks sign-in)
   const adminNow=isAdmin();
   // Real enforcement: a genuinely lapsed paid plan reverts to Free before any access decision is made.
@@ -10472,7 +10483,7 @@ const LEGAL_DOCS={
        `process subscription payments and pay out your royalties;`,
        `send you emails about your account, releases, payments and support requests;`,
        `keep Blakkstone secure, prevent fraud and stream manipulation, and fix problems;`,
-       `understand how the service is used, so we can improve it, and measure our advertising;`,
+       `understand how the service is used, so we can improve it;`,
        `meet our legal and accounting obligations.`],
       `We do this because it is needed to provide the service you asked for, because the law requires it, because it is in our legitimate interest to run and protect the business, or because you have agreed.`]],
     ['4. Who We Share It With',[
@@ -10482,12 +10493,13 @@ const LEGAL_DOCS={
        `Supabase: our database, sign-in and file storage provider;`,
        `Resend: to send our emails;`,
        `Vercel and Cloudflare: to host and protect the website and deliver it quickly;`,
-       `Google: fonts, and advertising and measurement tools (see Cookies below);`,
+       `Google: to deliver the fonts we use (Google Fonts);`,
        `services that give us your approximate country and current exchange rates, which receive your IP address when you visit.`],
       `We may also share information when the law requires it, to protect people or our rights, or if Blakkstone is sold or merged, in which case this policy will keep applying to your information.`]],
     ['5. Cookies and Similar Technologies',[
       `Blakkstone keeps some data in your browser so the site works: your sign-in session, your chosen currency, and which notifications you have seen. These are needed for the service.`,
-      `Our site also loads Google advertising and measurement scripts (Google Ads and AdSense). These may set cookies or similar identifiers to measure our advertising and show ads. You can limit this in your browser settings, through Google's ad settings, or by blocking cookies, though some parts of the site may then work less well.`]],
+      `We do not use advertising or cross-site tracking cookies.`
+    ]],
     ['6. Transfers Outside Ghana',[`Your information is processed by the providers above, and by ONErpm and the stores, in countries other than Ghana. We only share what is needed, and we choose providers that protect information with appropriate safeguards. Releases delivered to stores are, by their nature, shown to listeners worldwide.`]],
     ['7. How Long We Keep It',[`We keep your information while your account is open. When you delete your account, we permanently remove your account and associated data once the request is confirmed. We keep only what we must for legal, tax and accounting duties, to prevent fraud, or to settle disputes, such as payment and payout records, and we delete it when we no longer need it. Copies in backups are removed in the normal backup cycle.`]],
     ['8. Keeping It Safe',[`We use sign-in protection, encrypted connections and access controls to protect your information. No system is completely secure, so please use a strong, unique password and tell us right away if you suspect a problem.`]],
@@ -16766,6 +16778,43 @@ function openVerifyPayment(){
   setTimeout(()=>{try{i&&i.focus();}catch(e){}},50);
 }
 function closeVerifyPayment(){const o=document.getElementById('vp-overlay');if(o)o.classList.remove('open');}
+// ── UPDATED TERMS ──────────────────────────────────────────────────────────────
+// TERMS_VERSION changes whenever the Terms or Privacy Policy change in a way people should accept again. People whose account
+// is older than TERMS_NOTICE_FROM are asked once; newer accounts agreed on the sign-up page, so it is just recorded for them.
+// Remembered in this browser and on the account itself (Supabase Auth user metadata, so it needs no database change).
+const TERMS_VERSION='2026-12-03';
+const TERMS_NOTICE_FROM='2026-12-04T00:00:00Z';
+function termsKey(uid){return 'blk_terms_'+uid+'_'+TERMS_VERSION;}
+function termsAcceptedAlready(u){
+  try{if(u.user_metadata&&u.user_metadata.terms_version===TERMS_VERSION)return true;}catch(e){}
+  try{if(localStorage.getItem(termsKey(u.id)))return true;}catch(e){}
+  return false;
+}
+function recordTermsAccepted(){
+  if(!user)return;
+  try{localStorage.setItem(termsKey(user.id),'1');}catch(e){}
+  try{
+    Promise.resolve(sb.auth.updateUser({data:{terms_version:TERMS_VERSION,terms_accepted_at:new Date().toISOString()}})).then(r=>{
+      if(r&&r.error)console.error('Could not save the terms acceptance to the account:',r.error);
+    }).catch(e=>console.error('Could not save the terms acceptance to the account:',e));
+  }catch(e){console.error('Could not save the terms acceptance to the account:',e);}
+}
+function maybeShowTermsPrompt(){
+  try{
+    if(!user||!profile)return;
+    if(sessionStorage.getItem('_adminOriginalSession'))return;   // an admin looking at someone's account must never accept for them
+    if(termsAcceptedAlready(user))return;
+    const created=new Date(user.created_at||profile.created_at).getTime();
+    if(!isNaN(created)&&created>=new Date(TERMS_NOTICE_FROM).getTime()){recordTermsAccepted();return;}
+    const o=document.getElementById('tc-overlay');if(!o)return;
+    o.classList.add('open');
+    setTimeout(()=>{try{document.getElementById('tc-ok')?.focus();}catch(e){}},50);
+  }catch(e){console.error('Terms prompt check failed (continuing):',e);}
+}
+function acceptTerms(){
+  recordTermsAccepted();
+  const o=document.getElementById('tc-overlay');if(o)o.classList.remove('open');
+}
 function closeSubmitDone(){const o=document.getElementById('sd-overlay');if(o)o.classList.remove('open');}
 // The card shown over My Releases right after a release is submitted. `info` = {title,artist,art,date,first}.
 function showSubmitDone(info){
