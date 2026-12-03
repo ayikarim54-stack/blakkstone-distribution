@@ -2731,8 +2731,8 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <h2 class="lp-h2" id="lp-feat-h">Built for African independent artists</h2>
         <p class="lp-lede">Everything you need to distribute worldwide, in one platform.</p>
         <div class="lp-feat-cta">
-          <p>Create a free account first. You only pay when you submit a release.</p>
-          <button class="lp-btn lp-btn-ghost" onclick="showAuth('signup')">Create free account</button>
+          <p>Create an account first. You choose and pay for a plan when you submit a release.</p>
+          <button class="lp-btn lp-btn-ghost" onclick="showAuth('signup')">Create account</button>
         </div>
       </div>
       <div class="lp-feats">
@@ -2801,7 +2801,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <div class="lp-price-head">
         <div>
           <h2 class="lp-h2" id="lp-price-h">Pricing. Pick a plan.</h2>
-          <p class="lp-lede">One price. No surprises. Create a free account first. You only need a plan when you submit a release.</p>
+          <p class="lp-lede">One price. No surprises. Create an account first. You only need a plan when you submit a release.</p>
         </div>
         <div class="lp-cur">
           <button class="lp-cur-btn" id="lp-cur-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="currency-switcher-menu" onclick="toggleCurrencySwitcher()"><i class="ti ti-currency-dollar" aria-hidden="true"></i> Prices in <strong id="currency-switcher-label">USD</strong> <i class="ti ti-chevron-down" aria-hidden="true"></i></button>
@@ -2819,7 +2819,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       </div>
       <div class="lp-incl" id="lp-incl"></div>
       <div class="lp-plans" id="lp-plans">
-        <p class="lp-plans-fallback">Create a free account to see plans and prices.</p>
+        <p class="lp-plans-fallback">Create an account to see plans and prices.</p>
       </div>
       <p class="lp-price-note"><span id="lp-autocharge">One-time payment, no auto-charge.</span> 0% commission on every plan. Plans differ in how many artists you can manage and which tools you get. A small service fee applies when you withdraw, and you'll see the exact amount before you confirm each payout request.</p>
     </div>
@@ -2878,9 +2878,9 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     <div class="lp-wrap"><div class="lp-cta-in">
       <div>
         <h2 class="lp-cta-h" id="lp-cta-h">Ready to go worldwide?</h2>
-        <p class="lp-lede">Create a free account, submit your first release, and get paid by Mobile Money or bank transfer.</p>
+        <p class="lp-lede">Create an account, choose a plan when you submit your first release, and get paid by Mobile Money or bank transfer.</p>
         <ul class="lp-trust lp-cta-trust">
-          <li><i class="ti ti-check" aria-hidden="true"></i>Free account</li>
+          <li><i class="ti ti-check" aria-hidden="true"></i>Pay only when you release</li>
           <li><i class="ti ti-check" aria-hidden="true"></i>No per-release fees</li>
           <li><i class="ti ti-check" aria-hidden="true"></i>0% commission</li>
         </ul>
@@ -6502,7 +6502,7 @@ let _lpPlansBuilt=false;
 function ensureLandingPlans(){
   if(_lpPlansBuilt)return;
   try{renderLandingPlans();_lpPlansBuilt=true;fitLandingPrices();}
-  catch(e){console.error('Landing plans could not be built (the page keeps its "create a free account" fallback):',e);}
+  catch(e){console.error('Landing plans could not be built (the page keeps its "create an account" fallback):',e);}
 }
 // The currency menu: keep aria-expanded honest, and close it on an outside click or Escape.
 function syncCurrencyMenuAria(){
