@@ -974,6 +974,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 :is(#page-admin,.axm) .ax-grid2>.ax-card,:is(#page-admin,.axm) .ax-grid3>.ax-card{margin-top:0}
 :is(#page-admin,.axm) .ax-stack>*+*{margin-top:18px}
 :is(#page-admin,.axm) .ax-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--ax-line);border:1px solid var(--ax-line);border-radius:var(--ax-r);overflow:hidden;margin-bottom:18px}
+:is(#page-admin,.axm) .ax-kpis.ax-kpis-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 :is(#page-admin,.axm) .ax-kpi{background:var(--ax-card);padding:16px 18px;min-width:0}
 :is(#page-admin,.axm) .ax-kpi-l{font-size:13px;font-weight:600;color:var(--ax-t3)}
 :is(#page-admin,.axm) .ax-kpi-v{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15;margin:6px 0 2px;color:var(--ax-t1);overflow-wrap:anywhere}
@@ -1209,7 +1210,8 @@ tr:hover td{background:rgba(255,255,255,.02)}
   :is(#page-admin,.axm) .atab{width:auto;flex:0 0 auto;min-height:42px;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.06);gap:8px}
   :is(#page-admin,.axm) .atab.active{box-shadow:none;background:rgba(212,175,55,.18)}
   :is(#page-admin,.axm) .ax-count{margin-left:2px}
-  :is(#page-admin,.axm) .ax-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :is(#page-admin,.axm) .ax-kpis,:is(#page-admin,.axm) .ax-kpis.ax-kpis-4{grid-template-columns:repeat(3,minmax(0,1fr))}
+  :is(#page-admin,.axm) .ax-kpis.ax-kpis-4{grid-template-columns:repeat(2,minmax(0,1fr))}
   :is(#page-admin,.axm) .ax-grid3{grid-template-columns:1fr 1fr}
   :is(#page-admin,.axm) .ax-grid2.msg{grid-template-columns:minmax(0,1fr) 340px}
 }
@@ -1386,6 +1388,25 @@ tr:hover td{background:rgba(255,255,255,.02)}
 :is(#page-admin,.axm) .axm-trk-a{display:flex;gap:8px;flex-shrink:0;align-items:center}
 :is(#page-admin,.axm) .axm-trk-a .ax-btn{min-width:112px}
 :is(#page-admin,.axm) .axm-miss{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ax-bad)}
+:is(#page-admin,.axm) .ax-rel-open{cursor:pointer;border-radius:10px}
+:is(#page-admin,.axm) .ax-rel-open:hover b{color:var(--ax-gold)}
+:is(#page-admin,.axm) .ax-rel-open:focus-visible{outline:2px solid var(--ax-gold);outline-offset:3px}
+:is(#page-admin,.axm) .ax-sort{flex:none;width:auto;min-width:150px}
+:is(#page-admin,.axm) .axm-dec{border:1px solid var(--ax-line);background:var(--ax-inset);border-radius:12px;padding:14px 16px;margin:0 0 20px}
+:is(#page-admin,.axm) .axm-dec-h{font-size:13px;font-weight:700;color:var(--ax-t2);margin:0 0 10px}
+:is(#page-admin,.axm) .axm-dec-b{display:flex;flex-wrap:wrap;gap:8px}
+:is(#page-admin,.axm) .axm-dec-r{display:none;margin-top:12px}
+:is(#page-admin,.axm) .axm-dec-r.on{display:block}
+:is(#page-admin,.axm) .axm-dec-r textarea{width:100%;min-height:76px;resize:vertical;margin:6px 0 10px}
+:is(#page-admin,.axm) .axm-dec-r .ax-lab{display:block;font-size:13px;font-weight:600;color:var(--ax-t2)}
+:is(#page-admin,.axm) .axm-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--ax-line);border:1px solid var(--ax-line);border-radius:12px;overflow:hidden;margin:0 0 20px}
+:is(#page-admin,.axm) .axm-kv>div{background:var(--ax-card);padding:11px 14px;min-width:0}
+:is(#page-admin,.axm) .axm-kv small{display:block;font-size:12px;font-weight:600;color:var(--ax-t3);margin-bottom:2px}
+:is(#page-admin,.axm) .axm-kv>div>span{display:block;font-size:14px;font-weight:600;color:var(--ax-t1);overflow-wrap:anywhere}
+:is(#page-admin,.axm) .axm-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;background:var(--ax-inset);border:1px solid var(--ax-line);border-radius:10px;margin:0 0 6px;font-size:14px;color:var(--ax-t1)}
+:is(#page-admin,.axm) .axm-line small{display:block;font-size:12px;color:var(--ax-t3)}
+:is(#page-admin,.axm) .axm-line .r{text-align:right;flex-shrink:0}
+@media (max-width:560px){:is(#page-admin,.axm) .axm-kv{grid-template-columns:1fr}}
 :is(#page-admin,.axm) .axm-split{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--ax-inset);border:1px solid var(--ax-line);border-radius:10px;margin:0 0 6px;font-size:14px;color:var(--ax-t1)}
 :is(#page-admin,.axm) .axm-split b{color:var(--ax-gold);font-weight:700}
 :is(#page-admin,.axm) .axm-sticky{position:sticky;bottom:0;z-index:2;display:flex;gap:10px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:22px -24px -24px;padding:14px 24px;background:#111118;border-top:1px solid var(--ax-line);border-radius:0 0 18px 18px}
@@ -4762,6 +4783,9 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <div class="ax-bar">
               <input id="rel-search" class="ax-in grow" type="text" placeholder="Search title or artist…" aria-label="Search releases by title or artist" oninput="filterReleases()">
               <div class="ax-chips" id="rel-chips" role="group" aria-label="Filter releases by status"></div>
+              <select id="rel-sort" class="ax-in ax-sort" aria-label="Sort releases" onchange="filterReleases()">
+                <option value="new">Newest first</option><option value="old">Oldest first</option><option value="date">Release date, soonest</option>
+              </select>
               <select id="rel-status-filter" class="ax-state" aria-hidden="true" tabindex="-1" onchange="filterReleases()">
                 <option value="">All statuses</option><option value="pending">Pending</option><option value="review">In Review</option><option value="approved">Approved</option><option value="live">Live</option><option value="rejected">Rejected</option><option value="takendown">Taken Down</option>
               </select>
@@ -4960,6 +4984,12 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 
           <!-- ── SUBSCRIPTIONS ── -->
           <div class="admin-section" id="admin-subs">
+            <div class="ax-kpis ax-kpis-4" id="adm-subs-kpis">
+              <div class="ax-kpi"><div class="ax-kpi-l">This month</div><div class="ax-kpi-v" id="adm-sk-month">—</div><div class="ax-kpi-s" id="adm-sk-month-s">&nbsp;</div></div>
+              <div class="ax-kpi"><div class="ax-kpi-l">This year</div><div class="ax-kpi-v" id="adm-sk-year">—</div><div class="ax-kpi-s" id="adm-sk-year-s">&nbsp;</div></div>
+              <div class="ax-kpi"><div class="ax-kpi-l">All time</div><div class="ax-kpi-v" id="adm-sk-all">—</div><div class="ax-kpi-s" id="adm-sk-all-s">&nbsp;</div></div>
+              <div class="ax-kpi"><div class="ax-kpi-l">Renewals due</div><div class="ax-kpi-v" id="adm-sk-ren">—</div><div class="ax-kpi-s">in the next 14 days</div></div>
+            </div>
             <section class="ax-card" style="margin-bottom:18px" aria-labelledby="adm-vp-h">
               <div class="ax-card-h"><h2 class="ax-card-t" id="adm-vp-h"><i class="ti ti-circle-check"></i> Activate a payment</h2></div>
               <p class="ax-sm" style="margin:0 0 12px">A customer paid but the plan did not switch on? Paste the payment reference (starts with BLK_). We ask Paystack and switch the plan on only if the payment went through.</p>
@@ -5201,8 +5231,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     </div>
     <div class="axm-b">
       <div id="artist-actions"></div>
+      <div id="artist-summary-section"></div>
       <div id="artist-notes-section"></div>
       <div id="artist-modal-body"></div>
+      <div id="artist-money-section"></div>
       <div id="artist-audit-section"></div>
     </div>
   </div>
@@ -5255,7 +5287,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
   <div class="modal dist" role="dialog" aria-modal="true" aria-labelledby="distribution-title">
     <div class="axm-h">
       <span class="axm-ico" aria-hidden="true"><i class="ti ti-package"></i></span>
-      <div class="axm-t"><h3 id="distribution-title">Distribution package</h3><p class="axm-sub opt">Audio, artwork and codes for sending this release to the distributor.</p></div>
+      <div class="axm-t"><h3 id="distribution-title">Review release</h3><p class="axm-sub opt">Decide on this release, then take its audio, artwork and codes to the distributor.</p></div>
       <button type="button" class="axm-x" onclick="closeDistributionModal()" aria-label="Close"><i class="ti ti-x"></i></button>
     </div>
     <div class="axm-b" id="distribution-modal-body"><div class="axm-load"><span class="loader"></span></div></div>
@@ -7480,7 +7512,7 @@ async function loadReleases(){
   const bannerText=document.getElementById('announcement-text');
   const bannerAction=document.getElementById('announcement-action');
   if(banner&&profile){
-    if(releases.length===0){
+    if(releases.length===0&&!isAdmin()){   // the welcome note is for new artists, never for the admin
       const hasPlan=hasActivePlan();
       if(bannerText){
         bannerText.textContent=hasPlan
@@ -10597,6 +10629,49 @@ async function uploadAvatar(input){
 }
 
 // ── ARTISTS ──────────────────────────────────────────────
+// The "everything about this artist" part of the artist panel: who they are and what plan they are on, plus their payments, payouts and messages.
+async function renderArtistOverview(userId,releases){
+  const sumEl=document.getElementById('artist-summary-section'),moneyEl=document.getElementById('artist-money-section');
+  if(sumEl)sumEl.innerHTML='<div class="axm-center"><span class="loader" style="width:16px;height:16px"></span></div>';
+  if(moneyEl)moneyEl.innerHTML='';
+  try{
+    const [pr,sb1,po,ms]=await Promise.all([
+      sb.from('profiles').select('*').eq('id',userId).maybeSingle(),
+      sb.from('subscriptions').select('plan,billing_cycle,amount_usd,amount_ghs,paystack_ref,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(5),
+      sb.from('payouts').select('amount,method,status,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(5),
+      sb.from('messages').select('subject,created_at,read_at',{count:'exact'}).eq('direction','in').eq('from_id',userId).order('created_at',{ascending:false}).limit(3)
+    ]);
+    const prof=pr.data||{};
+    const dShort=v=>{const d=v?new Date(v):null;return d&&!isNaN(d.getTime())?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';};
+    const plan=prof.plan||'free';
+    let planNote='';
+    if(['solo_paid','artist_plus','label'].includes(plan)&&prof.plan_expires_at){
+      const left=Math.ceil((new Date(prof.plan_expires_at).getTime()-Date.now())/86400000);
+      planNote=left>=0?' until '+dShort(prof.plan_expires_at)+' ('+left+' day'+(left===1?'':'s')+' left)':' ended '+dShort(prof.plan_expires_at);
+    }
+    const streams=(releases||[]).reduce((a,r)=>a+(Number(r.streams)||0),0);
+    const earn=(releases||[]).reduce((a,r)=>a+(Number(r.earnings)||0),0);
+    const kv=(k,v)=>'<div><small>'+esc(k)+'</small><span>'+v+'</span></div>';
+    if(sumEl)sumEl.innerHTML='<div class="axm-kv">'
+      +kv('Email',esc(prof.email||'—'))
+      +kv('Account ID',esc(prof.account_id||'—'))
+      +kv('Legal name',esc(prof.full_name||'not given yet'))
+      +kv('Joined',esc(dShort(prof.created_at)))
+      +kv('Plan',axPill(plan,AX_PLAN_LABEL[plan]||plan)+esc(planNote))
+      +kv('Streams and earnings',esc(streams.toLocaleString('en-US'))+' streams, $'+esc(earn.toFixed(2)))
+      +'</div>';
+    const sec=(icon,title,n,inner)=>'<div class="axm-sec"><div class="axm-sec-h"><h4><i class="ti '+icon+'"></i> '+title+(n!=null?' <span class="axm-n">'+n+'</span>':'')+'</h4></div>'+inner+'</div>';
+    const line=(left,sub,right)=>'<div class="axm-line"><div>'+left+(sub?'<small>'+sub+'</small>':'')+'</div><div class="r">'+right+'</div></div>';
+    const subs=sb1.data||[],pays=po.data||[],msgs=ms.data||[];
+    const subHtml=subs.length?subs.map(x=>line('<b>'+esc(AX_PLAN_LABEL[x.plan==='solo'?'solo_paid':x.plan]||x.plan||'Plan')+'</b>',esc(dShort(x.created_at))+' · '+esc(x.billing_cycle||'annual')+(x.paystack_ref?' · '+esc(x.paystack_ref):''),'<b>$'+(parseFloat(x.amount_usd)||0).toFixed(2)+'</b>'+(parseFloat(x.amount_ghs)?'<small>GHS '+(parseFloat(x.amount_ghs)).toFixed(2)+'</small>':''))).join(''):'<p class="axm-p">No payments yet.</p>';
+    const payHtml=pays.length?pays.map(x=>line('<b>$'+(parseFloat(x.amount)||0).toFixed(2)+'</b>',esc(dShort(x.created_at))+' · '+esc(x.method||''),axPill(x.status||'',x.status||'—'))).join(''):'<p class="axm-p">No payout requests yet.</p>';
+    const msgHtml=msgs.length?msgs.map(x=>line('<b>'+esc(x.subject||'(no subject)')+'</b>',esc(dShort(x.created_at)),x.read_at?'':axPill('pending','Unread'))).join(''):'<p class="axm-p">No messages from this artist.</p>';
+    if(moneyEl)moneyEl.innerHTML=sec('ti-credit-card','Payments',null,subHtml)+sec('ti-wallet','Payouts',null,payHtml)+sec('ti-message','Recent messages',ms.count!=null?ms.count:null,msgHtml);
+  }catch(e){
+    console.error('Artist overview load error (the rest of the panel still works):',e);
+    if(sumEl)sumEl.innerHTML='';
+  }
+}
 async function openArtistModal(userId,name){
   try{
   const {data:rl}=await sb.from('releases').select('*').eq('user_id',userId).order('submitted_at',{ascending:false});
@@ -10608,6 +10683,7 @@ async function openArtistModal(userId,name){
   const avEl=document.getElementById('artist-modal-av');
   if(avEl)avEl.textContent=String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>w.charAt(0)).join('').toUpperCase()||'?';
   _currentArtistModalUserId=userId;
+  await renderArtistOverview(userId,releases);
   await loadArtistNotes(userId);
   await loadArtistAuditLog(userId,releases.map(r=>r.id));
   // Clearly labelled actions (tiny icons in the heading were easy to miss, and hard to hit on a phone).
@@ -10902,6 +10978,50 @@ async function downloadDistributionFile(url,filename,btnEl){
 function copyTrackUrlForSupport(url){
   navigator.clipboard.writeText(url).then(()=>toast('Link copied!','ok')).catch(()=>toast('Could not copy — your browser may be blocking clipboard access','err'));
 }
+// ── RELEASE DECISION (inside the release panel) ───────────────────────────────────────────────────────────
+// The same status change as the dropdown in the list, with the reason typed in the panel instead of a pop-up box.
+function distDecisionHtml(r){
+  const st=r.status||'pending';
+  const b=(label,icon,status,kind,reason)=>'<button type="button" class="ax-btn'+(kind?' '+kind:'')+'" data-dec="'+status+'" onclick="distDecide(\''+r.id+'\',\''+status+'\','+(reason?'true':'false')+')"><i class="ti '+icon+'"></i> '+label+'</button>';
+  let btns='';
+  if(st==='pending')btns=b('Start review','ti-eye-check','review')+b('Approve','ti-check','approved','primary')+b('Send back','ti-x','rejected','danger',true);
+  else if(st==='review')btns=b('Approve','ti-check','approved','primary')+b('Send back','ti-x','rejected','danger',true);
+  else if(st==='approved')btns=b('Set live','ti-rocket','live','primary')+b('Send back','ti-x','rejected','danger',true);
+  else if(st==='live')btns=b('Take down','ti-player-stop','takendown','danger',true);
+  else btns=b('Reopen as pending','ti-rotate','pending');
+  return '<div class="axm-dec" id="dist-decision"><div class="axm-dec-h">Decision. Currently '+esc(AX_REL_LABEL[st]||st)+'</div><div class="axm-dec-b">'+btns
+    +'<button type="button" class="ax-btn" onclick="closeDistributionModal();openArtistModal(\''+r.user_id+'\','+jsArg(r.profiles?.artist_name||r.profiles?.full_name||r.artist||'Artist')+')"><i class="ti ti-user"></i> Open artist</button></div>'
+    +'<div class="axm-dec-r" id="dist-reason-box"><label class="ax-lab" for="dist-reason" id="dist-reason-l">Reason (shown to the artist)</label><textarea id="dist-reason" class="ax-in" maxlength="1000" placeholder="Say what needs to change"></textarea>'
+    +'<button type="button" class="ax-btn danger" id="dist-reason-go" onclick="distConfirmReason(\''+r.id+'\')"><i class="ti ti-check"></i> Confirm</button></div></div>';
+}
+let _distPendingStatus=null;
+function distDecide(id,status,needsReason){
+  if(needsReason){
+    _distPendingStatus=status;
+    const box=document.getElementById('dist-reason-box');if(!box)return;
+    box.classList.add('on');
+    const l=document.getElementById('dist-reason-l');if(l)l.textContent=status==='takendown'?'Why is it being taken down? (shown to the artist)':'What needs to change? (shown to the artist)';
+    const go=document.getElementById('dist-reason-go');if(go)go.innerHTML='<i class="ti ti-check"></i> '+(status==='takendown'?'Take down':'Send back');
+    setTimeout(()=>document.getElementById('dist-reason')?.focus(),30);
+    return;
+  }
+  distApply(id,status,null);
+}
+function distConfirmReason(id){
+  const t=(document.getElementById('dist-reason')?.value||'').trim();
+  if(!t){toast('A reason is required for this status','err');document.getElementById('dist-reason')?.focus();return;}
+  distApply(id,_distPendingStatus||'rejected',t);
+}
+let _distBusy=false;
+async function distApply(id,status,reason){
+  if(_distBusy)return;_distBusy=true;
+  document.querySelectorAll('#dist-decision button').forEach(b=>b.disabled=true);
+  try{
+    await updateStatus(id,status,null,reason);
+    filterReleases();
+    await openDistributionModal(id);   // redraw the panel with the new status
+  }finally{_distBusy=false;}
+}
 async function openDistributionModal(releaseId){
   const overlay=document.getElementById('distribution-overlay');
   const body=document.getElementById('distribution-modal-body');
@@ -10967,10 +11087,11 @@ async function openDistributionModal(releaseId){
       '<div class="axm-rel">'+cover
         +'<div class="axm-rel-t"><h4>'+esc(release.title)+'</h4>'
           +'<p>'+esc(artistName)+' <span class="ax-id">'+esc(accId)+'</span></p>'
-          +'<p class="m"><span>'+esc(release.genre||'—')+'</span><span>Releasing '+rd+'</span>'+axPill(release.status||'',AX_REL_LABEL[release.status]||release.status||'—')+'</p>'
+          +'<p class="m"><span>'+esc(release.genre||'—')+'</span><span>Releasing '+rd+'</span>'+(release.submitted_at?'<span>Submitted '+axAgo(release.submitted_at)+'</span>':'')+axPill(release.status||'',AX_REL_LABEL[release.status]||release.status||'—')+'</p>'
         +'</div>'
         +(release.artwork_url?'<button type="button" class="ax-btn sm" onclick="downloadDistributionFile('+jsArg(release.artwork_url)+','+jsArg((release.title||'artwork').replace(/[^\w\- ]/g,'').trim()+'.jpg')+',this)"><i class="ti ti-download"></i> Artwork</button>':'')
       +'</div>'
+      +distDecisionHtml(release)
       +((release.excluded_countries||release.original_release_date)?note('warn','ti-world-off',
         (release.excluded_countries?'<b>Excluded countries: '+esc(release.excluded_countries)+'</b>':'')
         +(release.original_release_date?'<b>Previously released — original date: '+longDate(release.original_release_date)+'</b>':'')):'')
@@ -13097,6 +13218,11 @@ const AX_TABS={
 const AX_REL_LABEL={pending:'Pending',review:'In review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken down'};
 const AX_PAY_LABEL={pending:'Pending',processing:'Processing',paid:'Paid',failed:'Failed',cancelled:'Cancelled'};
 const AX_PLAN_LABEL={free:'Free',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'};
+function axAgo(v){
+  const d=new Date(v);if(isNaN(d.getTime()))return '';
+  const days=Math.floor((Date.now()-d.getTime())/86400000);
+  return days<=0?'today':days===1?'yesterday':days+' days ago';
+}
 function axPill(status,label){return '<span class="ax-pill" data-s="'+esc(status)+'">'+esc(label||status)+'</span>';}
 function axOpts(map,current){return Object.keys(map).map(k=>'<option value="'+k+'"'+(current===k?' selected':'')+'>'+map[k]+'</option>').join('');}
 function axLoadRow(cols){return '<tr class="ax-load"><td colspan="'+cols+'"><span class="loader"></span></td></tr>';}
@@ -13551,7 +13677,7 @@ async function loadAdminReleases(){
   if(!releases||!releases.length){tbody.innerHTML=axMsgRow(9,'No releases yet.');return;}
   const profMap={};(profiles||[]).forEach(p=>{profMap[p.id]=p;});
   const data=releases.map(r=>({...r,profiles:profMap[r.user_id]||null}));
-  allReleasesCache=data;renderAdminReleases(data);
+  allReleasesCache=data;filterReleases();
 }
 function renderAdminReleases(data){
   const tbody=document.getElementById('admin-tbody');if(!tbody)return;
@@ -13565,7 +13691,7 @@ function renderAdminReleases(data){
     const ttl=esc(r.title||'');
     return '<tr>'
       +'<td class="ax-c-sel"><input type="checkbox" class="ax-cb rel-cb" data-id="'+r.id+'" aria-label="Select '+ttl+'" onchange="axSyncBulk(\'rel\')"></td>'
-      +'<td class="ax-c-main" data-l="Release"><div class="ax-rel">'+cover+'<div class="ax-who"><b>'+esc(r.title)+(r.is_priority?'<span class="ax-tag"><i class="ti ti-bolt"></i> PRIORITY</span>':'')+'</b><span class="ax-by">'+esc(pName)+' · <span class="ax-id">'+esc(accId)+'</span></span>'+((r.genre||note)?'<small>'+esc(r.genre||'')+(r.genre&&note?' · ':'')+(note?'Note: '+esc(note):'')+'</small>':'')+'</div></div></td>'
+      +'<td class="ax-c-main" data-l="Release"><div class="ax-rel ax-rel-open" role="button" tabindex="0" aria-label="Review '+ttl+'" onclick="openDistributionModal(\''+r.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openDistributionModal(\''+r.id+'\')}">'+cover+'<div class="ax-who"><b>'+esc(r.title)+(r.is_priority?'<span class="ax-tag"><i class="ti ti-bolt"></i> PRIORITY</span>':'')+'</b><span class="ax-by">'+esc(pName)+' · <span class="ax-id">'+esc(accId)+'</span></span>'+((r.genre||note)?'<small>'+esc(r.genre||'')+(r.genre&&note?' · ':'')+(note?'Note: '+esc(note):'')+'</small>':'')+'</div></div></td>'
       +'<td data-l="Status"><select class="ax-pillsel" data-s="'+esc(r.status||'')+'" aria-label="Status of '+ttl+'" onchange="updateStatus(\''+r.id+'\',this.value,this)">'+axOpts(AX_REL_LABEL,r.status)+'</select></td>'
       +'<td data-l="Dates"><div class="ax-dates"><span><small>Submitted</small>'+sub+'</span><span><small>Release</small>'+rd+'</span></div></td>'
       +'<td class="r" data-l="Streams"><input type="number" class="ax-in ax-num" value="'+(r.streams||0)+'" min="0" aria-label="Streams for '+ttl+'" onchange="updateField(\''+r.id+'\',\'streams\',this.value)"></td>'
@@ -13584,6 +13710,11 @@ function filterReleases(){
   let data=allReleasesCache;
   if(q) data=data.filter(r=>(r.title||'').toLowerCase().includes(q)||(r.artist||'').toLowerCase().includes(q)||((r.profiles?.artist_name||r.profiles?.full_name||'')).toLowerCase().includes(q));
   if(st) data=data.filter(r=>r.status===st);
+  const sort=document.getElementById('rel-sort')?.value||'new';
+  if(sort!=='new'){
+    const t=v=>{const n=v?new Date(v).getTime():NaN;return isNaN(n)?Infinity:n;};   // no date sorts last
+    data=data.slice().sort(sort==='old'?(a,b)=>t(a.submitted_at)-t(b.submitted_at):(a,b)=>t(a.release_date)-t(b.release_date));
+  }
   renderAdminReleases(data);
 }
 // ── RELEASE STATUS TIMELINE: written by the admin screens ─────────────────────────────
@@ -13677,10 +13808,13 @@ async function bulkPayoutStatusUpdate(status){
   else toast('Update failed for all selected payouts — check console for details','err');
   loadAdminPayouts();loadAdminStats();loadNotifications();
 }
-async function updateStatus(id,status,sel){
+async function updateStatus(id,status,sel,presetReason){
   const needsReason=status==='rejected'||status==='takendown';
   let reason=null;
-  if(needsReason){
+  if(needsReason&&presetReason!=null){
+    reason=String(presetReason).trim();
+    if(!reason){toast('A reason is required for this status','err');return;}
+  } else if(needsReason){
     const label=status==='rejected'?'rejecting':'taking down';
     reason=prompt('Why are you '+label+' this release? This will be shown to the artist.');
     if(reason===null){
@@ -14121,11 +14255,31 @@ async function loadAdminSubs(){
     }));
     allSubsCache=[...subRows,...priorityRows].sort((a,b)=>(b.date).localeCompare(a.date));
     renderAdminSubsTable(allSubsCache);
+    renderSubsKpis(allSubsCache);
   }catch(e){
     console.error('Load admin subs error:',e);
     tbody.innerHTML=axMsgRow(7,'Run subscriptions SQL first.');
   }
   loadExpiringRenewals();
+}
+// The money strip at the top of Subscriptions: payments received (in US dollars), by this month, this year and all time.
+function renderSubsKpis(rows){
+  try{
+    const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+    let month=0,year=0,all=0,nMonth=0,nYear=0,nAll=0;
+    (rows||[]).forEach(r=>{
+      const v=Number(r.usd)||0;if(!(v>0))return;
+      all+=v;nAll++;
+      const d=r.date?new Date(r.date):null;
+      if(d&&!isNaN(d.getTime())&&d.getFullYear()===y){year+=v;nYear++;if(d.getMonth()===m){month+=v;nMonth++;}}
+    });
+    const fmt=v=>'$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const pay=n=>n+' payment'+(n===1?'':'s');
+    const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
+    set('adm-sk-month',fmt(month));set('adm-sk-month-s',pay(nMonth));
+    set('adm-sk-year',fmt(year));set('adm-sk-year-s',pay(nYear));
+    set('adm-sk-all',fmt(all));set('adm-sk-all-s',pay(nAll));
+  }catch(e){console.error('Subscriptions money strip failed:',e);}
 }
 function renderAdminSubsTable(rows){
   const tbody=document.getElementById('admin-subs-tbody');if(!tbody)return;
@@ -14178,6 +14332,7 @@ async function loadExpiringRenewals(){
       .gte('plan_expires_at',now.toISOString())
       .order('plan_expires_at',{ascending:true});
     if(error)throw error;
+    { const rk=document.getElementById('adm-sk-ren'); if(rk)rk.textContent=String((data||[]).length); }
     if(!data||!data.length){container.innerHTML=axEmpty('ti-circle-check','No renewals due in the next 14 days.','ok');return;}
     const planLabel={solo_paid:'Solo',artist_plus:'Artist+',label:'Label'};
     container.innerHTML=data.map(p=>{
