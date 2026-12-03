@@ -4869,7 +4869,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <input id="user-search" class="ax-in grow" type="text" placeholder="Search name, email or account ID…" aria-label="Search artists" oninput="filterUsers()">
               <div class="ax-chips" id="user-chips" role="group" aria-label="Filter artists by plan"></div>
               <select id="user-plan-filter" class="ax-state" aria-hidden="true" tabindex="-1" onchange="filterUsers()">
-                <option value="">All plans</option><option value="free">Free</option><option value="solo_paid">Solo</option><option value="artist_plus">Artist+</option><option value="label">Label</option><option value="admin">Admin</option>
+                <option value="">All plans</option><option value="free">No plan</option><option value="solo_paid">Solo</option><option value="artist_plus">Artist+</option><option value="label">Label</option><option value="admin">Admin</option>
               </select>
               <button type="button" class="ax-btn" onclick="viewAdminsOnly()" title="Show who currently has admin access"><i class="ti ti-crown"></i> View admins</button>
               <button type="button" class="ax-btn" onclick="exportArtistsCSV()"><i class="ti ti-download"></i> Export</button>
@@ -5215,7 +5215,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                   <div class="ax-lab">Send to</div>
                   <label class="ax-check"><input type="checkbox" class="ax-cb" id="bc-all" checked onchange="toggleBroadcastPlanRows()"> All artists</label>
                   <div id="bc-plan-rows" style="display:none;flex-direction:column;gap:2px;padding-left:30px">
-                    <label class="ax-check"><input type="checkbox" class="ax-cb" id="bc-free"> Free plan</label>
+                    <label class="ax-check"><input type="checkbox" class="ax-cb" id="bc-free"> No plan</label>
                     <label class="ax-check"><input type="checkbox" class="ax-cb" id="bc-solo"> Solo plan</label>
                     <label class="ax-check"><input type="checkbox" class="ax-cb" id="bc-artistplus"> Artist+ plan</label>
                     <label class="ax-check"><input type="checkbox" class="ax-cb" id="bc-label"> Label plan</label>
@@ -7553,7 +7553,7 @@ function describeActivityForArtist(l,releaseMap){
   }
   if(l.field==='payout_deleted')return '🗑️ A payout request was removed';
   if(l.field==='plan'){
-    const planLabel={free:'Free',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'};
+    const planLabel={free:'No plan',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'};
     return '⭐ Your plan changed to '+(planLabel[l.new_value]||l.new_value);
   }
   return null;
@@ -8030,7 +8030,7 @@ function ovActivityItem(l,relMap){
   } else if(l.field==='payout_deleted'){
     icon='ti-trash';tone=C.mute;html='A payout request was removed';
   } else if(l.field==='plan'){
-    const label={free:'Free',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'}[l.new_value]||l.new_value;
+    const label={free:'No plan',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'}[l.new_value]||l.new_value;
     icon='ti-crown';tone=C.gold;html='Your plan changed to '+esc(label);
   } else return null;
   const when=new Date(l.changed_at);
@@ -9689,13 +9689,13 @@ async function loadProfileStats(){
     const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
     set('prof-release-count',cnt);set('prof-earnings','$'+net.toFixed(2));
     const pb=document.getElementById('prof-plan-badge');
-    if(pb) pb.textContent={admin:'Admin',label:'Label',artist_plus:'Artist+',solo_paid:'Solo',free:'Free'}[profile?.plan]||'Free';
+    if(pb) pb.textContent={admin:'Admin',label:'Label',artist_plus:'Artist+',solo_paid:'Solo',free:'No plan'}[profile?.plan]||'No plan';
     try{loadPaymentHistory();}catch(e){}
     const renewalNote=document.getElementById('prof-renewal-note');
     const bpPlanName=document.getElementById('bp-plan-name');
     const bpDateLabel=document.getElementById('bp-date-label');
     const bpDateValue=document.getElementById('bp-date-value');
-    if(bpPlanName)bpPlanName.textContent={admin:'Admin',label:'Label 5+',artist_plus:'Artist+',solo_paid:'Solo',free:'Free'}[profile?.plan]||'Free';
+    if(bpPlanName)bpPlanName.textContent={admin:'Admin',label:'Label 5+',artist_plus:'Artist+',solo_paid:'Solo',free:'No plan'}[profile?.plan]||'No plan';
     const bpPlanPrice=document.getElementById('bp-plan-price');
     if(bpPlanPrice){
       const priceFeatureKey=profile?.plan==='solo_paid'?'solo':profile?.plan;
@@ -11231,7 +11231,7 @@ function renderViewAsArtist(profileData,releases,payoutsData,referralEarnings){
   const paidOut=(payoutsData||[]).filter(p=>p.status==='paid').reduce((a,p)=>a+parseFloat(p.amount||0),0);
   const pendingOut=(payoutsData||[]).filter(p=>p.status==='pending'||p.status==='processing').reduce((a,p)=>a+parseFloat(p.amount||0),0);
   const availableBalance=Math.max(0,grossEarnings-paidOut-pendingOut);
-  const planLabel={free:'Free',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'}[profileData?.plan]||profileData?.plan||'—';
+  const planLabel={free:'No plan',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'}[profileData?.plan]||profileData?.plan||'—';
   const joined=profileData?.created_at?new Date(profileData.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'—';
   const profileCard='<div class="adm-card" style="margin-bottom:1.25rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap">'
     +(profileData?.avatar_url?'<img src="'+esc(profileData.avatar_url)+'" alt="'+esc(profileData?.artist_name||profileData?.full_name||'Artist')+'" style="width:56px;height:56px;border-radius:50%;object-fit:cover">':'<div style="width:56px;height:56px;border-radius:50%;background:var(--panel);display:flex;align-items:center;justify-content:center"><i class="ti ti-user" style="font-size:22px;color:rgba(255,255,255,.3)"></i></div>')
@@ -13279,7 +13279,7 @@ const AX_TABS={
 };
 const AX_REL_LABEL={pending:'Pending',review:'In review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken down'};
 const AX_PAY_LABEL={pending:'Pending',processing:'Processing',paid:'Paid',failed:'Failed',cancelled:'Cancelled'};
-const AX_PLAN_LABEL={free:'Free',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'};
+const AX_PLAN_LABEL={free:'No plan',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'};
 function axAgo(v){
   const d=new Date(v);if(isNaN(d.getTime()))return '';
   const days=Math.floor((Date.now()-d.getTime())/86400000);
@@ -13706,7 +13706,7 @@ async function loadAdminDashboard(){
     (profiles||[]).forEach(p=>plans[p.plan]=(plans[p.plan]||0)+1);
     const totalP=(profiles||[]).length||1;
     const planEl=document.getElementById('adm-plan-breakdown');
-    if(planEl) planEl.innerHTML=[{k:'Solo',v:plans.solo_paid,c:'#60A5FA'},{k:'Artist+',v:plans.artist_plus,c:'#C084FC'},{k:'Label',v:plans.label,c:'#FBBF24'},{k:'Free',v:plans.free,c:'#9CA3AF'}].map(p=>axBar(p.k,Math.round((p.v/totalP)*100),p.v,p.c)).join('');
+    if(planEl) planEl.innerHTML=[{k:'Solo',v:plans.solo_paid,c:'#60A5FA'},{k:'Artist+',v:plans.artist_plus,c:'#C084FC'},{k:'Label',v:plans.label,c:'#FBBF24'},{k:'No plan',v:plans.free,c:'#9CA3AF'}].map(p=>axBar(p.k,Math.round((p.v/totalP)*100),p.v,p.c)).join('');
     const statuses={pending:0,review:0,approved:0,live:0,rejected:0,takendown:0};
     (releases||[]).forEach(r=>statuses[r.status]=(statuses[r.status]||0)+1);
     const totalR=(releases||[]).length||1;
@@ -14141,7 +14141,7 @@ async function loadAdminTeam(){
   }
 }
 async function revokeAdmin(id,name){
-  if(!confirm('Revoke admin access for '+name+'? Their plan will be set to Free — you can assign them a different plan afterward if they should stay a regular artist account.'))return;
+  if(!confirm('Revoke admin access for '+name+'? Their plan will be set to No plan — you can assign them a different plan afterward if they should stay a regular artist account.'))return;
   await updateUserPlan(id,'free');
   await loadAdminUsers();
 }
@@ -14648,7 +14648,7 @@ function insertCannedReply(type){
 // ── SUPPORT INBOX (ADMIN) · conversations, status, notes, saved replies ──
 const IX_STATUS=[['all','All'],['open','Needs reply'],['answered','Answered'],['solved','Solved']];
 const IX_TOPIC_LABEL={general:'General',release:'Releases',payout:'Payouts',billing:'Plans & billing',account:'Account',technical:'Something broken'};
-const IX_PLAN_LABEL={free:'Free',solo_paid:'Solo',artist_plus:'Artist Plus',label:'Label',admin:'Admin'};
+const IX_PLAN_LABEL={free:'No plan',solo_paid:'Solo',artist_plus:'Artist Plus',label:'Label',admin:'Admin'};
 const IX_BUILTIN_REPLIES=[
   {id:'b:timing',title:'Release timing',body:CANNED_REPLIES.timing,builtin:true},
   {id:'b:payout',title:'Payout process',body:CANNED_REPLIES.payout,builtin:true},
