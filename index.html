@@ -2914,6 +2914,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <div class="au-or"><span>or</span></div>
         </div>
         <div id="signup-fields">
+          <div class="au-row">
+            <div class="au-field"><label for="fn">First name</label><input id="fn" type="text" placeholder="Kwame" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('ln').focus()"></div>
+            <div class="au-field"><label for="ln">Last name</label><input id="ln" type="text" placeholder="Mensah" autocomplete="family-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('an').focus()"></div>
+          </div>
           <div class="au-field"><label for="an">Artist name</label><input id="an" type="text" placeholder="Your artist name" autocomplete="off" autocapitalize="words" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('em').focus()"></div>
         </div>
         <div class="au-field"><label for="em">Email</label><input id="em" type="email" placeholder="you@email.com" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter'){authMode==='forgot'?doAuth():document.getElementById('pw').focus()}"></div>
@@ -5931,13 +5935,17 @@ async function doAuth(){
   const pass=document.getElementById('pw').value;
   if(!email||!pass){authFlag(...[!email&&'em',!pass&&'pw'].filter(Boolean));toast('Please fill in all fields','err');return;}
   if(pass.length<6){authFlag('pw');toast('Password must be at least 6 characters','err');return;}
-  if(authMode==='signup'&&!document.getElementById('an').value.trim()){authFlag('an');toast('Please enter your artist name','err');return;}
+  if(authMode==='signup'){
+    const needFn=!document.getElementById('fn').value.trim(),needLn=!document.getElementById('ln').value.trim();
+    if(needFn||needLn){authFlag(...[needFn&&'fn',needLn&&'ln'].filter(Boolean));toast('Please enter your first and last name','err');return;}
+    if(!document.getElementById('an').value.trim()){authFlag('an');toast('Please enter your artist name','err');return;}
+  }
   btn.disabled=true;btn.innerHTML='<span class="loader"></span> Please wait...';
   try{
     if(authMode==='signup'){
-      // Only the artist name is asked for here. First and last name are asked for later, when the artist adds payout details.
+      // First and last name are asked for here, so the dashboard greets the artist by name instead of by the start of their e-mail address.
+      const fullName=(document.getElementById('fn').value.trim()+' '+document.getElementById('ln').value.trim()).trim();
       const artistName=document.getElementById('an').value.trim();
-      const fullName='';
       const {data,error}=await sb.auth.signUp({
         email,password:pass,
         options:{emailRedirectTo:'https://blakkstonemusic.com',data:Object.assign({full_name:fullName,artist_name:artistName},refStored()?{referral_code:refStored()}:{})}
@@ -5950,7 +5958,7 @@ async function doAuth(){
       if(data.user){
         const {error:profileCreateErr}=await sb.from('profiles').upsert({id:data.user.id,email,full_name:fullName,artist_name:artistName,plan:'free'});
         if(profileCreateErr)console.error('[signup] Profile creation error — account exists in auth but profile row may be incomplete:',profileCreateErr);
-        sendSignupEmails(data.user.id,email,artistName,artistName);
+        sendSignupEmails(data.user.id,email,fullName,artistName);
         toast('Account created! Welcome to Blakkstone.','ok');
         await loadProfile(data.user);
       }
