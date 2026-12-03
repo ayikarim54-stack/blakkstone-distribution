@@ -2301,6 +2301,29 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .wz-rv-title{font-size:21px;font-weight:800;color:#fff;overflow-wrap:anywhere;line-height:1.25}
 .wz-rv-sub{font-size:13.5px;color:rgba(255,255,255,.55);margin-top:3px;overflow-wrap:anywhere}
 .wz-rv-meta{font-size:12.5px;color:var(--gold);margin-top:6px}
+.wz-rv-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.wz-rv-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:rgba(255,255,255,.7);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.wz-rv-chip i{font-size:13px;color:var(--gold)}
+.wz-rv-ready{display:flex;align-items:center;gap:8px;margin-top:1rem;padding:.7rem .9rem;border-radius:10px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25);color:#34d399;font-size:13px;font-weight:600}
+/* after submitting: the "Release submitted" card */
+.sd-card{background:var(--card);border:1px solid var(--line);border-radius:18px;max-width:460px;width:calc(100% - 32px);max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 var(--rim);padding:2rem 1.75rem 1.5rem;text-align:center}
+.sd-badge{width:56px;height:56px;border-radius:50%;margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.4);color:var(--gold);font-size:26px}
+.sd-card h3{font-size:21px;font-weight:800;color:#fff;margin:0 0 .35rem}
+.sd-lead{font-size:14px;line-height:1.6;color:rgba(255,255,255,.55);margin:0 0 1.25rem}
+.sd-rel{display:flex;align-items:center;gap:.9rem;text-align:left;padding:.8rem;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);margin-bottom:1.25rem}
+.sd-cover{width:64px;height:64px;border-radius:10px;background:#1a1a22;overflow:hidden;flex-shrink:0;border:1px solid var(--line)}
+.sd-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.sd-rel-t{font-size:15px;font-weight:700;color:#fff;overflow-wrap:anywhere}
+.sd-rel-s{font-size:12.5px;color:rgba(255,255,255,.5);margin-top:2px;overflow-wrap:anywhere}
+.sd-steps{list-style:none;margin:0 0 1.4rem;padding:0;text-align:left;display:flex;flex-direction:column;gap:.85rem}
+.sd-steps li{display:flex;gap:.75rem;align-items:flex-start}
+.sd-steps .sd-dot{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:rgba(255,255,255,.6)}
+.sd-steps li:first-child .sd-dot{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3);color:#34d399}
+.sd-steps b{display:block;font-size:13.5px;color:#fff;font-weight:700}
+.sd-steps span.sd-t{display:block;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.5);margin-top:1px}
+.sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+.sd-actions .btn{flex:1 1 150px;justify-content:center}
+@media (prefers-reduced-motion:no-preference){.sd-card{animation:sdIn .25s ease-out}@keyframes sdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
 .wz-rv-h{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.35rem}
 .wz-rv-h h3{font-size:12px;letter-spacing:.7px;text-transform:uppercase;font-weight:700;color:rgba(255,255,255,.4)}
 .wz-edit{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 10px;border:0;border-radius:8px;background:rgba(212,175,55,.1);color:var(--gold);font:600 12px Inter,sans-serif;cursor:pointer}
@@ -5313,6 +5336,25 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
   </div>
 </div>
 
+<!-- RELEASE SUBMITTED: shown over My Releases right after a release is submitted -->
+<div class="overlay" id="sd-overlay" role="dialog" aria-modal="true" aria-labelledby="sd-h" onclick="if(event.target===this)closeSubmitDone()">
+  <div class="sd-card">
+    <div class="sd-badge"><i class="ti ti-check" aria-hidden="true"></i></div>
+    <h3 id="sd-h">Release submitted</h3>
+    <p class="sd-lead" id="sd-lead"></p>
+    <div class="sd-rel"><div class="sd-cover" id="sd-cover"></div><div style="min-width:0"><div class="sd-rel-t" id="sd-title"></div><div class="sd-rel-s" id="sd-sub"></div></div></div>
+    <ul class="sd-steps">
+      <li><span class="sd-dot"><i class="ti ti-check" aria-hidden="true"></i></span><div><b>Received</b><span class="sd-t">We have your release and a confirmation is on its way to your email.</span></div></li>
+      <li><span class="sd-dot">2</span><div><b>We review it</b><span class="sd-t">We check the audio, artwork and details before it goes to stores. We email you if anything needs changing.</span></div></li>
+      <li><span class="sd-dot">3</span><div><b>It goes to stores</b><span class="sd-t" id="sd-live">Once approved, we send it to the stores you chose.</span></div></li>
+    </ul>
+    <div class="sd-actions">
+      <button class="btn btn-outline" onclick="closeSubmitDone();goPage('submit',null)">Submit another</button>
+      <button class="btn btn-gold" id="sd-view" onclick="closeSubmitDone()">View my releases</button>
+    </div>
+  </div>
+</div>
+
 <!-- PAYSTACK MODAL -->
 <div class="overlay" id="pay-overlay">
   <div class="pay-modal">
@@ -8313,7 +8355,7 @@ function closeReleaseModal(){
     history.replaceState({page:'releases'},'',pagePath('releases'));
   }
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeReleaseModal();closeArtistModal();closePaystack();closeVerifyPayment();closeMyArtistDetail();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeReleaseModal();closeArtistModal();closePaystack();closeVerifyPayment();closeSubmitDone();closeMyArtistDetail();}});
 
 
 // ── ANALYTICS ──────────────────────────────────────────
@@ -12698,8 +12740,9 @@ function buildReview(){
   const aiLabel={none:'No AI used',some:'Partially AI',full:'Fully AI'}[tg.aiuse||'none']||'No AI used';
   const art=(wizData.artFile&&wizData.artObjUrl)?wizData.artObjUrl:(wizData.artUrl||'');
   const nStores=ALL_STORES.filter(s=>wizStores.includes(s.name)).length;
+  let rvDate='';{const dv=val('r-date');if(dv){const d=new Date(dv+'T00:00:00');if(!isNaN(d.getTime()))rvDate=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}}
 
-  const hero='<div class="wz-card"><div class="wz-rv-hero"><div class="wz-rv-cover">'+(art?'<img src="'+esc(art)+'" alt="'+esc(title)+' cover art">':'')+'</div><div class="wz-rv-main"><div class="wz-rv-title">'+esc(title)+'</div><div class="wz-rv-sub">'+esc(artist)+(feat?' feat. '+esc(feat):'')+'</div><div class="wz-rv-meta">'+wizTracks.length+' track'+(wizTracks.length!==1?'s':'')+'</div></div></div></div>';
+  const hero='<div class="wz-card"><div class="wz-rv-hero"><div class="wz-rv-cover">'+(art?'<img src="'+esc(art)+'" alt="'+esc(title)+' cover art">':'')+'</div><div class="wz-rv-main"><div class="wz-rv-title">'+esc(title)+'</div><div class="wz-rv-sub">'+esc(artist)+(feat?' feat. '+esc(feat):'')+'</div><div class="wz-rv-chips"><span class="wz-rv-chip"><i class="ti ti-music" aria-hidden="true"></i>'+wizTracks.length+' track'+(wizTracks.length!==1?'s':'')+'</span>'+(rvDate?'<span class="wz-rv-chip"><i class="ti ti-calendar" aria-hidden="true"></i>'+esc(rvDate)+'</span>':'')+'<span class="wz-rv-chip"><i class="ti ti-building-store" aria-hidden="true"></i>'+nStores+' store'+(nStores!==1?'s':'')+'</span></div></div></div></div>';
 
   const rel=[
     wzRvRow('Primary artist',artist),
@@ -12943,7 +12986,9 @@ async function submitRelease(){
       });
       currentDraftId=null;
     }
+    const _doneInfo={title,artist,art:artPublicUrl||'',date:(document.getElementById('r-date')?.value||''),first:!!isFirstEverRelease};
     initWizard();await loadReleases();updateOnboarding();goPage('releases',null);
+    showSubmitDone(_doneInfo);
   }catch(e){toast(e.message,'err');}
   _wzSubmitting=false;
   btn.disabled=false;btn.innerHTML='<i class="ti ti-send"></i> Submit Release';
@@ -16663,6 +16708,25 @@ function openVerifyPayment(){
   setTimeout(()=>{try{i&&i.focus();}catch(e){}},50);
 }
 function closeVerifyPayment(){const o=document.getElementById('vp-overlay');if(o)o.classList.remove('open');}
+function closeSubmitDone(){const o=document.getElementById('sd-overlay');if(o)o.classList.remove('open');}
+// The card shown over My Releases right after a release is submitted. `info` = {title,artist,art,date,first}.
+function showSubmitDone(info){
+  try{
+    const o=document.getElementById('sd-overlay');if(!o)return;
+    const set=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
+    set('sd-h',info.first?'Your first release is in':'Release submitted');
+    set('sd-lead',info.first?'Welcome to Blakkstone. Your music is now with our team for review.':'Your release is now with our team for review.');
+    set('sd-title',info.title||'Untitled release');
+    set('sd-sub',info.artist||'');
+    let when='';
+    if(info.date){const d=new Date(info.date+'T00:00:00');if(!isNaN(d.getTime()))when=d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});}
+    set('sd-live',when?'Once approved, we send it to the stores you chose, ready for your release date: '+when+'.':'Once approved, we send it to the stores you chose.');
+    const c=document.getElementById('sd-cover');
+    if(c){c.textContent='';if(info.art){const im=document.createElement('img');im.alt='';im.src=info.art;c.appendChild(im);}}
+    o.classList.add('open');
+    setTimeout(()=>{try{document.getElementById('sd-view')?.focus();}catch(e){}},50);
+  }catch(e){}
+}
 let _vpBusy=false;
 async function submitVerifyPayment(){
   if(_vpBusy)return;
