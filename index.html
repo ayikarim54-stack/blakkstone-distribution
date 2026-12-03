@@ -2561,6 +2561,14 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
   .lp-stat dt{font-size:12.5px}
   .lp-cta-trust{grid-template-columns:minmax(0,max-content)}
 }
+.pw-help{margin:6px 0 0;text-align:center}
+.pw-link{appearance:none;background:none;border:0;padding:10px 4px;font:inherit;font-size:13px;line-height:18px;color:#D4AF37;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pw-link:hover{color:#E3C25A}
+.pw-link:focus-visible{outline:2px solid #E3C25A;outline-offset:2px;border-radius:4px}
+@media(max-width:768px){.pw-help{text-align:left}}
+#vp-overlay .pay-body p{font-size:14px;line-height:1.6;color:rgba(255,255,255,.72);margin:0 0 14px}
+#vp-overlay #vp-msg.ok{color:#4ADE80}#vp-overlay #vp-msg.bad{color:#F87171}#vp-overlay #vp-msg.info{color:#E3C25A}
+#adm-vp-msg.ok{color:#4ADE80}#adm-vp-msg.bad{color:#F87171}#adm-vp-msg.info{color:#E3C25A}
 </style>
 </head>
 <body>
@@ -3056,6 +3064,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <li class="pw-final"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>No refunds: all payments are final</span></li>
         </ul>
         <p class="pw-fee">A 2% fee applies when you withdraw royalties.</p>
+        <p class="pw-help"><button type="button" class="pw-link" onclick="openVerifyPayment()">Paid but your plan is not active? Check my payment</button></p>
       </section>
     </main>
   </div>
@@ -4388,6 +4397,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <li class="pw-final"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>No refunds: all payments are final</span></li>
           </ul>
           <p class="pw-fee">A 2% fee applies when you withdraw royalties.</p>
+        <p class="pw-help"><button type="button" class="pw-link" onclick="openVerifyPayment()">Paid but your plan is not active? Check my payment</button></p>
         </section>
       </div>
     </div>
@@ -4913,6 +4923,15 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 
           <!-- ── SUBSCRIPTIONS ── -->
           <div class="admin-section" id="admin-subs">
+            <section class="ax-card" style="margin-bottom:18px" aria-labelledby="adm-vp-h">
+              <div class="ax-card-h"><h2 class="ax-card-t" id="adm-vp-h"><i class="ti ti-circle-check"></i> Activate a payment</h2></div>
+              <p class="ax-sm" style="margin:0 0 12px">A customer paid but the plan did not switch on? Paste the payment reference (starts with BLK_). We ask Paystack and switch the plan on only if the payment went through.</p>
+              <div class="ax-bar">
+                <input id="adm-vp-ref" class="ax-in grow" type="text" placeholder="BLK_..." aria-label="Paystack payment reference" autocomplete="off" spellcheck="false" onkeydown="if(event.key==='Enter')adminVerifyPayment()">
+                <button type="button" class="ax-btn" id="adm-vp-btn" onclick="adminVerifyPayment()"><i class="ti ti-circle-check"></i> Activate payment</button>
+              </div>
+              <p id="adm-vp-msg" role="status" aria-live="polite" style="display:none;margin:12px 0 0;font-size:14px;line-height:1.5"></p>
+            </section>
             <section class="ax-card" style="margin-bottom:18px">
               <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-calendar-due"></i> Renewals due in the next 14 days</h2></div>
               <div id="adm-renewals-list"></div>
@@ -5271,6 +5290,22 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     </div>
     <div id="draft-resume-list" style="max-height:340px;overflow-y:auto;margin-bottom:12px"></div>
     <button class="btn btn-sm" id="draft-start-new-btn" style="width:100%;justify-content:center;background:rgba(255,255,255,.07);color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.1)" onclick="startFreshFromDraftChoice()"><i class="ti ti-plus"></i> Start a new release</button>
+  </div>
+</div>
+
+<!-- CHECK MY PAYMENT: asks Paystack about a payment whose plan did not switch on -->
+<div class="overlay" id="vp-overlay" role="dialog" aria-modal="true" aria-labelledby="vp-h">
+  <div class="pay-modal">
+    <div class="pay-body">
+      <h3 id="vp-h">Check my payment</h3>
+      <p>Paid but your plan is not active? Enter the payment reference from your Paystack receipt. It starts with BLK_. We will ask Paystack and switch your plan on if the payment went through.</p>
+      <div class="fg"><label for="vp-ref">Payment reference</label><input id="vp-ref" type="text" placeholder="BLK_..." autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')submitVerifyPayment()"></div>
+      <p id="vp-msg" role="status" aria-live="polite" style="display:none;margin:0;font-size:13.5px;line-height:1.55"></p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeVerifyPayment()">Close</button>
+      <button class="btn btn-gold" id="vp-btn" onclick="submitVerifyPayment()">Check payment</button>
+    </div>
   </div>
 </div>
 
@@ -6072,6 +6107,7 @@ async function loadProfile(u){
     data=created||newProfile;
   }
   profile=data;
+  setTimeout(()=>{try{retryPendingPayment();}catch(e){}},2500);
   claimReferralIfAny(); // attaches a referral link this person arrived with (never blocks sign-in)
   const adminNow=isAdmin();
   // Real enforcement: a genuinely lapsed paid plan reverts to Free before any access decision is made.
@@ -8269,7 +8305,7 @@ function closeReleaseModal(){
     history.replaceState({page:'releases'},'',pagePath('releases'));
   }
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeReleaseModal();closeArtistModal();closePaystack();closeMyArtistDetail();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeReleaseModal();closeArtistModal();closePaystack();closeVerifyPayment();closeMyArtistDetail();}});
 
 
 // ── ANALYTICS ──────────────────────────────────────────
@@ -16572,6 +16608,82 @@ function updateRateNote(){
 // Paystack's pop-up says "success" -> the browser can NOT switch a plan on any more (the database refuses it, and the customer's own
 // browser is never trusted with that). Blakkstone's payment webhook does it, usually within a few seconds, and e-mails the customer.
 // This function only (1) tells the admin about the revenue event and (2) waits, politely, until the plan really shows as active.
+// ── Payment safety net ───────────────────────────────────────────────────────────────────────────────────────
+// Normally Paystack tells our server about a payment and the plan switches on within seconds. If that message never arrives,
+// these ask Paystack directly (through the same server function) and switch the plan on if the payment really went through.
+const PAYMENT_FUNCTION='PAYSTACK_SECRET_KEY';   // must be the exact name (slug) of the payment function in Supabase, the one Paystack's webhook URL ends with
+const PAY_PENDING_KEY='blk_pay_pending';
+function payPendingSet(ref){try{localStorage.setItem(PAY_PENDING_KEY,ref);}catch(e){}}
+function payPendingGet(){try{return localStorage.getItem(PAY_PENDING_KEY)||'';}catch(e){return '';}}
+function payPendingClear(){try{localStorage.removeItem(PAY_PENDING_KEY);}catch(e){}}
+async function verifyPaymentRef(ref){
+  try{
+    const {data,error}=await sb.functions.invoke(PAYMENT_FUNCTION,{body:{action:'verify_payment',reference:ref}});
+    if(data&&data.state)return data;
+    // an error answer (401/403/404/5xx) still carries our own explanation in its body
+    const ctx=error&&error.context;
+    if(ctx&&typeof ctx.json==='function'){try{const j=await ctx.json();if(j&&j.state)return j;}catch(e){}}
+    if(ctx&&ctx.status===404)return {state:'unavailable',message:'The payment check is not switched on yet. Please message Support with your payment reference.'};
+  }catch(e){console.error('[Payment] check failed',e);}
+  return {state:'unavailable',message:'We could not check that just now. Please try again in a minute, or message Support with your payment reference.'};
+}
+function verifyPaymentText(v){
+  const plan=({solo_paid:'Solo',artist_plus:'Artist+',label:'Label'})[v&&v.plan]||'';
+  if(!v)return {cls:'bad',text:'Something went wrong. Please try again.'};
+  if(v.state==='activated')return {cls:'ok',text:'Done. '+(v.account?v.account+' now has the ':'Your ')+(plan?plan+' ':'')+'plan'+(v.account?'.':' is now active.')};
+  if(v.state==='already_active')return {cls:'ok',text:'This payment is already applied'+(v.account?' to '+v.account:'')+(plan?'. The plan is '+plan+'.':'.')};
+  if(v.state==='not_paid'){const st=v.paystackStatus;return {cls:'info',text:(st==='pending'||st==='ongoing')?'Paystack says this payment is still pending. If you are paying by Mobile Money, approve the prompt on your phone, then check again in a few minutes.':(v.message||'Paystack has not marked this payment as successful.')};}
+  return {cls:(v.state==='needs_review'||v.state==='try_again'||v.state==='unavailable')?'info':'bad',text:v.message||'Something went wrong. Please try again.'};
+}
+async function refreshAfterActivation(){
+  try{
+    if(user){const {data}=await sb.from('profiles').select('*').eq('id',user.id).single();if(data&&profile)Object.assign(profile,data);}
+    try{updateUpgradePage(profile?.plan);}catch(e){}
+    const maNav=document.getElementById('myartists-nav');if(maNav)maNav.style.display=getRosterMax()>0?'':'none';
+    const paywallEl=document.getElementById('paywall');
+    if(paywallEl&&paywallEl.classList.contains('active'))enterDashboard();
+  }catch(e){console.error('[Payment] refresh after activation failed',e);}
+}
+function openVerifyPayment(){
+  const m=document.getElementById('vp-msg');if(m){m.style.display='none';m.textContent='';m.className='';}
+  const i=document.getElementById('vp-ref');if(i)i.value=payPendingGet();
+  document.getElementById('vp-overlay').classList.add('open');
+  setTimeout(()=>{try{i&&i.focus();}catch(e){}},50);
+}
+function closeVerifyPayment(){const o=document.getElementById('vp-overlay');if(o)o.classList.remove('open');}
+let _vpBusy=false;
+async function submitVerifyPayment(){
+  if(_vpBusy)return;
+  const ref=(document.getElementById('vp-ref').value||'').trim();
+  const msg=document.getElementById('vp-msg'),btn=document.getElementById('vp-btn');
+  const say=(r)=>{msg.className=r.cls;msg.textContent=r.text;msg.style.display='block';};
+  if(!ref){say({cls:'bad',text:'Enter the payment reference from your Paystack receipt.'});return;}
+  _vpBusy=true;btn.disabled=true;btn.textContent='Checking…';
+  const v=await verifyPaymentRef(ref);
+  _vpBusy=false;btn.disabled=false;btn.textContent='Check payment';
+  say(verifyPaymentText(v));
+  if(v.state==='activated'||v.state==='already_active'){payPendingClear();await refreshAfterActivation();if(v.state==='activated')toast('Payment confirmed. Your plan is active.','ok');}
+}
+// After sign-in: a payment that was made but never confirmed in this browser (tab closed, connection dropped) is checked once, quietly.
+async function retryPendingPayment(){
+  const ref=payPendingGet();if(!ref||!user)return;
+  const v=await verifyPaymentRef(ref);
+  if(v.state==='activated'){payPendingClear();await refreshAfterActivation();toast('Your earlier payment has been confirmed and your plan is now active.','ok');}
+  else if(v.state==='already_active'||v.state==='unknown_reference'||v.state==='not_yours'||v.state==='bad_reference'||(v.state==='not_paid'&&['failed','abandoned','reversed'].includes(v.paystackStatus)))payPendingClear();
+}
+let _admVpBusy=false;
+async function adminVerifyPayment(){
+  if(_admVpBusy)return;
+  const ref=(document.getElementById('adm-vp-ref').value||'').trim();
+  const msg=document.getElementById('adm-vp-msg'),btn=document.getElementById('adm-vp-btn');
+  const say=(r)=>{msg.className=r.cls;msg.textContent=r.text;msg.style.display='block';};
+  if(!ref){say({cls:'bad',text:'Paste the payment reference first.'});return;}
+  _admVpBusy=true;btn.disabled=true;
+  const v=await verifyPaymentRef(ref);
+  _admVpBusy=false;btn.disabled=false;
+  say(verifyPaymentText(v));
+  if(v.state==='activated'){try{loadAdminSubs();}catch(e){}}
+}
 async function onPaystackSuccess(ref,planKey,billingCycle,usd,pesewas,autoRenew,appliedReferral,appliedUpgradeCredit){
   let waitingToast=false;
   try{
@@ -16589,10 +16701,12 @@ async function onPaystackSuccess(ref,planKey,billingCycle,usd,pesewas,autoRenew,
       plan:planLabel,billingCycle,amountUsd:usd.toFixed(2),amountGhs:(pesewas/100).toFixed(2),
       email:user?.email,accountId:profile?.account_id,autoRenew:!!autoRenew,isRenewal
     });
+    payPendingSet(ref);
     toast('Payment received. Activating your plan…','ok');waitingToast=true;
     // Wait for the webhook to switch the plan on: the plan is the paid one AND the end date moved.
-    let fresh=null;
+    let fresh=null,askedPaystack=false;
     for(let i=0;i<60&&user;i++){
+      if(i===8&&!askedPaystack){askedPaystack=true;await verifyPaymentRef(ref);}   // the message from Paystack has not arrived yet: ask Paystack ourselves
       const {data}=await sb.from('profiles').select('*').eq('id',user.id).single();
       if(data&&data.plan===dbPlan&&(data.plan_expires_at||null)!==before.expires){fresh=data;break;}
       await new Promise(r=>setTimeout(r,i<10?1500:3000));
@@ -16603,6 +16717,7 @@ async function onPaystackSuccess(ref,planKey,billingCycle,usd,pesewas,autoRenew,
       closePaystack();
       return;
     }
+    payPendingClear();
     if(profile)Object.assign(profile,fresh);
     try{updateUpgradePage(profile?.plan);}catch(e){} // the Upgrade page must not keep offering the plan that was just bought
     const maNav=document.getElementById('myartists-nav');if(maNav)maNav.style.display=getRosterMax()>0?'':'none';
