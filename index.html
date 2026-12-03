@@ -406,6 +406,10 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
 .au-forgot .au-link{padding:10px 4px;margin:-10px -4px}   /* the padding makes the tap area bigger without moving the text: the negative margin takes it back */
 .au-link{padding:6px 4px;margin:-6px -4px;border:0;background:none;font:inherit;font-weight:600;color:var(--au-gold2);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s}
 .au-link:hover{text-decoration-color:currentColor}
+.au-terms{display:none;margin:10px 0 0;text-align:center;font-size:13px;line-height:18px;color:var(--au-dim)}
+.au-terms.on{display:block}
+.au-terms a{color:var(--au-gold2);font-weight:600;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
+.au-terms a:hover,.au-terms a:focus-visible{text-decoration-color:currentColor}
 .au-foot{margin-top:20px;text-align:center;font-size:15px;line-height:1.5;color:var(--au-dim)}
 
 /* the screens after the form: check your email / reset link sent / set a new password */
@@ -433,17 +437,18 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
 @media(min-width:561px){
   .au-card{padding:36px;border-radius:22px;background:linear-gradient(180deg,#15151d 0,#0f0f15 100%);border:1px solid var(--au-line2);box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.4)}
 }
-/* laptops and short windows: tighter, so the whole form is visible without scrolling (the full-size form needs about 865px of height) */
-@media(min-width:1020px) and (max-height:880px){
+/* laptops and short windows: tighter, so the whole form is visible without scrolling (the full-size form needs about 895px of height) */
+@media(min-width:1020px) and (max-height:930px){
   .au-shell{padding-bottom:24px}
-  .au-card{padding:24px 30px}
+  .au-card{padding:22px 30px}
   .au-title{font-size:32px}
-  .au-sub{margin-bottom:16px}
-  .au-field{margin-bottom:10px}
-  .au-field label{margin-bottom:6px}
+  .au-sub{margin-bottom:14px}
+  .au-field{margin-bottom:9px}
+  .au-field label{margin-bottom:5px}
   .au-field input,.au-btn{min-height:44px}
-  .au-or{margin:12px 0 14px}
-  .au-foot{margin-top:12px}
+  .au-or{margin:10px 0 12px}
+  .au-terms{margin-top:8px}
+  .au-foot{margin-top:10px}
 }
 @media(max-width:380px){
   .au-brand{font-size:18px}
@@ -1982,6 +1987,19 @@ html:has(#legal.active),body:has(#legal.active){background:#08080C}
 #legal-content h1{margin:0;font:800 34px/40px 'Bricolage Grotesque','Inter',system-ui,sans-serif;letter-spacing:-.025em;color:#fff}
 #legal-content h2{margin:36px 0 0;font-size:17px;line-height:24px;font-weight:700;color:#F5F5F7}
 #legal-content p{margin:12px 0 0;max-width:62ch}
+#legal-content p.lg-updated{margin-top:8px;font-size:14px;line-height:22px;color:#8E8E9C}
+#legal-content p.lg-intro{margin-top:18px;color:#D0D0DA}
+#legal-content ul{margin:12px 0 0;padding-left:22px;max-width:62ch}
+#legal-content li{margin:6px 0}
+#legal-content h2{scroll-margin-top:24px}
+#legal-content h2:focus{outline:none}
+.lg-toc{margin:28px 0 0;padding:18px 20px;border:1px solid #23232D;border-radius:14px;background:rgba(255,255,255,.02)}
+.lg-toc-h{font-size:13px;font-weight:700;color:#F5F5F7;margin-bottom:8px}
+.lg-toc ol{margin:0;padding:0;list-style:none;columns:2;column-gap:28px}
+#legal-content .lg-toc li{margin:0;break-inside:avoid}
+.lg-toc a{display:block;padding:5px 0;font-size:14px;line-height:20px;color:#B8B8C4;text-decoration:none}
+.lg-toc a:hover,.lg-toc a:focus-visible{color:#D4AF37}
+@media (max-width:640px){.lg-toc ol{columns:1}}
 #legal-content p.lg-pending{margin-top:8px;font-size:14px;line-height:22px;color:#8E8E9C}
 @media(max-width:640px){
   .lg-brand{font-size:18px}
@@ -2954,6 +2972,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <p class="au-forgot" id="forgot-pw-link" style="display:none"><button type="button" class="au-link" onclick="showAuth('forgot')">Forgot password?</button></p>
         </div>
         <button type="button" class="au-btn au-btn-gold" id="auth-btn" onclick="doAuth()">Create account</button>
+        <p class="au-terms" id="auth-terms">By signing up you agree to our <a href="?legal=terms" target="_blank" rel="noopener">Terms</a> and <a href="?legal=privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
         <p class="au-foot" id="auth-foot">Have an account? <button type="button" class="au-link" onclick="toggleAuth()">Log in</button></p>
       </div>
     </div>
@@ -3041,7 +3060,6 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <button type="button" id="legal-tab-terms" onclick="showLegalPage('terms')">Terms of Service</button>
       <button type="button" id="legal-tab-privacy" onclick="showLegalPage('privacy')">Privacy Policy</button>
     </div>
-    <p class="lg-banner" role="note"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>This page is a placeholder. Final terms are pending legal review and are not yet in effect.</span></p>
     <div id="legal-content"></div>
   </main>
 </div>
@@ -5944,6 +5962,7 @@ function showAuth(mode){
   if(pwInput)pwInput.setAttribute('autocomplete',isSignup?'new-password':'current-password');
   document.querySelectorAll('#auth [aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
   document.getElementById('signup-fields').style.display=isSignup?'block':'none';
+  const _at=document.getElementById('auth-terms');if(_at)_at.classList.toggle('on',isSignup);
   document.getElementById('pw-field-group').style.display=isForgot?'none':'block';
   const oauthSection=document.getElementById('oauth-section');
   if(oauthSection)oauthSection.style.display=isForgot?'none':'block';
@@ -10401,7 +10420,91 @@ function renderArtistPage(rows,overrideName){
   content.innerHTML=header+tiles+'<p style="font-size:11px;color:rgba(255,255,255,.2);margin-top:1.5rem;text-align:center">Distributed by Blakkstone Music</p>';
 }
 // ── LEGAL (TERMS / PRIVACY) ──────────────────────────────
+// ── LEGAL PAGES ────────────────────────────────────────────────────────────────
+// Each document is a list of sections: [heading, [paragraph | [bullet, bullet, ...], ...]]. Text only: nothing here reads or writes data.
+const LEGAL_UPDATED='3 December 2026';
+const LEGAL_DOCS={
+  terms:{title:'Terms of Service',intro:`These terms are the agreement between you and Blakkstone Music Distribution ("Blakkstone", "we", "us") for using blakkstonemusic.com and our music distribution service. Please read them before you create an account or submit a release.`,sections:[
+    ['1. Agreement',[`By creating an account, submitting a release or paying for a plan, you agree to these Terms of Service and to our Privacy Policy. If you do not agree, please do not use Blakkstone.`]],
+    ['2. Eligibility',[`You must be at least 18 years old, or have the involvement of a parent or legal guardian, to hold an account. Accounts involve real payments, payouts, and binding agreements with our distribution and payment partners.`]],
+    ['3. Your Account',[`You are responsible for keeping your login details safe and for everything that happens under your account. Give us accurate information, including your name, artist name and payout details, and keep it up to date. Tell Support straight away if you think someone else has accessed your account.`]],
+    ['4. Your Content and Your Rights',[
+      `You confirm you own or hold the necessary rights to distribute any music, artwork, and metadata you submit, and that doing so does not infringe on the rights of any third party.`,
+      `You keep ownership of your music. By submitting a release you give us, and our distribution partner and the stores we deliver to, a non-exclusive licence to store, copy, format and deliver your audio, artwork and metadata, and to make your release available to listeners in the territories and on the stores you choose, for as long as the release is live. This licence ends when your release is taken down, except for copies that stores or partners must keep for a short time for technical or legal reasons.`]],
+    ['5. Distribution Through ONErpm',[`Blakkstone is not itself a digital service provider. We distribute your releases to Spotify, Apple Music, Boomplay, and 150+ other stores through our distribution partner, ONErpm. By submitting a release, you also agree to comply with ONErpm's own content and technical policies, and with each individual store's requirements. Ultimate delivery, content moderation (including Content ID claims), and store-level takedowns are carried out by ONErpm and the stores themselves, not by Blakkstone directly. We will always be your point of contact, but some actions on a live release depend on processes outside our own systems.`]],
+    ['6. Release Review and Requirements',[`Every release is reviewed before distribution and may be approved, sent back for changes, or rejected. Submissions generally need at least 10 days' lead time before your chosen release date to allow for review and store processing. We accept singles, EPs, albums, and mixtapes. Release titles can't include inline contributor credits (like "feat." or "prod. by"). Use the dedicated fields provided instead.`]],
+    ['7. Royalties and Payouts',[
+      `Blakkstone does not currently charge a commission on royalties, on any plan. A small service fee applies to payout requests; the exact amount is shown before you confirm each request. Payout requests are paid via Mobile Money (Ghana and, through our partners' cross-border network, Nigeria) or bank transfer with a SWIFT/BIC code for any country.`,
+      `Splits, fees, and payout details are as displayed in your dashboard at the time of submission or payout request. Royalties depend on the reports we receive from stores and partners, so earnings can appear later than the streams or sales they come from. You are responsible for any taxes that apply to what you earn.`]],
+    ['8. Subscription Plans and Billing',[`Subscription plans, pricing, and included features are as displayed at checkout, and payments are processed by Paystack. Plans renew on the billing cycle you select unless cancelled beforehand. If a renewal payment fails, your plan stays active for a short grace period, and then its paid features stop until you renew. We may change plan prices or features for future billing periods, and we will show the new price before you pay it.`]],
+    ['9. No Refunds',[`All subscription payments are final. We do not offer refunds for any plan, whether unused, partially used, or cancelled before the end of its billing period, except where the law requires otherwise. Please review your plan carefully before purchasing.`]],
+    ['10. Referral Program',[`Some accounts are given a referral link. A referral partner earns a share of what people they bring in pay, as shown in their dashboard. Credit applies only to payments that are confirmed and not reversed, and only for genuine new customers: referring yourself, or accounts you control, does not earn credit. We may pause a referral link, correct credits, or end the program for fraud, abuse, or other good reason.`]],
+    ['11. Team Access',[`Account owners may invite team members to view their account. Team members cannot submit releases, request payouts, or change account settings regardless of their assigned role. The account owner remains fully responsible for all activity on the account, including anything done by an invited team member.`]],
+    ['12. Prohibited Content and Stream Manipulation',[
+      `You may not submit content that infringes copyright, contains unauthorized samples, or otherwise violates the content policies of ONErpm or the individual stores we distribute to. You may also not use Blakkstone for anything unlawful, to harm others, or to interfere with our systems.`,
+      `You also may not engage in, encourage, or pay for stream manipulation of any kind, including bots, click farms, stream farming services, incentivized or purchased streams, or any other method intended to artificially inflate a release's streaming numbers. Spotify, Apple Music, and other stores actively detect this activity. Streams identified as fraudulent earn no royalties and are removed from public counts regardless of how they were generated or how long they've been live. Stores may fine distributors per flagged track, and we may pass these fines on to the artist responsible. Depending on severity, violations can result in the affected tracks or releases being removed, and accounts being suspended or permanently terminated. If you believe a release has been targeted by stream manipulation you did not authorize (for example, by a competitor), contact Support immediately so we can flag it with our distribution partner.`]],
+    ['13. Copyright Complaints',[`If you believe a release on Blakkstone infringes your rights, send Support the details: what was copied, where it appears, and how to reach you. We may remove or block the release while we look into it, and we may share the complaint with the person who submitted it, our distribution partner and the stores.`]],
+    ['14. YouTube Content ID',[`You may optionally opt a release into YouTube Content Protection at submission. This feature is activated on a rolling basis; opting in registers your interest but does not guarantee immediate enrollment.`]],
+    ['15. Account Termination and Deletion',[`You may request account deletion at any time from your account settings; we process these requests and permanently remove your account and associated data once confirmed, apart from records we must keep as explained in our Privacy Policy. Deleting an account does not by itself take down releases already delivered to stores, so please ask Support to take releases down first if you want them removed. We may suspend or terminate accounts for violations of these terms or the content policies of our distribution partners.`]],
+    ['16. Disclaimers and Limitation of Liability',[
+      `Blakkstone is provided "as is". We work hard to deliver your music on time, but we cannot promise that a release will be accepted by every store, appear on a particular date, or reach any number of streams or earnings.`,
+      `Blakkstone is not liable for delays, removals, or content decisions made by ONErpm or the individual stores we distribute to, nor for issues arising from incorrect information you provide (such as payout details or rights ownership). To the extent the law allows, our total liability to you for any claim is limited to the amount you paid us for your plan in the 12 months before the claim arose, and we are not liable for indirect or consequential losses such as lost profits.`]],
+    ['17. Your Responsibility for Claims',[`If a third party makes a claim against us because of content you submitted or because you broke these terms, you agree to cover the reasonable costs and losses that result, to the extent the law allows.`]],
+    ['18. Changes to These Terms',[`We may update these terms from time to time. When a change matters, we will tell you by email or in your dashboard before it takes effect. Continued use of Blakkstone after changes take effect constitutes acceptance of the revised terms.`]],
+    ['19. Governing Law',[`These terms are governed by the laws of Ghana. If we cannot settle a disagreement by talking it through, it will be dealt with by the courts of Ghana. If any part of these terms is found unenforceable, the rest still applies.`]],
+    ['20. Contact',[`Questions about these terms can be sent to support@blakkstonemusic.com or to Support from within your dashboard.`]]
+  ]},
+  privacy:{title:'Privacy Policy',intro:`This policy explains what personal information Blakkstone Music Distribution ("Blakkstone", "we", "us") collects, why, who we share it with, and the choices you have. We are based in Accra, Ghana, and we handle your information in line with the Data Protection Act, 2012 (Act 843) of Ghana.`,sections:[
+    ['1. Who We Are',[`Blakkstone Music Distribution is responsible for the personal information described here. You can reach us at support@blakkstonemusic.com or through Support in your dashboard.`]],
+    ['2. Information We Collect',[
+      `Information you give us:`,
+      [`Account details: your first and last name, artist name, email address and password (stored in protected form).`,
+       `Releases: audio files, cover art, titles, credits, splits, release dates and the other details you enter when you submit music.`,
+       `Payout details: the Mobile Money number or bank details you give us so we can pay you.`,
+       `Messages: what you send to Support and the replies we send back.`,
+       `Team and roster details: names and email addresses of team members or artists you add to your account.`],
+      `Information about payments: card and Mobile Money details are handled by Paystack, our payment provider, and are not stored by us. We receive confirmation that a payment was made, with its reference, amount, plan and the email on the payment.`,
+      `Information collected automatically: your IP address, browser and device type, the pages you use, and an approximate country (to show prices in your currency). We also keep a record of important account actions, such as plan changes and payouts.`]],
+    ['3. How We Use Your Information',[
+      `We use your information to:`,
+      [`create and run your account, and sign you in;`,
+       `review and deliver your music to stores, and report your earnings;`,
+       `process subscription payments and pay out your royalties;`,
+       `send you emails about your account, releases, payments and support requests;`,
+       `keep Blakkstone secure, prevent fraud and stream manipulation, and fix problems;`,
+       `understand how the service is used, so we can improve it, and measure our advertising;`,
+       `meet our legal and accounting obligations.`],
+      `We do this because it is needed to provide the service you asked for, because the law requires it, because it is in our legitimate interest to run and protect the business, or because you have agreed.`]],
+    ['4. Who We Share It With',[
+      `We do not sell your personal information. We share it only as needed with:`,
+      [`our distribution partner, ONErpm, and the stores it delivers to (Spotify, Apple Music, Boomplay and others): your release content, artist name and credits;`,
+       `Paystack: to take payments and manage subscriptions;`,
+       `Supabase: our database, sign-in and file storage provider;`,
+       `Resend: to send our emails;`,
+       `Vercel and Cloudflare: to host and protect the website and deliver it quickly;`,
+       `Google: fonts, and advertising and measurement tools (see Cookies below);`,
+       `services that give us your approximate country and current exchange rates, which receive your IP address when you visit.`],
+      `We may also share information when the law requires it, to protect people or our rights, or if Blakkstone is sold or merged, in which case this policy will keep applying to your information.`]],
+    ['5. Cookies and Similar Technologies',[
+      `Blakkstone keeps some data in your browser so the site works: your sign-in session, your chosen currency, and which notifications you have seen. These are needed for the service.`,
+      `Our site also loads Google advertising and measurement scripts (Google Ads and AdSense). These may set cookies or similar identifiers to measure our advertising and show ads. You can limit this in your browser settings, through Google's ad settings, or by blocking cookies, though some parts of the site may then work less well.`]],
+    ['6. Transfers Outside Ghana',[`Your information is processed by the providers above, and by ONErpm and the stores, in countries other than Ghana. We only share what is needed, and we choose providers that protect information with appropriate safeguards. Releases delivered to stores are, by their nature, shown to listeners worldwide.`]],
+    ['7. How Long We Keep It',[`We keep your information while your account is open. When you delete your account, we permanently remove your account and associated data once the request is confirmed. We keep only what we must for legal, tax and accounting duties, to prevent fraud, or to settle disputes, such as payment and payout records, and we delete it when we no longer need it. Copies in backups are removed in the normal backup cycle.`]],
+    ['8. Keeping It Safe',[`We use sign-in protection, encrypted connections and access controls to protect your information. No system is completely secure, so please use a strong, unique password and tell us right away if you suspect a problem.`]],
+    ['9. Your Rights',[
+      `You can ask us to:`,
+      [`show you the personal information we hold about you;`,
+       `correct information that is wrong or incomplete;`,
+       `delete your information (you can request account deletion in your account settings);`,
+       `stop using your information for a purpose, or withdraw consent you gave us.`],
+      `To use these rights, message Support or email support@blakkstonemusic.com. We may need to check it is really you first. If you are not happy with how we handle your information, you can complain to the Data Protection Commission of Ghana.`]],
+    ['10. Children',[`Blakkstone is for people aged 18 and over, or younger people acting with a parent or guardian. We do not knowingly collect information from children without that involvement. If you think a child has given us information, tell us and we will remove it.`]],
+    ['11. Changes to This Policy',[`We may update this policy. When a change matters, we will tell you by email or in your dashboard. The date at the top shows when it was last updated.`]],
+    ['12. Contact',[`Questions about this policy, or requests about your information, can be sent to support@blakkstonemusic.com or to Support from within your dashboard.`]]
+  ]}
+};
 function showLegalPage(page){
+  if(!LEGAL_DOCS[page])page='terms';
   ['terms','privacy'].forEach(p=>{
     const tab=document.getElementById('legal-tab-'+p);
     if(tab){
@@ -10410,58 +10513,14 @@ function showLegalPage(page){
   });
   const content=document.getElementById('legal-content');
   if(!content)return;
-  if(page==='privacy'){
-    content.innerHTML=[
-      '<h1>Privacy Policy</h1>',
-      '<p class="lg-pending"><em>Placeholder — pending legal review. Not yet in effect.</em></p>',
-      '<h2>1. Information We Collect</h2>',
-      '<p>Account details you provide (name, email, artist name), release and catalog metadata, payment and payout information processed via Paystack, and usage data related to your account activity.</p>',
-      '<h2>2. How We Use It</h2>',
-      '<p>To operate your account, distribute your music to stores, process payments and payouts, and communicate with you about your releases and account.</p>',
-      '<h2>3. Third Parties</h2>',
-      '<p>We share data with our distribution partner, ONErpm, and the digital service providers it delivers to (Spotify, Apple Music, and similar stores), as required to distribute your music, and with Paystack to process payments. We do not sell your personal data.</p>',
-      '<h2>4. Data Storage</h2>',
-      '<p>Account and catalog data is stored via our infrastructure provider (Supabase). Audio and artwork files are stored securely and used solely for distribution to the stores you select.</p>',
-      '<h2>5. Your Rights</h2>',
-      '<p>You may request access to, correction of, or deletion of your personal data at any time via your account settings or by contacting Support.</p>',
-      '<h2>6. Contact</h2>',
-      '<p>Questions about this policy can be directed to Support from within your dashboard.</p>'
-    ].join('');
-  } else {
-    content.innerHTML=[
-      '<h1>Terms of Service</h1>',
-      '<p class="lg-pending"><em>Pending final legal review before taking effect — reflects how the platform actually operates today.</em></p>',
-      '<h2>1. Eligibility</h2>',
-      '<p>You must be at least 18 years old, or have the involvement of a parent or legal guardian, to hold an account — since accounts involve real payments, payouts, and binding agreements with our distribution and payment partners.</p>',
-      '<h2>2. Your Content</h2>',
-      '<p>You confirm you own or hold the necessary rights to distribute any music, artwork, and metadata you submit, and that doing so does not infringe on the rights of any third party.</p>',
-      '<h2>3. Distribution Through ONErpm</h2>',
-      '<p>Blakkstone is not itself a digital service provider. We distribute your releases to Spotify, Apple Music, Boomplay, and 150+ other stores through our distribution partner, ONErpm. By submitting a release, you also agree to comply with ONErpm\'s own content and technical policies, and with each individual store\'s requirements — since ultimate delivery, content moderation (including Content ID claims), and store-level takedowns are carried out by ONErpm and the stores themselves, not by Blakkstone directly. We\'ll always be your point of contact, but some actions on a live release depend on processes outside our own systems.</p>',
-      '<h2>4. Release Review &amp; Requirements</h2>',
-      '<p>Every release is reviewed before distribution and may be approved, sent back for changes, or rejected. Submissions generally need at least 10 days\' lead time before your chosen release date to allow for review and store processing. We accept singles, EPs, albums, and mixtapes. Release titles can\'t include inline contributor credits (like "feat." or "prod. by") — use the dedicated fields provided instead.</p>',
-      '<h2>5. Royalties &amp; Payouts</h2>',
-      '<p>Blakkstone does not currently charge a commission on royalties, on any plan. A small service fee applies to payout requests; the exact amount is shown before you confirm each request. Payout requests are paid via Mobile Money (Ghana and, through our partners\' cross-border network, Nigeria) or bank transfer with a SWIFT/BIC code for any country. Splits, fees, and payout details are as displayed in your dashboard at the time of submission or payout request.</p>',
-      '<h2>6. Subscription Plans &amp; Billing</h2>',
-      '<p>Subscription plans, pricing, and included features are as displayed at checkout, and payments are processed via Paystack. Plans renew on the billing cycle you select unless cancelled beforehand.</p>',
-      '<h2>7. No Refunds</h2>',
-      '<p>All subscription payments are final. We do not offer refunds for any plan, whether unused, partially used, or cancelled before the end of its billing period. Please review your plan carefully before purchasing.</p>',
-      '<h2>8. Team Access</h2>',
-      '<p>Account owners may invite team members to view their account. Team members cannot submit releases, request payouts, or change account settings regardless of their assigned role. The account owner remains fully responsible for all activity on the account, including anything done by an invited team member.</p>',
-      '<h2>9. Prohibited Content &amp; Stream Manipulation</h2>',
-      '<p>You may not submit content that infringes copyright, contains unauthorized samples, or otherwise violates the content policies of ONErpm or the individual stores we distribute to.</p>',
-      '<p>You also may not engage in, encourage, or pay for stream manipulation of any kind — including bots, click farms, stream farming services, incentivized or purchased streams, or any other method intended to artificially inflate a release\'s streaming numbers. Spotify, Apple Music, and other stores actively detect this activity. Streams identified as fraudulent earn no royalties and are removed from public counts regardless of how they were generated or how long they\'ve been live. Stores may fine distributors per flagged track, and we may pass these fines on to the artist responsible. Depending on severity, violations can result in the affected tracks or releases being removed, and accounts being suspended or permanently terminated. If you believe a release has been targeted by stream manipulation you did not authorize (for example, by a competitor), contact Support immediately so we can flag it with our distribution partner.</p>',
-      '<h2>10. YouTube Content ID</h2>',
-      '<p>You may optionally opt a release into YouTube Content Protection at submission. This feature is activated on a rolling basis; opting in registers your interest but does not guarantee immediate enrollment.</p>',
-      '<h2>11. Account Termination &amp; Deletion</h2>',
-      '<p>You may request account deletion at any time from your account settings; we process these requests and permanently remove your account and associated data once confirmed. We may suspend or terminate accounts for violations of these terms or the content policies of our distribution partners.</p>',
-      '<h2>12. Limitation of Liability</h2>',
-      '<p>Blakkstone is not liable for delays, removals, or content decisions made by ONErpm or the individual stores we distribute to, nor for issues arising from incorrect information you provide (such as payout details or rights ownership).</p>',
-      '<h2>13. Changes to These Terms</h2>',
-      '<p>We may update these terms from time to time. Continued use of Blakkstone after changes take effect constitutes acceptance of the revised terms.</p>',
-      '<h2>14. Contact</h2>',
-      '<p>Questions about these terms can be directed to Support from within your dashboard.</p>'
-    ].join('');
-  }
+  const doc=LEGAL_DOCS[page];
+  const id=i=>'lg-'+page+'-'+(i+1);
+  const toc='<nav class="lg-toc" aria-label="On this page"><div class="lg-toc-h">On this page</div><ol>'+doc.sections.map((s,i)=>'<li><a href="#'+id(i)+'" onclick="legalJump(event,\''+id(i)+'\')">'+esc(s[0].replace(/^\d+\.\s*/,''))+'</a></li>').join('')+'</ol></nav>';
+  const body=doc.sections.map((s,i)=>'<h2 id="'+id(i)+'">'+esc(s[0])+'</h2>'+s[1].map(p=>Array.isArray(p)?'<ul>'+p.map(li=>'<li>'+esc(li)+'</li>').join('')+'</ul>':'<p>'+esc(p)+'</p>').join('')).join('');
+  content.innerHTML='<h1>'+esc(doc.title)+'</h1><p class="lg-updated">Last updated '+esc(LEGAL_UPDATED)+'</p><p class="lg-intro">'+esc(doc.intro)+'</p>'+toc+body;
+}
+function legalJump(ev,id){
+  try{ev.preventDefault();const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.setAttribute('tabindex','-1');el.focus({preventScroll:true});}}catch(e){}
 }
 function validateGhanaMobileNumber(num){
   const digits=String(num||'').replace(/[\s-]/g,'');
