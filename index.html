@@ -2352,6 +2352,51 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .tc-list li{margin:5px 0}
 .tc-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 1.4rem;font-size:13.5px}
 .tc-links a{color:var(--gold);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.ph-list{display:flex;flex-direction:column;gap:8px;margin-bottom:.6rem}
+.ph-row{display:flex;align-items:center;gap:12px;padding:.8rem 1rem;background:var(--black);border:1px solid var(--line);border-radius:12px}
+.ph-main{flex:1;min-width:0}
+.ph-t{font-size:14px;font-weight:700;color:#fff}
+.ph-s{font-size:12.5px;color:rgba(255,255,255,.5);margin-top:2px;overflow-wrap:anywhere}
+.ph-amt{text-align:right;flex-shrink:0}
+.ph-amt b{display:block;font-size:15px;color:#fff}
+.ph-amt small{display:block;font-size:12px;color:rgba(255,255,255,.45)}
+.ph-row .btn{flex-shrink:0}
+.ph-empty{font-size:13.5px;color:rgba(255,255,255,.5);padding:.9rem 1rem;border:1px dashed var(--line);border-radius:12px}
+.ph-help{font-size:12.5px;color:rgba(255,255,255,.45);margin:.4rem 0 1.5rem}
+@media (max-width:560px){.ph-row{flex-wrap:wrap}.ph-main{flex-basis:100%}.ph-amt{text-align:left;flex:1}}
+.rc-wrap{width:calc(100% - 32px);max-width:560px;max-height:94vh;overflow-y:auto}
+.rc-paper{background:#fff;color:#14141A;border-radius:14px;padding:34px 36px;font-family:'Inter',-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.rc-brand{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:3px solid #D4AF37}
+.rc-brand img{width:46px;height:46px;border-radius:10px}
+.rc-brand b{display:block;font-size:16px}
+.rc-brand span{font-size:12.5px;color:#6B6B76}
+.rc-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 0 4px}
+.rc-title h2{margin:0;font-size:22px;font-weight:800;color:#14141A}
+.rc-paid{font-size:12px;font-weight:700;color:#0a7a47;background:#e6f6ee;border:1px solid #b7e3cc;border-radius:999px;padding:3px 10px}
+.rc-no{font-size:12.5px;color:#6B6B76;overflow-wrap:anywhere}
+.rc-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+.rc-grid small{display:block;font-size:11.5px;font-weight:700;color:#6B6B76;margin-bottom:3px}
+.rc-grid div{font-size:14px;overflow-wrap:anywhere}
+.rc-tbl{width:100%;border-collapse:collapse;font-size:14px}
+#rc-paper .rc-tbl th{text-align:left;font-size:11.5px;font-weight:700;letter-spacing:0;text-transform:none;background:transparent;color:#6B6B76;padding:8px 0;border-bottom:1px solid #E6E4DD}
+#rc-paper .rc-tbl td{color:#14141A;background:transparent}
+#rc-paper .rc-tbl tr:hover td{background:transparent}
+#rc-paper .rc-tbl th:last-child,#rc-paper .rc-tbl td:last-child{text-align:right}
+#rc-paper .rc-tbl td{padding:12px 0;border-bottom:1px solid #ECEAE4;vertical-align:top}
+#rc-paper .rc-tbl td small{display:block;color:#6B6B76;font-size:12px;margin-top:2px}
+#rc-paper .rc-tot td{font-weight:800;border-bottom:none;padding-top:14px}
+.rc-note{margin:18px 0 0;font-size:12px;line-height:1.6;color:#6B6B76}
+.rc-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:12px}
+@media (max-width:560px){.rc-paper{padding:24px 20px}.rc-grid{grid-template-columns:1fr}}
+@media print{
+  body.rc-printing>*:not(#app){display:none!important}
+  body.rc-printing #app>*:not(#rc-overlay){display:none!important}
+  body.rc-printing #rc-overlay{position:static!important;display:block!important;background:none!important;opacity:1!important;visibility:visible!important;padding:0!important;backdrop-filter:none!important}
+  body.rc-printing .rc-wrap{max-width:none;width:auto;max-height:none;overflow:visible}
+  body.rc-printing .rc-paper{box-shadow:none;border-radius:0;padding:0}
+  body.rc-printing .rc-actions{display:none!important}
+  body.rc-printing{background:#fff!important}
+}
 .sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .sd-actions .btn{flex:1 1 150px;justify-content:center}
 @media (prefers-reduced-motion:no-preference){.sd-card{animation:sdIn .25s ease-out}@keyframes sdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
@@ -4538,6 +4583,11 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <button class="btn adm-btn-sec btn-sm" onclick="goPage('upgrade',null)">Manage Subscription</button>
           </div>
         </div>
+        <div id="bp-history" style="display:none">
+          <div class="slabel"><i class="ti ti-receipt"></i> Payment history</div>
+          <div class="ph-list" id="bp-history-list"></div>
+          <p class="ph-help">Paid but your plan is not active? <button type="button" class="pw-link" onclick="openVerifyPayment()">Check my payment</button></p>
+        </div>
         <div class="divhr"></div>
         <div id="team-access-section" style="display:none">
           <div class="slabel"><i class="ti ti-users"></i> Team Access</div>
@@ -5374,6 +5424,17 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeVerifyPayment()">Close</button>
       <button class="btn btn-gold" id="vp-btn" onclick="submitVerifyPayment()">Check payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT: a payment receipt that can be printed or saved as a PDF -->
+<div class="overlay" id="rc-overlay" role="dialog" aria-modal="true" aria-labelledby="rc-h" onclick="if(event.target===this)closeReceipt()">
+  <div class="rc-wrap">
+    <div class="rc-paper" id="rc-paper"></div>
+    <div class="rc-actions">
+      <button class="btn btn-outline" onclick="closeReceipt()">Close</button>
+      <button class="btn btn-gold" id="rc-print" onclick="printReceipt()"><i class="ti ti-printer"></i> Print or save as PDF</button>
     </div>
   </div>
 </div>
@@ -8417,7 +8478,7 @@ function closeReleaseModal(){
     history.replaceState({page:'releases'},'',pagePath('releases'));
   }
 }
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeReleaseModal();closeArtistModal();closePaystack();closeVerifyPayment();closeSubmitDone();closeMyArtistDetail();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeReleaseModal();closeArtistModal();closePaystack();closeVerifyPayment();closeSubmitDone();closeReceipt();closeMyArtistDetail();}});
 
 
 // ── ANALYTICS ──────────────────────────────────────────
@@ -9629,6 +9690,7 @@ async function loadProfileStats(){
     set('prof-release-count',cnt);set('prof-earnings','$'+net.toFixed(2));
     const pb=document.getElementById('prof-plan-badge');
     if(pb) pb.textContent={admin:'Admin',label:'Label',artist_plus:'Artist+',solo_paid:'Solo',free:'Free'}[profile?.plan]||'Free';
+    try{loadPaymentHistory();}catch(e){}
     const renewalNote=document.getElementById('prof-renewal-note');
     const bpPlanName=document.getElementById('bp-plan-name');
     const bpDateLabel=document.getElementById('bp-date-label');
@@ -16969,6 +17031,62 @@ function maybeShowTermsPrompt(){
 function acceptTerms(){
   recordTermsAccepted();
   const o=document.getElementById('tc-overlay');if(o)o.classList.remove('open');
+}
+// ── PAYMENT HISTORY AND RECEIPTS (Profile > Billing & Plan) ─────────────────────────────────────────────────
+let _payRows=[];
+const PAY_PLAN_LABEL={solo:'Solo',solo_paid:'Solo',artist_plus:'Artist+',label:'Label 5+'};
+function payMoney(v){return '$'+(Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function payDate(v){const d=v?new Date(v):null;return d&&!isNaN(d.getTime())?d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'';}
+async function loadPaymentHistory(){
+  const box=document.getElementById('bp-history'),list=document.getElementById('bp-history-list');
+  if(!box||!list||!user)return;
+  if(typeof isTeamViewerOnly==='function'&&isTeamViewerOnly()){box.style.display='none';return;}   // payments belong to the account owner
+  try{
+    const [sr,pr]=await Promise.all([
+      sb.from('subscriptions').select('id,plan,billing_cycle,amount_usd,amount_ghs,paystack_ref,created_at').eq('user_id',user.id).order('created_at',{ascending:false}),
+      sb.from('releases').select('id,title,priority_ref,submitted_at').eq('user_id',user.id).eq('is_priority',true).not('priority_ref','is',null)
+    ]);
+    if(sr.error)throw sr.error;
+    const rows=(sr.data||[]).map(x=>({ref:x.paystack_ref||'',date:x.created_at||'',usd:parseFloat(x.amount_usd)||0,ghs:parseFloat(x.amount_ghs)||0,
+      item:(PAY_PLAN_LABEL[x.plan]||'Plan')+' plan',detail:(x.billing_cycle==='monthly'?'Monthly':'Annual')+' subscription'}));
+    (pr.data||[]).forEach(r=>rows.push({ref:r.priority_ref||'',date:r.submitted_at||'',usd:PRIORITY_DISTRO_FEE_USD,ghs:0,item:'Priority Distro',detail:'One-time, for "'+(r.title||'Untitled')+'"'}));
+    rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+    _payRows=rows;
+    box.style.display='block';
+    list.innerHTML=rows.length?rows.map((r,i)=>'<div class="ph-row"><div class="ph-main"><div class="ph-t">'+esc(r.item)+'</div><div class="ph-s">'+esc(payDate(r.date))+(r.ref?' · '+esc(r.ref):'')+'</div></div>'
+      +'<div class="ph-amt"><b>'+esc(payMoney(r.usd))+'</b>'+(r.ghs>0?'<small>GHS '+esc(r.ghs.toFixed(2))+'</small>':'')+'</div>'
+      +'<button type="button" class="btn adm-btn-sec btn-sm" onclick="openReceipt('+i+')"><i class="ti ti-receipt"></i> Receipt</button></div>').join('')
+      :'<div class="ph-empty">No payments yet. When you pay for a plan, it will show up here with a receipt you can print or save.</div>';
+  }catch(e){
+    console.error('Payment history load error:',e);
+    box.style.display='none';
+  }
+}
+function openReceipt(i){
+  const r=_payRows[i];if(!r)return;
+  const name=(profile&&(profile.full_name||profile.artist_name))||'';
+  const em=(profile&&profile.email)||(user&&user.email)||'';
+  const acct=(profile&&profile.account_id)||'';
+  const paper=document.getElementById('rc-paper');if(!paper)return;
+  paper.innerHTML='<div class="rc-brand"><img src="https://blakkstonemusic.com/logo.png" alt="" onerror="this.remove()"><div><b>Blakkstone Music Distribution</b><span>Accra, Ghana · blakkstonemusic.com</span></div></div>'
+    +'<div class="rc-title"><h2 id="rc-h">Receipt</h2><span class="rc-paid">Paid</span></div>'
+    +'<div class="rc-no">'+(r.ref?'No. '+esc(r.ref):'')+'</div>'
+    +'<div class="rc-grid"><div><small>Billed to</small>'+esc(name||em)+(name&&em?'<br>'+esc(em):'')+(acct?'<br>Account '+esc(acct):'')+'</div>'
+    +'<div><small>Date paid</small>'+esc(payDate(r.date)||'—')+'<br><small style="margin-top:10px">Paid with</small>Paystack</div></div>'
+    +'<table class="rc-tbl"><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>'
+    +'<tr><td>'+esc(r.item)+'<small>'+esc(r.detail)+'</small></td><td>'+esc(payMoney(r.usd))+'</td></tr>'
+    +'<tr class="rc-tot"><td>Total paid</td><td>'+esc(payMoney(r.usd))+(r.ghs>0?'<small style="font-weight:500">Charged as GHS '+esc(r.ghs.toFixed(2))+'</small>':'')+'</td></tr></tbody></table>'
+    +'<p class="rc-note">This receipt confirms that we received your payment. Keep it for your records. Questions about a payment? Message Support from your dashboard.</p>';
+  const o=document.getElementById('rc-overlay');if(!o)return;
+  o.classList.add('open');
+  setTimeout(()=>{try{document.getElementById('rc-print')?.focus();}catch(e){}},50);
+}
+function closeReceipt(){const o=document.getElementById('rc-overlay');if(o)o.classList.remove('open');document.body.classList.remove('rc-printing');}
+function printReceipt(){
+  document.body.classList.add('rc-printing');
+  const done=()=>{document.body.classList.remove('rc-printing');window.removeEventListener('afterprint',done);};
+  window.addEventListener('afterprint',done);
+  setTimeout(()=>{try{window.print();}catch(e){done();}},30);
 }
 function closeSubmitDone(){const o=document.getElementById('sd-overlay');if(o)o.classList.remove('open');}
 // The card shown over My Releases right after a release is submitted. `info` = {title,artist,art,date,first}.
