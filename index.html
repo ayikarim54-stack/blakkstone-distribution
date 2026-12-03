@@ -12244,7 +12244,6 @@ function renderTracklistDetails(){
         +'<div class="track-meta-grid">'
           +'<div class="track-fg"><label for="tmc-explicit-'+eid+'">Explicit Content</label><select id="tmc-explicit-'+eid+'" onchange="updateTrackMeta('+a+',\'explicit\',this.value)"><option value="no"'+(m.explicit!=='yes'?' selected':'')+'>Clean</option><option value="yes"'+(m.explicit==='yes'?' selected':'')+'>Explicit</option></select></div>'
           +wzTfield(t.id,'sample','Contains Sample',m.sample||'','Declare any samples')
-          +wzTfield(t.id,'iswc','ISWC Code',m.iswc||'','T-000.000.000-0',{mono:true})
           +wzTfield(t.id,'copyright','© Copyright Holder',m.copyright||'','Defaults to release')
         +'</div>'
         +'<button type="button" class="track-remove-btn" onclick="removeTrack('+a+')"><i class="ti ti-trash"></i> Remove track</button>'
