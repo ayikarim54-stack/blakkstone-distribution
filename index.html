@@ -11402,19 +11402,22 @@ function wzHasProgress(){
 }
 // Called when the person leaves the wizard (another page, another tab, the phone's home button): save what's there,
 // so the draft picker offers it back next time instead of the work only living in the 20-second autosave.
+let _wzLeftFor=null; // the account whose unfinished wizard was left on screen (so coming back can pick it up exactly as it was)
 function wzOnLeave(){
   try{
     if(!wzOnSubmitPage())return;
     if(_wzSubmitting||!user||isTeamViewerOnly())return;
     if(document.getElementById('submit-wizard-body')?.style.display==='none')return;
-    if(wzHasProgress())saveDraftSilent();
+    if(wzHasProgress()){_wzLeftFor=activeAccountId();saveDraftSilent();}
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')wzOnLeave();});
 // Tapping "Add" / the Submit link while already inside the wizard with work in progress used to wipe the screen back
 // to a blank form (the work was still in the draft, but it looked lost). Now it just keeps the wizard as it is.
 function wzCanKeepState(){
-  return wzOnSubmitPage()&&!_wzSubmitting&&document.getElementById('submit-wizard-body')?.style.display!=='none'&&wzHasProgress();
+  if(_wzSubmitting||document.getElementById('submit-wizard-body')?.style.display==='none'||!wzHasProgress())return false;
+  // Still on the wizard, or coming back to it from another page of the same account with the work still in memory.
+  return wzOnSubmitPage()||(!!user&&_wzLeftFor!==null&&_wzLeftFor===activeAccountId());
 }
 // A saved split sheet (draft) goes back in, as long as it still has a primary row and at least one other contributor.
 function wzRestoreSplits(saved){
@@ -11522,6 +11525,7 @@ function wzResetForm(){
 }
 
 async function initWizard(){
+  _wzLeftFor=null;
   // Every call gets a number. initWizard() is sometimes started twice back to back (goPage() fires one, and the code
   // that opens a draft or a duplicate awaits a second) — the older, slower one must not reset the form again after
   // the newer one already finished, or it would wipe whatever was restored in between.
