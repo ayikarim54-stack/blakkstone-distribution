@@ -367,12 +367,6 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
 .au-btn-gold:active{transform:none}
 .au-btn:disabled{opacity:.8;cursor:progress;transform:none}
 .au-btn .loader{width:14px;height:14px;border-color:rgba(8,8,12,.25);border-top-color:#08080C}
-.au-btn-google{background:rgba(255,255,255,.04);border-color:var(--au-line2);color:var(--au-text)}
-.au-btn-google:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.3)}
-.au-gmark{display:inline-flex;align-items:center;justify-content:center}
-.au-gmark img{display:block;width:18px;height:18px;filter:invert(1)}   /* the icon is a black glyph, so it is flipped to white on the dark button */
-.au-or{display:flex;align-items:center;gap:14px;margin:20px 0 22px;font-size:13px;color:var(--au-dim)}
-.au-or::before,.au-or::after{content:"";flex:1;height:1px;background:var(--au-line)}
 
 /* fields */
 .au-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
@@ -434,12 +428,10 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
   .au-field{margin-bottom:9px}
   .au-field label{margin-bottom:5px}
   .au-field input,.au-btn{min-height:44px}
-  .au-or{margin:10px 0 12px}
   .au-terms{margin-top:8px}
   .au-foot{margin-top:10px}
   .au-card{padding-top:18px;padding-bottom:18px}
   .au-sub{margin-bottom:10px}
-  .au-or{margin:8px 0 10px}
   .au-ref{margin:-4px 0 6px}
   .au-ref-btn{padding:2px 0}
   .au-field{margin-bottom:7px}
@@ -3149,13 +3141,6 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <div class="au-card">
         <h1 class="au-title" id="auth-title">Create your account</h1>
         <p class="au-sub" id="auth-sub">Start distributing your music globally.</p>
-        <div id="oauth-section">
-          <button type="button" class="au-btn au-btn-google" onclick="signInWithGoogle()">
-            <span class="au-gmark"><img src="https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/google.svg" width="18" height="18" alt=""></span>
-            Continue with Google
-          </button>
-          <div class="au-or"><span>or</span></div>
-        </div>
         <div id="signup-fields">
           <div class="au-row">
             <div class="au-field"><label for="fn">First name</label><input id="fn" type="text" placeholder="Kwame" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('ln').focus()"></div>
@@ -6192,20 +6177,6 @@ function showView(id){
 
 // ── AUTH ──────────────────────────────────────────────
 let authMode='signup';
-async function signInWithGoogle(){
-  try{
-    const {error}=await sb.auth.signInWithOAuth({
-      provider:'google',
-      options:{redirectTo:window.location.origin+'/'}
-    });
-    if(error)throw error;
-    // No further code runs here on success — the browser navigates away to Google's
-    // consent screen, then back to redirectTo once the user approves.
-  }catch(e){
-    console.error('Google sign-in error:',e);
-    toast('Could not start Google sign-in: '+(e.message||'please try again.'),'err');
-  }
-}
 // ── AUTH: small helpers for the redesigned sign-up screen ──
 // authFlag(...ids): marks the fields that stopped a submit (the toast still says why) and puts the cursor in the first one
 function authFlag(...ids){
@@ -6238,8 +6209,6 @@ function showAuth(mode){
   document.getElementById('signup-fields').style.display=isSignup?'block':'none';
   const _at=document.getElementById('auth-terms');if(_at)_at.classList.toggle('on',isSignup);
   document.getElementById('pw-field-group').style.display=isForgot?'none':'block';
-  const oauthSection=document.getElementById('oauth-section');
-  if(oauthSection)oauthSection.style.display=isForgot?'none':'block';
   const forgotLink=document.getElementById('forgot-pw-link');
   if(forgotLink) forgotLink.style.display=(mode==='login')?'block':'none';
   document.getElementById('auth-btn').textContent=isForgot?'Send reset link':(isSignup?'Create account':'Log in');
