@@ -2459,6 +2459,7 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .pp-fields{margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,.07)}
 .pp-count{float:right;font-weight:500;color:rgba(255,255,255,.4);font-size:12px}
 .pp-fields .btn{margin-top:.25rem}
+.artdet-page{display:flex;gap:8px;flex-wrap:wrap;margin:-.4rem 0 1.1rem}
 .sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .sd-actions .btn{flex:1 1 150px;justify-content:center}
 @media (prefers-reduced-motion:no-preference){.sd-card{animation:sdIn .25s ease-out}@keyframes sdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
@@ -4038,12 +4039,15 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           </label>
           <h2 id="artdet-name" style="font-size:20px;font-weight:800;color:#fff;margin-bottom:.5rem"></h2>
           <span style="display:inline-block;background:#7a6ff0;color:#fff;font-size:10px;font-weight:800;letter-spacing:.5px;padding:3px 10px;border-radius:6px;text-transform:uppercase;margin-bottom:1.25rem">Roster Artist</span>
-
+          <div class="artdet-page" id="artdet-page-btns">
+            <button type="button" class="btn adm-btn-sec btn-sm" onclick="copyRosterArtistLink(_currentArtistDetailId)"><i class="ti ti-link"></i> Copy page link</button>
+            <button type="button" class="btn adm-btn-sec btn-sm" onclick="viewRosterArtistPage(_currentArtistDetailId)"><i class="ti ti-eye"></i> View page</button>
+          </div>
           <div id="artdet-fields-view" style="font-size:13px;color:rgba(255,255,255,.6);line-height:2.1"></div>
           <div id="artdet-fields-edit" style="display:none">
             <div class="fg"><label>Type</label><select id="artdet-in-type" class="stsel" style="width:100%;padding:8px"><option value="">—</option><option value="Solo">Solo</option><option value="Band">Band</option><option value="Duo">Duo</option><option value="Group">Group</option><option value="Producer">Producer</option><option value="DJ">DJ</option></select></div>
             <div class="fg"><label>Genre</label><input id="artdet-in-genre" type="text" placeholder="e.g. Afrobeats"></div>
-            <div class="fg"><label>Bio</label><textarea id="artdet-in-bio" placeholder="A short bio..." style="min-height:80px"></textarea></div>
+            <div class="fg"><label>Bio</label><textarea id="artdet-in-bio" maxlength="300" placeholder="A short bio, shown on this artist's public page (up to 300 characters)" style="min-height:80px"></textarea></div>
             <div class="fg"><label>Country</label><input id="artdet-in-country" type="text" placeholder="e.g. Ghana"></div>
             <div class="fg"><label>Website</label><input id="artdet-in-website" type="text" placeholder="https://..."></div>
           </div>
@@ -10171,6 +10175,10 @@ function toggleArtistDetailEdit(show){
 async function saveArtistDetailProfile(){
   if(isTeamViewerOnly()){toast('Team members can only view this account, not edit artist details','err');return;}
   const id=_currentArtistDetailId;if(!id)return;
+  if(document.getElementById('artdet-in-bio').value.trim().length>300){toast('The bio can be up to 300 characters','err');return;}
+  for(const [k,label] of [['instagram','Instagram'],['twitter','X (Twitter)'],['tiktok','TikTok']]){
+    if(!ppCleanSocial(document.getElementById('artdet-in-'+k).value).ok){toast(label+': enter a handle like @name or a full link','err');document.getElementById('artdet-in-'+k).focus();return;}
+  }
   const row={
     artist_type:document.getElementById('artdet-in-type').value.trim(),
     genre:document.getElementById('artdet-in-genre').value.trim(),
@@ -10276,6 +10284,10 @@ async function uploadRosterAvatar(id,input){
     console.error('Upload roster avatar error:',e);
     toast('Upload failed: '+(e.message||'please try again.'),'err');
   }
+}
+function viewRosterArtistPage(id){
+  const artist=_rosterCache.find(a=>a.id===id);if(!artist)return;
+  window.open(window.location.origin+'/?artist='+activeAccountId()+'&name='+encodeURIComponent(artist.name),'_blank');
 }
 function copyRosterArtistLink(id){
   const artist=_rosterCache.find(a=>a.id===id);if(!artist)return;
@@ -10551,27 +10563,47 @@ async function loadArtistPage(artistId,nameFilter){
     // slipping through would show the raw word "rejected" with a
     // misleading gold, pending-style badge on a page anyone can see.
     let rows=(data||[]).filter(r=>r.status!=='rejected'&&r.status!=='takendown');
-    if(nameFilter&&rows.some(r=>'artist' in r)){
-      const target=nameFilter.trim().toLowerCase();
-      rows=rows.filter(r=>(r.artist||'').trim().toLowerCase()===target);
+    const target=nameFilter?nameFilter.trim().toLowerCase():'';
+    const accountName=((rows[0]&&rows[0].artist_name)||'').trim().toLowerCase();
+    const own=!target||target===accountName;
+    let extra=null;
+    if(target){
+      // Which artist each release is under. The releases view may not carry it, so it is read from its own small view (fail-soft).
+      if(!rows.some(r=>'artist' in r)){
+        try{
+          const {data:ra}=await sb.from('public_release_artists').select('release_id,artist_key').eq('artist_id',artistId);
+          if(ra&&ra.length){const m={};ra.forEach(x=>{m[x.release_id]=x.artist_key;});rows=rows.map(r=>Object.assign({},r,{artist:m[r.release_id]||''}));}
+        }catch(e){}
+      }
+      if(rows.some(r=>'artist' in r))rows=rows.filter(r=>(r.artist||'').trim().toLowerCase()===target);
+      else if(!own)rows=[];   // cannot tell whose releases these are: show nothing rather than another artist's music
     }
     if(!rows.length){artistPageNotFound();return;}
-    // The bio and social links live on the account's profile. A failure here must never hide the releases, so it is fetched on its own.
-    let extra=null;
-    try{const {data:d}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok').eq('artist_id',artistId).maybeSingle();extra=d||null;}catch(e){}
-    renderArtistPage(rows,nameFilter,extra);
+    // Bio, links and photo are fetched on their own: a failure here must never hide the releases.
+    try{
+      if(target){
+        const {data:rp}=await sb.from('public_roster_profiles').select('name,bio,instagram,twitter,tiktok,avatar_url').eq('artist_id',artistId).eq('name_key',target).maybeSingle();
+        if(rp)extra=rp;
+      }
+      if(!extra&&own){
+        const {data:d}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok').eq('artist_id',artistId).maybeSingle();
+        extra=d||null;
+      }
+    }catch(e){}
+    renderArtistPage(rows,nameFilter,extra,own);
   }catch(e){
     console.error('Artist page load error:',e);
     artistPageNotFound();
   }
 }
-function renderArtistPage(rows,overrideName,extra){
+function renderArtistPage(rows,overrideName,extra,ownPage){
   const content=document.getElementById('artistpage-content');
   const first0=rows[0];
-  const name=overrideName||first0.artist_name||first0.full_name||'Artist';
-  // The account's bio and links belong to the account's own artist name, not to a roster artist shown under another name.
-  const own=!overrideName||overrideName.trim().toLowerCase()===(first0.artist_name||'').trim().toLowerCase();
-  const first=Object.assign({},first0,own&&extra?extra:{});
+  const own=ownPage!==undefined?ownPage:(!overrideName||overrideName.trim().toLowerCase()===(first0.artist_name||'').trim().toLowerCase());
+  const name=(extra&&extra.name)||overrideName||first0.artist_name||first0.full_name||'Artist';
+  // Another artist on the account (a roster artist) never borrows the account holder's photo; it uses its own or none.
+  const first=Object.assign({},first0,extra||{});
+  if(!first.avatar_url)first.avatar_url=own?first0.avatar_url:'';
   const av=first.avatar_url?'<img class="apg-av" src="'+esc(first.avatar_url)+'" alt="'+esc(name)+'">':'<div class="apg-av apg-av-empty"><i class="ti ti-user"></i></div>';
   const bio=first.bio?'<p class="apg-bio">'+esc(first.bio)+'</p>':'';
   function socialUrl(handle,platform){
