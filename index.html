@@ -2456,6 +2456,9 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .apg-foot{font-size:12px;color:rgba(255,255,255,.35);margin:2.5rem 0 0;text-align:center}
 @media (max-width:520px){.apg-grid{grid-template-columns:repeat(2,1fr);gap:14px}.apg-hero-in{padding-top:2.4rem}.apg-hero{border-radius:0 0 22px 22px}}
 @media (prefers-reduced-motion:reduce){.apg-cover{transition:none}}
+.pp-fields{margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,.07)}
+.pp-count{float:right;font-weight:500;color:rgba(255,255,255,.4);font-size:12px}
+.pp-fields .btn{margin-top:.25rem}
 .sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .sd-actions .btn{flex:1 1 150px;justify-content:center}
 @media (prefers-reduced-motion:no-preference){.sd-card{animation:sdIn .25s ease-out}@keyframes sdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
@@ -4681,7 +4684,16 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <button class="btn adm-btn-sec" style="flex:1;justify-content:center" onclick="copyArtistLink(activeAccountId(),profile?.artist_name)"><i class="ti ti-link"></i> Copy My Page Link</button>
           <button class="btn adm-btn-sec" style="flex:1;justify-content:center" onclick="window.open(window.location.origin+'/?artist='+activeAccountId()+(profile?.artist_name?'&name='+encodeURIComponent(profile.artist_name):''),'_blank')"><i class="ti ti-eye"></i> Preview</button>
         </div>
-        </section>
+                  <div class="pp-fields" id="pp-fields">
+            <div class="fg"><label for="pp-bio">Bio <span class="pp-count" id="pp-bio-count">0/300</span></label><textarea id="pp-bio" maxlength="300" placeholder="Tell fans who you are in a sentence or two" style="min-height:84px" oninput="ppCount()"></textarea></div>
+            <div class="frow">
+              <div class="fg"><label for="pp-instagram">Instagram</label><input id="pp-instagram" type="text" maxlength="120" placeholder="@handle or link" autocomplete="off"></div>
+              <div class="fg"><label for="pp-tiktok">TikTok</label><input id="pp-tiktok" type="text" maxlength="120" placeholder="@handle or link" autocomplete="off"></div>
+            </div>
+            <div class="fg"><label for="pp-twitter">X (Twitter)</label><input id="pp-twitter" type="text" maxlength="120" placeholder="@handle or link" autocomplete="off"></div>
+            <button type="button" class="btn btn-purple" id="pp-save" onclick="savePublicPageDetails()"><i class="ti ti-device-floppy"></i> Save page details</button>
+          </div>
+</section>
         <section class="pc">
         <div class="slabel"><i class="ti ti-mail"></i> Email Preferences</div>
         <p style="font-size:12px;color:rgba(255,255,255,.4);margin-bottom:.875rem">Control which emails Blakkstone sends you. You'll always still see everything in the app either way.</p>
@@ -6981,6 +6993,7 @@ function enterDashboard(){
       const pan=document.getElementById('p-an');if(pan) pan.value=profile.artist_name||'';
       const pem=document.getElementById('p-em');if(pem) pem.value=profile.email||user.email;
       const pdn=document.getElementById('profile-display-name');if(pdn) pdn.textContent=profile.artist_name||profile.full_name||'';
+      try{ppFill();}catch(e){}
       const paid=document.getElementById('profile-account-id');if(paid) paid.textContent=profile.account_id||'Assigning...';
       const prefReplies=document.getElementById('pref-replies');if(prefReplies) prefReplies.checked=profile.email_pref_replies!==false;
       const prefBroadcasts=document.getElementById('pref-broadcasts');if(prefBroadcasts) prefBroadcasts.checked=profile.email_pref_broadcasts!==false;
@@ -10538,21 +10551,27 @@ async function loadArtistPage(artistId,nameFilter){
     // slipping through would show the raw word "rejected" with a
     // misleading gold, pending-style badge on a page anyone can see.
     let rows=(data||[]).filter(r=>r.status!=='rejected'&&r.status!=='takendown');
-    if(nameFilter){
+    if(nameFilter&&rows.some(r=>'artist' in r)){
       const target=nameFilter.trim().toLowerCase();
       rows=rows.filter(r=>(r.artist||'').trim().toLowerCase()===target);
     }
     if(!rows.length){artistPageNotFound();return;}
-    renderArtistPage(rows,nameFilter);
+    // The bio and social links live on the account's profile. A failure here must never hide the releases, so it is fetched on its own.
+    let extra=null;
+    try{const {data:d}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok').eq('artist_id',artistId).maybeSingle();extra=d||null;}catch(e){}
+    renderArtistPage(rows,nameFilter,extra);
   }catch(e){
     console.error('Artist page load error:',e);
     artistPageNotFound();
   }
 }
-function renderArtistPage(rows,overrideName){
+function renderArtistPage(rows,overrideName,extra){
   const content=document.getElementById('artistpage-content');
-  const first=rows[0];
-  const name=overrideName||first.artist_name||first.full_name||'Artist';
+  const first0=rows[0];
+  const name=overrideName||first0.artist_name||first0.full_name||'Artist';
+  // The account's bio and links belong to the account's own artist name, not to a roster artist shown under another name.
+  const own=!overrideName||overrideName.trim().toLowerCase()===(first0.artist_name||'').trim().toLowerCase();
+  const first=Object.assign({},first0,own&&extra?extra:{});
   const av=first.avatar_url?'<img class="apg-av" src="'+esc(first.avatar_url)+'" alt="'+esc(name)+'">':'<div class="apg-av apg-av-empty"><i class="ti ti-user"></i></div>';
   const bio=first.bio?'<p class="apg-bio">'+esc(first.bio)+'</p>':'';
   function socialUrl(handle,platform){
@@ -17100,6 +17119,47 @@ function maybeShowTermsPrompt(){
 function acceptTerms(){
   recordTermsAccepted();
   const o=document.getElementById('tc-overlay');if(o)o.classList.remove('open');
+}
+// ── PUBLIC PAGE DETAILS (bio and social links shown on the artist's public page) ──
+const PP_FIELDS=['instagram','tiktok','twitter'];
+function ppCount(){const b=document.getElementById('pp-bio'),c=document.getElementById('pp-bio-count');if(b&&c)c.textContent=b.value.length+'/300';}
+function ppFill(){
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
+  set('pp-bio',profile?.bio);PP_FIELDS.forEach(k=>set('pp-'+k,profile?.[k]));ppCount();
+  const viewer=typeof isTeamViewerOnly==='function'&&isTeamViewerOnly();
+  ['pp-bio','pp-instagram','pp-tiktok','pp-twitter'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=viewer;});
+  const b=document.getElementById('pp-save');if(b)b.style.display=viewer?'none':'';
+}
+// A handle ("@name"), a link, or a link without https:// are fine; anything else with a colon (javascript:, data:, ...) is not.
+function ppCleanSocial(v){
+  v=(v||'').trim();if(!v)return {ok:true,v:''};
+  if(/\s/.test(v))return {ok:false};
+  if(/^https?:\/\//i.test(v))return /^https?:\/\/[^/\s]+\.[^/\s]+/i.test(v)?{ok:true,v}:{ok:false};
+  if(v.includes(':'))return {ok:false};
+  return {ok:true,v};
+}
+async function savePublicPageDetails(){
+  if(isTeamViewerOnly()){toast('Team members can only view this account, not edit the public page','err');return;}
+  const bio=(document.getElementById('pp-bio').value||'').trim();
+  if(bio.length>300){toast('Your bio can be up to 300 characters','err');return;}
+  const row={bio:bio||null};
+  const names={instagram:'Instagram',tiktok:'TikTok',twitter:'X (Twitter)'};
+  for(const k of PP_FIELDS){
+    const r=ppCleanSocial(document.getElementById('pp-'+k).value);
+    if(!r.ok){toast(names[k]+': enter a handle like @yourname or a full link','err');document.getElementById('pp-'+k).focus();return;}
+    row[k]=r.v||null;
+  }
+  const btn=document.getElementById('pp-save');btn.disabled=true;btn.innerHTML='<span class="loader"></span> Saving...';
+  try{
+    const {error}=await sb.from('profiles').update(row).eq('id',activeAccountId());
+    if(error)throw error;
+    profile={...profile,...row};
+    toast('Public page updated!','ok');
+  }catch(e){
+    console.error('Save public page details error:',e);
+    toast('Could not save: '+(/column|schema cache/i.test(e.message||'')?'run public_page_details.sql in Supabase first':(e.message||'please try again')),'err');
+  }
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-device-floppy"></i> Save page details';
 }
 // ── PAYMENT HISTORY AND RECEIPTS (Profile > Billing & Plan) ─────────────────────────────────────────────────
 let _payRows=[];
