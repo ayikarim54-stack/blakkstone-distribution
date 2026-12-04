@@ -2492,6 +2492,38 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
   #page-releases .rel-tab{flex-shrink:0}
 }
 @media (prefers-reduced-motion:reduce){#page-releases .rg-card{transition:none}}
+/* ── Release detail page ── */
+.rd-hero{position:relative;display:flex;gap:1.75rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:1.25rem;padding:1.6rem;border-radius:22px;border:1px solid rgba(255,255,255,.07);background:radial-gradient(110% 150% at 0% 0%,rgba(212,175,55,.14),rgba(212,175,55,0) 55%),var(--panel)}
+.rd-art-wrap{position:relative;flex-shrink:0}
+.rd-art{width:210px;height:210px;border-radius:16px;background:#2a2a35;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.5)}
+.rd-art img{width:100%;height:100%;object-fit:cover;display:block}
+.rd-main{flex:1;min-width:260px}
+.rd-title{font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.6px;color:#fff;margin-bottom:6px;line-height:1.1;overflow-wrap:anywhere}
+.rd-artist{font-size:16px;color:rgba(255,255,255,.6);margin-bottom:14px}
+.rd-main>.btn{margin:0 8px 8px 0}
+.rd-main .btn[style*="margin-left"]{margin-left:0!important}
+.rd-info{flex-shrink:0;min-width:210px;align-self:stretch;padding:1.1rem 1.25rem;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.07)}
+.rd-info-h{font-size:15px;font-weight:700;color:#fff;margin-bottom:.9rem}
+.rd-info [style*="font-size:11px"]{font-size:12px!important;color:rgba(255,255,255,.5)!important}
+.rd-info [style*="font-size:13px"]{font-size:14px!important}
+.rd-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.rd-body>*{min-width:0}
+.rd-body>.adm-card{margin-bottom:0!important;border-radius:18px;padding:1.4rem}
+#rel-modal-tracklist-wrap,#rel-modal-chart,.rd-body>.adm-card:has(#rel-modal-chart),#rel-modal-takedown-wrap,#rel-modal-notes-wrap,#rel-modal-splits-wrap{grid-column:1/-1}
+.rd-body>.adm-card:has(#rel-modal-chart),.rd-body>.adm-card:has(#rel-modal-streams){grid-column:1/-1}
+.rd-body .adm-card div[style*="text-transform:uppercase"]{text-transform:none!important;letter-spacing:0!important;font-size:16px!important;font-weight:700!important;color:#fff!important}
+.rd-body .adm-card [style*="grid-template-columns:1fr 1fr"] [style*="font-size:26px"]{font-size:30px!important}
+@media (max-width:860px){.rd-body{grid-template-columns:minmax(0,1fr)}.rd-art{width:100%;max-width:300px;height:auto;aspect-ratio:1}.rd-art-wrap{width:100%;display:flex;justify-content:center}.rd-info{width:100%}.rd-hero{padding:1.2rem}}
+/* ── Overview polish: same design language as Music, Profile and the public page ── */
+#page-overview .ov2-eyebrow{text-transform:none;letter-spacing:0;font-size:14px;line-height:20px;font-weight:600;color:var(--o-t2)}
+#page-overview .ov2-eyebrow-gold{color:var(--o-gold2)}
+#page-overview .ov2-card{border-radius:20px}
+#page-overview .ov2-balance{background:radial-gradient(120% 150% at 0% 0%,rgba(212,175,55,.16),rgba(212,175,55,0) 58%),var(--o-card)}
+#page-overview .ov2-next-art{border-radius:14px;box-shadow:0 8px 22px rgba(0,0,0,.4)}
+#page-overview .ov2-rel-art{border-radius:16px;box-shadow:0 8px 22px rgba(0,0,0,.35);transition:box-shadow .15s,transform .18s}
+#page-overview .ov2-rel:hover .ov2-rel-art,#page-overview .ov2-rel:focus-visible .ov2-rel-art{transform:translateY(-3px);box-shadow:0 0 0 2px rgba(212,175,55,.5),0 14px 30px rgba(0,0,0,.45)}
+#page-overview .ov2-rel-title{font-size:15px;font-weight:700}
+@media (prefers-reduced-motion:reduce){#page-overview .ov2-rel-art{transition:none}#page-overview .ov2-rel:hover .ov2-rel-art{transform:none}}
 .sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .sd-actions .btn{flex:1 1 150px;justify-content:center}
 @media (prefers-reduced-motion:no-preference){.sd-card{animation:sdIn .25s ease-out}@keyframes sdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
@@ -3572,14 +3604,14 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <div id="rel-modal-history-section" style="margin-bottom:1rem"></div>
 
         <!-- HERO -->
-        <div style="display:flex;gap:1.75rem;margin-bottom:2rem;flex-wrap:wrap">
-          <div style="position:relative;flex-shrink:0">
-            <div id="rel-modal-art" style="width:180px;height:180px;border-radius:14px;background:#333;overflow:hidden"></div>
+        <div class="rd-hero">
+          <div class="rd-art-wrap">
+            <div id="rel-modal-art" class="rd-art"></div>
             <button onclick="downloadArtwork(_currentModalReleaseId)" id="rel-modal-artwork-download-btn" title="Download artwork" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,.65);border:none;width:30px;height:30px;border-radius:50%;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center"><i class="ti ti-download" style="font-size:14px"></i></button>
           </div>
-          <div style="flex:1;min-width:240px">
-            <div id="rel-modal-title" style="font-size:28px;font-weight:800;color:#fff;margin-bottom:5px;line-height:1.15"></div>
-            <div id="rel-modal-artist" style="font-size:15px;color:rgba(255,255,255,.5);margin-bottom:14px"></div>
+          <div class="rd-main">
+            <div id="rel-modal-title" class="rd-title"></div>
+            <div id="rel-modal-artist" class="rd-artist"></div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
               <div id="rel-modal-status-badge"></div>
               <span id="rel-modal-genre-pill" style="font-size:11px;font-weight:600;color:rgba(255,255,255,.4);background:rgba(255,255,255,.07);padding:3px 9px;border-radius:20px"></span>
@@ -3595,8 +3627,8 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           </div>
           <!-- RELEASE INFO — moved up alongside the title so it's visible
                without scrolling, rather than far down the page -->
-          <div class="adm-card" style="flex-shrink:0;min-width:200px;align-self:flex-start">
-            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.3);margin-bottom:.875rem">Release Info</div>
+          <div class="rd-info">
+            <div class="rd-info-h">Release info</div>
             <div style="display:flex;flex-direction:column;gap:.75rem">
               <div>
                 <div style="font-size:11px;color:rgba(255,255,255,.35)">Release Date</div>
@@ -3622,6 +3654,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           </div>
         </div>
 
+        <div class="rd-body">
         <!-- TRACKLIST -->
         <div id="rel-modal-tracklist-wrap" class="adm-card" style="margin-bottom:1.25rem;display:none">
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.3);margin-bottom:.875rem">Tracklist</div>
@@ -3684,6 +3717,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <div id="rel-modal-takedown-wrap" class="adm-card" style="margin-bottom:2rem;display:none">
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.3);margin-bottom:.875rem">Takedown</div>
           <div id="rel-modal-takedown-body"></div>
+        </div>
         </div>
       </div>
     </div>
