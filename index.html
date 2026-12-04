@@ -2460,6 +2460,38 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .pp-count{float:right;font-weight:500;color:rgba(255,255,255,.4);font-size:12px}
 .pp-fields .btn{margin-top:.25rem}
 .artdet-page{display:flex;gap:8px;flex-wrap:wrap;margin:-.4rem 0 1.1rem}
+/* ── Releases page ── */
+#page-releases .rel-tabs{border-bottom:0;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+#page-releases .rel-tab{padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);margin-bottom:0;font-size:13.5px;display:inline-flex;align-items:center;gap:7px}
+#page-releases .rel-tab:hover{background:rgba(255,255,255,.07);color:#fff}
+#page-releases .rel-tab.active{background:rgba(212,175,55,.14);border-color:rgba(212,175,55,.5);color:#fff}
+.rel-tab-n{font-size:12px;font-weight:700;color:rgba(255,255,255,.5);background:rgba(255,255,255,.08);border-radius:999px;padding:1px 8px}
+.rel-tab-n:empty{display:none}
+#page-releases .rel-tab.active .rel-tab-n{background:var(--gold);color:#111}
+#page-releases .rel-search-bar{background:var(--panel);border:1px solid rgba(255,255,255,.07);border-radius:16px;padding:8px;gap:8px;align-items:center;flex-wrap:wrap}
+#page-releases .rel-search-bar>div:first-child{min-width:200px}
+#page-releases .rel-search-bar input{background:transparent;border-color:transparent}
+#page-releases .rel-search-bar input:focus{border-color:rgba(212,175,55,.5);background:rgba(255,255,255,.03)}
+#page-releases .releases-grid{max-width:none;margin:0;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+#page-releases .rg-card{border-radius:18px;background:var(--panel);border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;transition:transform .18s,border-color .18s,box-shadow .18s}
+#page-releases .rg-card:hover,#page-releases .rg-card:focus-visible{transform:translateY(-4px);border-color:rgba(212,175,55,.45);box-shadow:0 16px 36px rgba(0,0,0,.45)}
+#page-releases .rg-art{border-radius:0}
+#page-releases .rg-art::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(0deg,rgba(0,0,0,.35),transparent);pointer-events:none}
+#page-releases .rg-badge{top:10px;left:10px;z-index:1;border-radius:999px;padding:4px 10px;font-size:11px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#page-releases .rg-info{padding:.95rem 1rem 1rem;flex:1}
+#page-releases .rg-title{font-size:15.5px;font-weight:700}
+#page-releases .rg-meta{font-size:13px;color:rgba(255,255,255,.5);margin-top:2px}
+.rg-foot{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:.7rem;font-size:12px;color:rgba(255,255,255,.55)}
+.rg-foot i{font-size:13px;color:var(--gold);vertical-align:-1px}
+.rg-attn{padding:.55rem 1rem;background:rgba(239,68,68,.12);border-top:1px solid rgba(239,68,68,.25);color:#fca5a5;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+@media (max-width:640px){
+  #page-releases .releases-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+  #page-releases .rg-title{font-size:14px}
+  #page-releases .rg-info{padding:.75rem .8rem .85rem}
+  #page-releases .rel-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-4px;padding:0 4px 4px}
+  #page-releases .rel-tab{flex-shrink:0}
+}
+@media (prefers-reduced-motion:reduce){#page-releases .rg-card{transition:none}}
 .sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .sd-actions .btn{flex:1 1 150px;justify-content:center}
 @media (prefers-reduced-motion:no-preference){.sd-card{animation:sdIn .25s ease-out}@keyframes sdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
@@ -3495,11 +3527,11 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <button class="btn btn-purple" onclick="goPage('submit',document.querySelectorAll('.tnav-item')[2])"><i class="ti ti-plus"></i> New Release</button>
       </div>
       <div class="rel-tabs">
-        <div class="rel-tab active" onclick="filterRelTab('all',this)">All</div>
-        <div class="rel-tab" onclick="filterRelTab('live',this)">Live</div>
-        <div class="rel-tab" onclick="filterRelTab('pending',this)">In Progress</div>
-        <div class="rel-tab" onclick="filterRelTab('rejected',this)">Inactive</div>
-        <div class="rel-tab" onclick="filterRelTab('takendown',this)">Taken Down</div>
+        <div class="rel-tab active" data-f="all" onclick="filterRelTab('all',this)">All <span class="rel-tab-n"></span></div>
+        <div class="rel-tab" data-f="live" onclick="filterRelTab('live',this)">Live <span class="rel-tab-n"></span></div>
+        <div class="rel-tab" data-f="pending" onclick="filterRelTab('pending',this)">In Progress <span class="rel-tab-n"></span></div>
+        <div class="rel-tab" data-f="rejected" onclick="filterRelTab('rejected',this)">Inactive <span class="rel-tab-n"></span></div>
+        <div class="rel-tab" data-f="takendown" onclick="filterRelTab('takendown',this)">Taken Down <span class="rel-tab-n"></span></div>
       </div>
       <div class="rel-search-bar">
         <div style="position:relative;flex:1">
@@ -7316,8 +7348,9 @@ function releaseGridCard(r){
   const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art">':'<i class="ti ti-music"></i>';
   _releaseMap[r.id]=r;
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
-  const reasonHint=needsAttention?'<div style="font-size:10px;color:#f87171;margin-top:3px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-circle" style="font-size:11px"></i> Tap for details</div>':'';
-  return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span></div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(r.artist)+'</div><div class="rg-meta" style="margin-top:3px;color:rgba(255,255,255,.55);font-weight:600">'+(r.streams||0).toLocaleString()+' streams</div>'+reasonHint+'</div></div>';
+  const reasonHint=needsAttention?'<div class="rg-attn"><i class="ti ti-alert-circle"></i> Tap to see why</div>':'';
+  const dt=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+  return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span></div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(r.artist)+'</div><div class="rg-foot">'+(dt?'<span><i class="ti ti-calendar"></i> '+esc(dt)+'</span>':'')+'<span><i class="ti ti-chart-bar"></i> '+(r.streams||0).toLocaleString()+' streams</span></div></div>'+reasonHint+'</div>';
 }
 function releaseRow(r){
   if(r.isDraft){
@@ -7466,7 +7499,14 @@ function setRelGenreFilter(genre){
   filterReleasesCombined();
 }
 let _cachedDraftsForMusicTab=[];
+function updateRelTabCounts(){
+  const n={all:0,live:0,pending:0,rejected:0,takendown:0};
+  (allRelData||[]).forEach(r=>{n.all++;if(r.status==='live')n.live++;else if(r.status==='pending'||r.status==='review'||r.status==='approved')n.pending++;else if(r.status==='rejected')n.rejected++;else if(r.status==='takendown')n.takendown++;});
+  const d=(_cachedDraftsForMusicTab||[]).length;n.all+=d;n.pending+=d;   // drafts sit in All and In Progress
+  document.querySelectorAll('.rel-tab[data-f]').forEach(t=>{const c=t.querySelector('.rel-tab-n');if(c)c.textContent=n[t.dataset.f]?String(n[t.dataset.f]):'';});
+}
 function filterReleasesCombined(){
+  try{updateRelTabCounts();}catch(e){}
   relFilterState.search=(document.getElementById('rel-search-input')?.value||'').toLowerCase();
   const artistList=getRelArtistList();
   const artistWrap=document.getElementById('rel-artist-filter-wrap');
