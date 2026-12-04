@@ -437,6 +437,14 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
   .au-or{margin:10px 0 12px}
   .au-terms{margin-top:8px}
   .au-foot{margin-top:10px}
+  .au-card{padding-top:18px;padding-bottom:18px}
+  .au-sub{margin-bottom:10px}
+  .au-or{margin:8px 0 10px}
+  .au-ref{margin:-4px 0 6px}
+  .au-ref-btn{padding:2px 0}
+  .au-field{margin-bottom:7px}
+  .au-field label{margin-bottom:4px}
+  .au-shell{padding-bottom:16px}
 }
 @media(max-width:380px){
   .au-brand{font-size:18px}
@@ -2524,6 +2532,14 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 #page-overview .ov2-rel:hover .ov2-rel-art,#page-overview .ov2-rel:focus-visible .ov2-rel-art{transform:translateY(-3px);box-shadow:0 0 0 2px rgba(212,175,55,.5),0 14px 30px rgba(0,0,0,.45)}
 #page-overview .ov2-rel-title{font-size:15px;font-weight:700}
 @media (prefers-reduced-motion:reduce){#page-overview .ov2-rel-art{transition:none}#page-overview .ov2-rel:hover .ov2-rel-art{transform:none}}
+.au-ref{margin:-2px 0 10px}
+.au-ref-btn{font-size:13.5px;padding:6px 0;margin:0}
+.au-ref-box{margin-top:6px;margin-bottom:0}
+.au-ref-box[hidden]{display:none}
+.au-opt{font-weight:400;color:var(--au-dim)}
+.au-ref-box input{text-transform:uppercase}.au-ref-box input::placeholder{text-transform:none}
+.au-ref-msg{margin:6px 0 0;font-size:13px;line-height:18px;color:#fca5a5;min-height:0}
+.au-ref-msg:empty{display:none}
 .sd-actions{display:flex;gap:.6rem;flex-wrap:wrap}
 .sd-actions .btn{flex:1 1 150px;justify-content:center}
 @media (prefers-reduced-motion:no-preference){.sd-card{animation:sdIn .25s ease-out}@keyframes sdIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}}
@@ -3146,6 +3162,14 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <div class="au-field"><label for="ln">Last name</label><input id="ln" type="text" placeholder="Mensah" autocomplete="family-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('an').focus()"></div>
           </div>
           <div class="au-field"><label for="an">Artist name</label><input id="an" type="text" placeholder="Your artist name" autocomplete="off" autocapitalize="words" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('em').focus()"></div>
+          <div class="au-ref" id="au-ref">
+            <button type="button" class="au-link au-ref-btn" id="au-ref-btn" aria-expanded="false" aria-controls="au-ref-box" onclick="refToggleField()">Have a referral code?</button>
+            <div class="au-field au-ref-box" id="au-ref-box" hidden>
+              <label for="rc">Referral code <span class="au-opt">(optional)</span></label>
+              <input id="rc" type="text" maxlength="20" placeholder="Enter your code" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-describedby="au-ref-msg" oninput="refFieldInput()" onkeydown="if(event.key==='Enter')doAuth()">
+              <p class="au-ref-msg" id="au-ref-msg" role="status"></p>
+            </div>
+          </div>
         </div>
         <div class="au-field"><label for="em">Email</label><input id="em" type="email" placeholder="you@email.com" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter'){authMode==='forgot'?doAuth():document.getElementById('pw').focus()}"></div>
         <div id="pw-field-group">
@@ -6227,6 +6251,7 @@ function showAuth(mode){
       ?'Have an account? <button type="button" class="au-link" onclick="toggleAuth()">Log in</button>'
       :'No account? <button type="button" class="au-link" onclick="toggleAuth()">Sign up</button>';
   refRenderAuthNote();
+  if(isSignup)refSyncField();
   showView('auth');
 }
 function toggleAuth(){showAuth(authMode==='signup'?'login':'signup');}
@@ -6250,6 +6275,7 @@ async function doAuth(){
     const needFn=!document.getElementById('fn').value.trim(),needLn=!document.getElementById('ln').value.trim();
     if(needFn||needLn){authFlag(...[needFn&&'fn',needLn&&'ln'].filter(Boolean));toast('Please enter your first and last name','err');return;}
     if(!document.getElementById('an').value.trim()){authFlag('an');toast('Please enter your artist name','err');return;}
+    if(!(await refCheckBeforeSignup()))return;
   }
   btn.disabled=true;btn.innerHTML='<span class="loader"></span> Please wait...';
   try{
@@ -6372,6 +6398,42 @@ function refRenderAuthNote(){
   n.innerHTML='<i class="ti ti-gift" style="font-size:16px;flex-shrink:0"></i><span>Referral code <strong></strong> applied.</span>';
   n.querySelector('strong').textContent=code;
   n.style.display='flex';
+}
+// The sign-up box for a referral code: for people who did not arrive through a link. A valid code is remembered at once, so it also
+// works when they continue with Google instead of the form. Opened and filled in already when they did arrive through a link.
+function refFieldOpen(open){
+  const box=document.getElementById('au-ref-box'),btn=document.getElementById('au-ref-btn');if(!box||!btn)return;
+  box.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');
+  btn.style.display=open?'none':'';
+}
+function refToggleField(){refFieldOpen(true);const el=document.getElementById('rc');if(el)el.focus();}
+function refMsg(t){const m=document.getElementById('au-ref-msg');if(m)m.textContent=t||'';}
+function refFieldInput(){
+  const el=document.getElementById('rc');if(!el)return;
+  refMsg('');
+  const c=refCleanCode(el.value);
+  if(c)refStore(c);else if(!el.value.trim())refStore('');   // emptying the box is a choice to use no code
+  refRenderAuthNote();
+}
+function refSyncField(){
+  const el=document.getElementById('rc');if(!el)return;
+  const c=refStored();
+  if(c&&!el.value.trim()){el.value=c;}
+  refFieldOpen(!!el.value.trim());
+  refMsg('');
+}
+// Runs before the account is created. false = stop here (the message under the box says why). Never stops anyone because of a technical problem.
+async function refCheckBeforeSignup(){
+  const el=document.getElementById('rc');if(!el)return true;
+  const v=el.value.trim();if(!v){refStore('');return true;}
+  const c=refCleanCode(v);
+  if(!c){refMsg('Referral codes are 4 to 20 letters or numbers.');authFlag('rc');toast('Check your referral code','err');return false;}
+  refStore(c);
+  try{
+    const {data,error}=await sb.rpc('check_referral_code',{p_code:c});
+    if(!error&&data===false){refMsg("We don't recognise that code. Check it, or clear the box to carry on without one.");authFlag('rc');toast("We don't recognise that referral code",'err');return false;}
+  }catch(e){}
+  return true;
 }
 async function refCopy(text,what){
   try{await navigator.clipboard.writeText(text);toast((what||'Copied')+' copied','ok');}
