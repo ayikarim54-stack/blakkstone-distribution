@@ -6431,8 +6431,65 @@ async function loadReferralCard(){
       +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:.5rem">'
       +[['Signed up',data.signups||0],['Paid',data.paying||0],['Earned',usd(data.credited_total)]].map(x=>'<div style="background:rgba(255,255,255,.04);border-radius:10px;padding:10px 12px"><div style="font-size:11px;color:rgba(255,255,255,.4)">'+x[0]+'</div><div style="font-size:18px;font-weight:800;color:#fff">'+esc(String(x[1]))+'</div></div>').join('')+'</div>'
       +(recent?'<div style="margin-top:.75rem">'+recent+'</div>':'<div style="font-size:12.5px;color:rgba(255,255,255,.4);margin-top:.5rem">Nobody has signed up with your link yet. Share it and your earnings will show here and in your balance.</div>');
+    _refCardData=data;_refCredits=null;
+    el.insertAdjacentHTML('beforeend','<button type="button" class="btn btn-sm" id="ref-more-btn" aria-expanded="false" aria-controls="ref-dash" style="margin-top:.9rem;width:100%;justify-content:center;background:rgba(255,255,255,.05);color:#fff;border:1px solid rgba(255,255,255,.12)" onclick="refToggleDash()"><i class="ti ti-chart-bar"></i> See full breakdown</button><div id="ref-dash" hidden></div>');
     el.style.display='';
   }catch(e){console.warn('[referral] card unavailable:',e?.message||e);hide();}
+}
+// The fuller view behind the "Refer & earn" card: conversion, earnings by month, every credited payment, and ready-made share buttons.
+// It reads the partner's own credits (they may read their own rows); if that fails the rest of the card still works.
+let _refCardData=null,_refCredits=null,_refCreditsShown=10;
+async function refToggleDash(){
+  const box=document.getElementById('ref-dash'),btn=document.getElementById('ref-more-btn');if(!box||!btn)return;
+  const open=box.hidden;
+  box.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');
+  btn.innerHTML=open?'<i class="ti ti-chevron-up"></i> Hide breakdown':'<i class="ti ti-chart-bar"></i> See full breakdown';
+  if(!open)return;
+  box.innerHTML='<div style="font-size:12.5px;color:rgba(255,255,255,.5);padding:.9rem 0 .2rem">Loading…</div>';
+  if(_refCredits===null){
+    try{_refCredits=await refFetchAll(()=>sb.from('referral_credits').select('id,created_at,kind,paid_usd,amount_usd,status').eq('referrer_user_id',user.id).order('created_at',{ascending:false}).order('id'));}
+    catch(e){console.warn('[referral] credits unavailable:',e?.message||e);_refCredits=false;}
+  }
+  refRenderDash();
+}
+function refShareText(){const d=_refCardData;return 'I distribute my music with Blakkstone, and I think you should too. Sign up with my link: '+refLink(d.code);}
+function refRenderDash(){
+  const box=document.getElementById('ref-dash'),d=_refCardData;if(!box||!d)return;
+  const usd=n=>'$'+(Number(n)||0).toFixed(2);
+  const dim='color:rgba(255,255,255,.45)';
+  const signups=Number(d.signups)||0,paying=Number(d.paying)||0;
+  const conv=signups?Math.round(paying/signups*100)+'%':'—';
+  const stat=(l,v)=>'<div style="background:rgba(255,255,255,.04);border-radius:10px;padding:10px 12px"><div style="font-size:11px;'+dim+'">'+l+'</div><div style="font-size:18px;font-weight:800;color:#fff">'+esc(String(v))+'</div></div>';
+  let h='<div style="margin-top:1rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+stat('Paid conversion',conv)+stat('Reversed',usd(d.reversed_total))+'</div>';
+  if(_refCredits===false){
+    h+='<div style="font-size:12.5px;'+dim+';margin-top:1rem">Your payment history could not be loaded just now. Close this and try again in a moment.</div>';
+  }else{
+    const cr=_refCredits||[],good=cr.filter(c=>c.status==='credited');
+    // last six months, oldest first
+    const now=new Date(),months=[];
+    for(let i=5;i>=0;i--){const m=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-i,1));months.push({k:m.getUTCFullYear()+'-'+String(m.getUTCMonth()+1).padStart(2,'0'),l:m.toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'}),v:0});}
+    good.forEach(c=>{const k=String(c.created_at||'').slice(0,7),m=months.find(x=>x.k===k);if(m)m.v+=parseFloat(c.amount_usd||0);});
+    const mx=Math.max(...months.map(m=>m.v),0);
+    h+='<div style="margin-top:1.1rem;font-size:12px;font-weight:700;color:#fff">Earned by month</div>'
+      +'<div role="img" aria-label="Earnings by month: '+months.map(m=>m.l+' '+usd(m.v)).join(', ')+'" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end;height:92px;margin-top:.5rem">'
+      +months.map(m=>'<div style="display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px"><div style="font-size:10.5px;'+dim+'">'+(m.v?usd(m.v):'')+'</div><div style="width:100%;max-width:34px;border-radius:5px 5px 2px 2px;background:'+(m.v?'var(--gold)':'rgba(255,255,255,.07)')+';height:'+(m.v&&mx?Math.max(6,Math.round(m.v/mx*52)):3)+'px"></div></div>').join('')+'</div>'
+      +'<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:4px">'+months.map(m=>'<div style="text-align:center;font-size:10.5px;'+dim+'">'+m.l+'</div>').join('')+'</div>';
+    h+='<div style="margin-top:1.1rem;font-size:12px;font-weight:700;color:#fff">Payments you earned from</div>';
+    if(!cr.length){
+      h+='<div style="font-size:12.5px;'+dim+';margin-top:.4rem">No payments yet. When someone you referred pays for a plan, it shows up here.</div>';
+    }else{
+      h+=cr.slice(0,_refCreditsShown).map(c=>{
+        const rev=c.status==='reversed';
+        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px"><span style="min-width:0"><span style="color:#fff">'+(c.kind==='first'?'First payment':'Repeat payment')+'</span><span style="display:block;font-size:11.5px;'+dim+'">'+esc(c.created_at?new Date(c.created_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'')+' · they paid '+usd(c.paid_usd)+'</span></span><span style="flex-shrink:0;text-align:right;color:'+(rev?'#F87171':'#34D399')+'">'+(rev?'Reversed ':'+')+usd(c.amount_usd)+'</span></div>';
+      }).join('');
+      if(cr.length>_refCreditsShown)h+='<button type="button" class="btn btn-sm" style="margin-top:.5rem;background:none;color:var(--gold);border:0;padding:6px 0" onclick="_refCreditsShown+=10;refRenderDash()">Show more ('+(cr.length-_refCreditsShown)+' left)</button>';
+    }
+  }
+  h+='<div style="margin-top:1.1rem;font-size:12px;font-weight:700;color:#fff">Share your link</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:.5rem">'
+    +'<a class="btn btn-sm" id="ref-wa" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(refShareText())+'" style="background:rgba(52,211,153,.12);color:#34D399;border:1px solid rgba(52,211,153,.25);text-decoration:none"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>'
+    +'<button type="button" class="btn btn-sm" id="ref-copy-msg" style="background:rgba(255,255,255,.05);color:#fff;border:1px solid rgba(255,255,255,.12)" onclick="refCopy(refShareText(),\'Message\')"><i class="ti ti-copy"></i> Copy message</button></div>';
+  box.innerHTML=h;
 }
 
 let user=null,profile=null;
@@ -8220,26 +8277,54 @@ function ovActivityItem(l,relMap){
     const label={free:'No plan',solo_paid:'Solo',artist_plus:'Artist+',label:'Label',admin:'Admin'}[l.new_value]||l.new_value;
     icon='ti-crown';tone=C.gold;html='Your plan changed to '+esc(label);
   } else return null;
-  const when=new Date(l.changed_at);
+  return ovActLi(icon,tone,html,new Date(l.changed_at));
+}
+function ovActLi(icon,tone,html,when){
   const iso=isNaN(when)?'':when.toISOString();
   return '<li class="ov2-act"><span class="ov2-act-ic" style="background:'+tone+'24;color:'+tone+'"><i class="ti '+icon+'" aria-hidden="true"></i></span>'
     +'<span class="ov2-act-tx"><span class="ov2-act-main">'+html+'</span><time class="ov2-act-time"'+(iso?' datetime="'+iso+'"':'')+'>'+esc(ovAgo(when))+'</time></span></li>';
+}
+// The things the artist did themselves (submitted a release, paid, asked for a payout, earned a referral credit), as feed entries.
+// Each source is optional: if one cannot be read the others still show.
+async function ovOwnActivity(acct){
+  const soft=q=>Promise.resolve(q).then(r=>(r&&!r.error&&r.data)||[]).catch(()=>[]);
+  const C={ok:'#34D399',warn:'#FBBF24',info:'#60A5FA',gold:'#D4AF37'};
+  const usd=n=>'$'+(Number(n)||0).toFixed(2);
+  const PL={solo_paid:'Solo',artist_plus:'Artist+',label:'Label'};
+  const own=!!user&&acct===user.id;
+  const [rels,subs,pos,refs]=await Promise.all([
+    soft(sb.from('releases').select('id,title,submitted_at').eq('user_id',acct).order('submitted_at',{ascending:false}).limit(5)),
+    soft(sb.from('subscriptions').select('plan,billing_cycle,amount_usd,created_at').eq('user_id',acct).order('created_at',{ascending:false}).limit(5)),
+    soft(sb.from('payouts').select('amount,created_at').eq('user_id',acct).order('created_at',{ascending:false}).limit(5)),
+    own?soft(sb.from('referral_credits').select('amount_usd,created_at').eq('referrer_user_id',acct).eq('status','credited').order('created_at',{ascending:false}).limit(5)):Promise.resolve([])
+  ]);
+  const out=[];
+  const add=(at,icon,tone,html)=>{const d=new Date(at);if(!isNaN(d))out.push({at:d,li:ovActLi(icon,tone,html,d)});};
+  rels.forEach(r=>{if(r.submitted_at)add(r.submitted_at,'ti-upload',C.info,'You submitted <strong>'+esc(r.title||'a release')+'</strong>');});
+  subs.forEach(x=>{const n=PL[x.plan];if(x.created_at&&n)add(x.created_at,'ti-receipt',C.gold,'Payment received for the '+esc(n)+' plan'+(Number(x.amount_usd)>0?' · '+usd(x.amount_usd):''));});
+  pos.forEach(x=>{if(x.created_at)add(x.created_at,'ti-wallet',C.warn,'You asked for a payout of '+usd(x.amount));});
+  refs.forEach(x=>{if(x.created_at)add(x.created_at,'ti-gift',C.ok,'You earned '+usd(x.amount_usd)+' from a referral');});
+  return out;
 }
 async function loadOverviewActivity(){
   const card=document.getElementById('ov-activity-card');
   const list=document.getElementById('ov-activity-list');
   if(!card||!list||!user)return;
   try{
-    const {data:logs,error}=await sb.from('admin_audit_log').select('*').eq('target_user_id',activeAccountId()).in('field',['release_status','release_deleted','payout_status','payout_deleted','plan']).order('changed_at',{ascending:false}).limit(8);
-    if(error)throw error;
-    if(!logs||!logs.length){card.style.display='none';return;}
-    const relIds=[...new Set(logs.filter(l=>l.target_release_id).map(l=>l.target_release_id))];
+    const acct=activeAccountId();
+    const [logRes,own]=await Promise.all([
+      Promise.resolve(sb.from('admin_audit_log').select('*').eq('target_user_id',acct).in('field',['release_status','release_deleted','payout_status','payout_deleted','plan']).order('changed_at',{ascending:false}).limit(8)).catch(e=>({data:null,error:e})),
+      ovOwnActivity(acct).catch(()=>[])
+    ]);
+    const logs=(logRes&&!logRes.error&&logRes.data)||[];
     let releaseMap={};
+    const relIds=[...new Set(logs.filter(l=>l.target_release_id).map(l=>l.target_release_id))];
     if(relIds.length){
       const {data:rels}=await Promise.resolve(sb.from('releases').select('id,title').in('id',relIds)).catch(()=>({data:[]}));
       (rels||[]).forEach(r=>{releaseMap[r.id]=r;});
     }
-    const items=logs.map(l=>ovActivityItem(l,releaseMap)).filter(Boolean);
+    const fromLogs=logs.map(l=>{const li=ovActivityItem(l,releaseMap);const at=new Date(l.changed_at);return li&&!isNaN(at)?{at,li}:null;}).filter(Boolean);
+    const items=fromLogs.concat(own).sort((a,b)=>b.at-a.at).slice(0,8).map(x=>x.li);
     if(!items.length){card.style.display='none';return;}
     list.innerHTML=items.join('');
     card.style.display='block';
