@@ -4439,10 +4439,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                   <label>Amount to Withdraw (USD)</label>
                   <div style="display:flex;align-items:center;gap:8px">
                     <span style="font-size:20px;font-weight:700;color:rgba(255,255,255,.4)">$</span>
-                    <input id="withdraw-amount" type="number" min="1" step="0.01" placeholder="0.00" oninput="updateWithdrawGhsPreview()" style="font-size:20px;font-weight:700;background:var(--input-bg);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px 12px;color:#fff;width:100%;font-family:Inter,sans-serif;outline:none">
+                    <input id="withdraw-amount" type="number" min="15" step="0.01" placeholder="0.00" oninput="updateWithdrawGhsPreview()" style="font-size:20px;font-weight:700;background:var(--input-bg);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px 12px;color:#fff;width:100%;font-family:Inter,sans-serif;outline:none">
                     <button type="button" onclick="fillMaxWithdraw()" style="flex-shrink:0;background:rgba(212,175,55,.12);color:var(--gold);border:1px solid rgba(212,175,55,.25);border-radius:8px;padding:9px 14px;font-size:12px;font-weight:700;cursor:pointer">Max</button>
                   </div>
-                  <div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:5px">Min. $1.00</div>
+                  <div style="font-size:11px;color:rgba(255,255,255,.3);margin-top:5px">Minimum withdrawal: $15.00</div>
                   <div id="transfer-fee-breakdown" style="display:none;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:.75rem .9rem;margin-top:.625rem;font-size:12px;color:rgba(255,255,255,.6);line-height:1.8"></div>
                 </div>
                 <button class="btn btn-purple" style="width:100%;justify-content:center" id="payout-submit-btn" onclick="showPayoutMethods()"><i class="ti ti-wallet"></i> Withdraw</button>
@@ -9504,9 +9504,11 @@ async function saveLegalName(pre){
   const tn=document.getElementById('tnav-name');if(tn&&!tn.textContent.trim())tn.textContent=fn;
   return true;
 }
+// Smallest amount an artist can withdraw, in USD. Change this one number to change the rule everywhere.
+const MIN_WITHDRAW_USD=15;
 function showPayoutMethods(){
   const amt=parseFloat(document.getElementById('withdraw-amount')?.value||0);
-  if(!amt||amt<1){toast('Enter a valid amount (min $1.00)','err');return;}
+  if(!amt||amt<MIN_WITHDRAW_USD){toast('The minimum withdrawal is $'+MIN_WITHDRAW_USD.toFixed(2),'err');return;}
   document.getElementById('payout-method-section').style.display='block';
   syncNameBoxes();
   document.getElementById('payout-method-section').scrollIntoView({behavior:'smooth'});
@@ -9550,7 +9552,7 @@ async function submitPayout(){
   if(isTeamViewerOnly()){toast('Viewers cannot request payouts','err');return;}
   if(!payoutMethod){toast('Select a payout method','err');return;}
   let amt=parseFloat(document.getElementById('withdraw-amount')?.value||0);
-  if(!amt||isNaN(amt)||amt<1){toast('Enter a valid amount (min $1.00)','err');return;}
+  if(!amt||isNaN(amt)||amt<MIN_WITHDRAW_USD){toast('The minimum withdrawal is $'+MIN_WITHDRAW_USD.toFixed(2),'err');return;}
   amt=Math.round(amt*100)/100;
   payoutSubmitting=true;
   const sbtn=document.getElementById('payout-submit-final');
