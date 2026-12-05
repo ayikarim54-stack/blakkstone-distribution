@@ -14197,9 +14197,9 @@ async function loadUpgradeReminders(){
 }
 async function urToggle(el){
   const want=el.checked;el.disabled=true;
-  const {error}=await sb.from('upgrade_reminder_settings').update({enabled:want,updated_at:new Date().toISOString()}).eq('id',1);
+  const {data:saved,error}=await sb.from('upgrade_reminder_settings').update({enabled:want,updated_at:new Date().toISOString()}).eq('id',1).select();
   el.disabled=false;
-  if(error){el.checked=!want;urMsg('Could not change the switch: '+error.message,true);return;}
+  if(error||!saved||!saved.length){el.checked=!want;urMsg('Could not change the switch'+(error?': '+error.message:'. You may not have permission, so nothing was saved.'),true);return;}
   document.getElementById('ur-state').textContent=want?'On':'Off';
   urMsg(want?'Reminders are on. The next daily run sends up to 40 emails.':'Reminders are off. Nothing will be sent.');
   toast(want?'Upgrade reminders are on':'Upgrade reminders are off','success');
@@ -14211,6 +14211,32 @@ async function urPreview(step){
     if(r.error||!r.data||!r.data.ok){urMsg('Could not send the preview. Is the upgrade-reminders function deployed and CRON_SECRET set?',true);return;}
     urMsg('Preview '+step+' sent to '+r.data.sentTo+'. Check your inbox.');
   }catch(e){urMsg('Could not send the preview.',true);}
+}
+// ── "Unsubscribe from reminders" page (opened from the link at the bottom of a reminder email) ──
+function showUnsubscribe(tok){
+  const ok=/^[0-9a-f-]{36}\.[0-9a-f]{32}$/i.test(tok);
+  const o=document.createElement('div');o.id='unsub-page';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','unsub-h');
+  o.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:#0a0a0f;font-family:Inter,sans-serif';
+  o.innerHTML='<div style="width:100%;max-width:420px;padding:30px;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:#14141a;text-align:center">'
+    +'<h1 id="unsub-h" style="margin:0 0 10px;font-size:21px;font-weight:800;color:#fff">'+(ok?'Stop these reminders?':'This link is not valid')+'</h1>'
+    +'<p id="unsub-p" style="margin:0 0 22px;font-size:14.5px;line-height:1.6;color:rgba(255,255,255,.65)">'+(ok?'You will stop getting the emails that remind you to choose a plan. Emails about your account and your releases are not affected.':'Open the link from your email again, or message Support from your account.')+'</p>'
+    +(ok?'<button id="unsub-go" class="btn btn-primary" style="min-height:44px;width:100%">Unsubscribe</button>':'')
+    +'<a id="unsub-home" href="/" style="display:inline-block;margin-top:14px;color:#D4AF37;font-weight:700;font-size:14px">Go to Blakkstone</a></div>';
+  document.body.appendChild(o);
+  const go=document.getElementById('unsub-go');
+  if(go)go.onclick=async()=>{
+    go.disabled=true;go.textContent='Please wait…';
+    try{
+      const r=await fetch(SB_URL+'/functions/v1/upgrade-reminders?u='+encodeURIComponent(tok),{method:'POST'});
+      if(!r.ok)throw new Error('bad');
+      document.getElementById('unsub-h').textContent='You are unsubscribed';
+      document.getElementById('unsub-p').textContent='We will not send you these reminders again.';
+      go.remove();
+    }catch(e){
+      go.disabled=false;go.textContent='Try again';
+      document.getElementById('unsub-p').textContent='We could not save that. Check your connection and try again, or message Support from your account.';
+    }
+  };
 }
 async function loadAdminDashboard(){
   loadUpgradeReminders();
@@ -18002,6 +18028,8 @@ function renderSplitRows(){
   // regardless of destination. A logged-in user going straight to their dashboard
   // never needs an IP lookup or a live exchange-rate fetch for a pricing table
   // they'll never see.
+  const unsubTok=new URLSearchParams(window.location.search).get('unsubscribe');
+  if(unsubTok){showUnsubscribe(unsubTok);return;}
   const linkId=new URLSearchParams(window.location.search).get('link');
   if(linkId){
     showView('smartlink');
