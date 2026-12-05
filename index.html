@@ -2894,6 +2894,20 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .ph-cancel{margin-top:12px;font-size:12px;padding:7px 12px}
 .ph-empty{display:grid;justify-items:center;gap:4px;padding:28px 12px;text-align:center;color:rgba(255,255,255,.45);font-size:13px}
 .ph-empty i{font-size:26px;color:rgba(255,255,255,.3)}.ph-empty b{color:#fff;font-size:14px}
+.ur-lead{margin:0 0 14px;font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.6);max-width:70ch}
+.ur-switch{position:relative;display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#fff;cursor:pointer}
+.ur-switch input{position:absolute;left:0;top:50%;transform:translateY(-50%);width:42px;height:44px;margin:0;opacity:0;cursor:pointer}
+.ur-track{position:relative;width:42px;height:24px;border-radius:999px;background:rgba(255,255,255,.14);transition:background .15s}
+.ur-track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.ur-switch input:checked+.ur-track{background:#34d399}.ur-switch input:checked+.ur-track::after{transform:translateX(18px)}
+.ur-switch input:focus-visible+.ur-track{outline:2px solid var(--gold);outline-offset:2px}.ur-switch input:disabled+.ur-track{opacity:.5}
+.ur-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.ur-stats div{padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}
+.ur-stats b{display:block;font-size:22px;font-weight:800;color:#fff}.ur-stats span{font-size:12px;color:rgba(255,255,255,.5)}
+.ur-prev .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}
+.ur-prev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:rgba(255,255,255,.6)}
+.ur-msg{margin-top:10px;font-size:13px;color:#34d399;min-height:1em}.ur-msg.bad{color:#f87171}
+@media(max-width:560px){.ur-stats{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -5070,6 +5084,24 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <section class="ax-card"><div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-crown"></i> Plans</h2></div><div id="adm-plan-breakdown" class="ax-bars"></div></section>
               <section class="ax-card"><div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-music"></i> Release status</h2></div><div id="adm-release-breakdown" class="ax-bars"></div></section>
             </div>
+            <section class="ax-card ax-gap ur-card" id="ur-card" aria-labelledby="ur-t" style="margin-top:18px">
+              <div class="ax-card-h">
+                <h2 class="ax-card-t" id="ur-t"><i class="ti ti-mail-forward"></i> Upgrade reminders</h2>
+                <label class="ur-switch" for="ur-toggle"><input type="checkbox" id="ur-toggle" onchange="urToggle(this)" disabled><span class="ur-track" aria-hidden="true"></span><span id="ur-state">Loading…</span></label>
+              </div>
+              <p class="ur-lead">Sends up to 3 emails (about day 3, day 10 and day 21) to free accounts that have not paid yet. Never sent to people on a paid plan, team members, or anyone who unsubscribed.</p>
+              <div class="ur-stats">
+                <div><b id="ur-due">—</b><span>would get an email today</span></div>
+                <div><b id="ur-week">—</b><span>sent in the last 7 days</span></div>
+                <div><b id="ur-total">—</b><span>sent in total</span></div>
+              </div>
+              <div class="ur-prev"><span>Send yourself a preview:</span>
+                <button class="btn btn-ghost btn-sm" onclick="urPreview(1)">Email 1</button>
+                <button class="btn btn-ghost btn-sm" onclick="urPreview(2)">Email 2</button>
+                <button class="btn btn-ghost btn-sm" onclick="urPreview(3)">Email 3</button>
+              </div>
+              <div class="ur-msg" id="ur-msg" role="status"></div>
+            </section>
             <div class="ax-note ax-gap" style="margin-top:18px">
               <span class="t"><i class="ti ti-stethoscope"></i> Check that sign-up emails arrive and that “Log in as this artist” works.</span>
               <span style="display:flex;gap:8px;flex-wrap:wrap">
@@ -14145,7 +14177,43 @@ async function loadAdminActionQueue(){
     container.innerHTML=axEmpty('ti-alert-circle','Could not load.','err');
   }
 }
+// ── Upgrade reminders card (Admin > Overview) ──
+function urMsg(t,bad){const m=document.getElementById('ur-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
+async function loadUpgradeReminders(){
+  const tg=document.getElementById('ur-toggle'),st=document.getElementById('ur-state');if(!tg)return;
+  try{
+    const {data,error}=await sb.from('upgrade_reminder_settings').select('enabled').eq('id',1).maybeSingle();
+    if(error||!data){tg.disabled=true;tg.checked=false;st.textContent='Not set up';urMsg('Run upgrade_reminders.sql in the Supabase SQL editor first, then reload this page.',true);return;}
+    tg.disabled=false;tg.checked=!!data.enabled;st.textContent=data.enabled?'On':'Off';urMsg('');
+    const wk=new Date(Date.now()-7*864e5).toISOString();
+    const [a,b]=await Promise.all([
+      sb.from('upgrade_reminders_sent').select('id',{count:'exact',head:true}).gte('sent_at',wk),
+      sb.from('upgrade_reminders_sent').select('id',{count:'exact',head:true})
+    ]);
+    document.getElementById('ur-week').textContent=a.count??'—';document.getElementById('ur-total').textContent=b.count??'—';
+    const r=await sb.functions.invoke('upgrade-reminders',{body:{dueCount:1}});
+    document.getElementById('ur-due').textContent=(r.data&&typeof r.data.due==='number')?r.data.due:'—';
+  }catch(e){urMsg('Could not load reminder details.',true);}
+}
+async function urToggle(el){
+  const want=el.checked;el.disabled=true;
+  const {error}=await sb.from('upgrade_reminder_settings').update({enabled:want,updated_at:new Date().toISOString()}).eq('id',1);
+  el.disabled=false;
+  if(error){el.checked=!want;urMsg('Could not change the switch: '+error.message,true);return;}
+  document.getElementById('ur-state').textContent=want?'On':'Off';
+  urMsg(want?'Reminders are on. The next daily run sends up to 40 emails.':'Reminders are off. Nothing will be sent.');
+  toast(want?'Upgrade reminders are on':'Upgrade reminders are off','success');
+}
+async function urPreview(step){
+  urMsg('Sending preview '+step+'…');
+  try{
+    const r=await sb.functions.invoke('upgrade-reminders',{body:{preview:step}});
+    if(r.error||!r.data||!r.data.ok){urMsg('Could not send the preview. Is the upgrade-reminders function deployed and CRON_SECRET set?',true);return;}
+    urMsg('Preview '+step+' sent to '+r.data.sentTo+'. Check your inbox.');
+  }catch(e){urMsg('Could not send the preview.',true);}
+}
 async function loadAdminDashboard(){
+  loadUpgradeReminders();
   try{
     const [{data:profiles},{data:releases},{data:subs}]=await Promise.all([
       sb.from('profiles').select('id,plan,created_at'),
