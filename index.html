@@ -50,6 +50,9 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"/>
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"/>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
+<link rel="preconnect" href="https://rzfnocgqcompyddlzdjy.supabase.co" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
 <style>
@@ -1126,7 +1129,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 :is(#page-admin,.axm) .ix-pill.rate{background:transparent;color:var(--ax-t3)}
 :is(#page-admin,.axm) .ix-conv{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
 :is(#page-admin,.axm) .ix-conv>#ix-view{display:flex;flex-direction:column;min-height:0;height:100%}
-:is(#page-admin,.axm) .ix-empty{margin:auto;text-align:center;color:var(--ax-t3);padding:40px}
+:is(#page-admin,.axm) .ix-empty{margin:auto;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--ax-t3);padding:40px}
 :is(#page-admin,.axm) .ix-empty i{font-size:34px;display:block;margin-bottom:8px}
 :is(#page-admin,.axm) .ix-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ax-line);flex-wrap:wrap}
 :is(#page-admin,.axm) .ix-head-t{flex:1;min-width:180px}
@@ -2869,6 +2872,28 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 #page-releases .btn,#page-analytics [id^="an-btn-"],#page-analytics #an-refresh-btn,#page-analytics .an-store-pill,#page-royalties .roy-tab,#page-royalties #rs-withdraw,#page-profile .btn,#page-profile #save-profile-btn,#page-profile #pp-save{min-height:40px}
 #page-myartists a{display:inline-block;padding:10px 0}
 }
+.ph-list{display:grid;gap:12px}
+.ph-card{padding:16px 18px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.02)}
+.ph-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ph-amt{font-size:22px;font-weight:800;color:#fff;letter-spacing:-.02em}
+.ph-pill{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:rgba(251,191,36,.12);color:#fbbf24}
+.ph-processing .ph-pill{background:rgba(96,165,250,.12);color:#60a5fa}
+.ph-paid .ph-pill{background:rgba(52,211,153,.12);color:#34d399}
+.ph-failed .ph-pill{background:rgba(248,113,113,.12);color:#f87171}
+.ph-cancelled .ph-pill{background:rgba(255,255,255,.07);color:rgba(255,255,255,.55)}
+.ph-meta{margin-top:6px;font-size:13px;color:rgba(255,255,255,.55)}
+.ph-ghs{margin-top:3px;font-size:12px;color:rgba(255,255,255,.4)}
+.ph-track{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ph-track li{font-size:11.5px;font-weight:600;color:rgba(255,255,255,.3);padding-top:8px;border-top:3px solid rgba(255,255,255,.1)}
+.ph-track li.done{color:rgba(255,255,255,.65);border-top-color:#34d399}
+.ph-track li.now{color:#fff;border-top-color:var(--gold)}
+.ph-paid .ph-track li{border-top-color:#34d399;color:rgba(255,255,255,.75)}
+.ph-eta{margin-top:8px;font-size:12px;color:rgba(255,255,255,.45)}
+.ph-note{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.5;color:rgba(255,255,255,.7);background:rgba(255,255,255,.04)}
+.ph-note-failed{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);color:#f87171}
+.ph-cancel{margin-top:12px;font-size:12px;padding:7px 12px}
+.ph-empty{display:grid;justify-items:center;gap:4px;padding:28px 12px;text-align:center;color:rgba(255,255,255,.45);font-size:13px}
+.ph-empty i{font-size:26px;color:rgba(255,255,255,.3)}.ph-empty b{color:#fff;font-size:14px}
 </style>
 </head>
 <body>
@@ -4494,12 +4519,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <!-- HISTORY -->
               <div style="background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:13px;padding:1.5rem">
                 <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:1rem">Your History</div>
-                <div class="dark-table-wrap">
-                  <table>
-                    <thead><tr><th>Payout</th><th>Payout Type</th><th>Requested On</th><th>Status</th></tr></thead>
-                    <tbody id="payout-history-tbody"></tbody>
-                  </table>
-                </div>
+                <div id="payout-history-list" class="ph-list"></div>
               </div>
             </div>
             <!-- RIGHT: Saved methods -->
@@ -5749,7 +5769,22 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="https://js.paystack.co/v2/inline.js"></script>
+<script>
+// Paystack is only needed at checkout, so it is not loaded with the page (a slow paystack.co used to delay the whole app).
+let _psLoad=null;
+function ensurePaystack(){
+  if(typeof PaystackPop!=="undefined")return Promise.resolve(true);
+  if(_psLoad)return _psLoad;
+  _psLoad=new Promise(res=>{
+    const sc=document.createElement("script");sc.src="https://js.paystack.co/v2/inline.js";
+    const done=ok=>{clearTimeout(t);if(!ok){_psLoad=null;sc.remove();}res(ok&&typeof PaystackPop!=="undefined");};
+    const t=setTimeout(()=>done(false),12000);
+    sc.onload=()=>done(true);sc.onerror=()=>done(false);
+    document.head.appendChild(sc);
+  });
+  return _psLoad;
+}
+</script>
 <script>
 const SB_URL='https://rzfnocgqcompyddlzdjy.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ6Zm5vY2dxY29tcHlkZGx6ZGp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwODg3OTcsImV4cCI6MjA5NzY2NDc5N30.mtYUXicTAfRo_GqN5R-zbJj8x12aItFAk0hE6Sb3crU';
@@ -6990,6 +7025,7 @@ function paywallPay(plan){
   resetAutoRenewOption();
   syncAutoRenewOption(); // the auto-renew choice is hidden unless a Paystack plan code exists
   { const rnEl=document.getElementById('renew-note'); if(rnEl){rnEl.style.display='none';rnEl.textContent='';} } // a new artist is never renewing
+  ensurePaystack(); // start loading Paystack now so it is ready when Pay is pressed
   document.getElementById('pay-overlay').classList.add('open');
   const titleEl=document.getElementById('pay-modal-title');
   if(titleEl) titleEl.textContent='Get '+p.label+' Plan';
@@ -9429,7 +9465,11 @@ async function loadPayout(){
   await loadSavedMethods();
   const [{data:relData},{data:payoutData},refEarnP]=await Promise.all([
     sb.from('releases').select('earnings').eq('user_id',activeAccountId()),
-    sb.from('payouts').select('amount,status,id,method,network,account,created_at,failure_reason').eq('user_id',activeAccountId()).order('created_at',{ascending:false}),
+    (async()=>{
+      let r=await sb.from('payouts').select('amount,status,id,method,network,account,created_at,failure_reason,payout_fee_usd').eq('user_id',activeAccountId()).order('created_at',{ascending:false});
+      if(r.error&&/payout_fee_usd/i.test(r.error.message||''))r=await sb.from('payouts').select('amount,status,id,method,network,account,created_at,failure_reason').eq('user_id',activeAccountId()).order('created_at',{ascending:false});
+      return r;
+    })(),
     fetchReferralEarnings(activeAccountId())
   ]);
   const totalEarned=(relData||[]).reduce((a,r)=>a+(r.earnings||0),0)+refEarnP; // no commission on any plan; includes referral earnings
@@ -9444,29 +9484,43 @@ async function loadPayout(){
   const refNote=document.getElementById('payout-ref-note');
   if(refNote){refNote.textContent=refEarnP>0?'Includes $'+refEarnP.toFixed(2)+' from referrals':'';refNote.style.display=refEarnP>0?'block':'none';}
   loadReferralCard();
-  const h=document.getElementById('payout-history-tbody');if(!h)return;
-  if(!payoutData||!payoutData.length){h.innerHTML='<tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,.3);padding:1.5rem">No payouts yet.</td></tr>';return;}
-  h.innerHTML=payoutData.map(p=>{
-    const sc={pending:'color:#fbbf24',processing:'color:#60a5fa',paid:'color:#34d399',failed:'color:#f87171'}[p.status]||'';
-    const d=p.created_at?new Date(p.created_at).toLocaleDateString('en-GB'):'';
-    const stLabel={pending:'⏳ Pending',processing:'🔄 Processing',paid:'✅ Paid',failed:'❌ Failed',cancelled:'🚫 Cancelled'}[p.status]||p.status;
-    const methodLabel=p.method==='momo'?'📱 '+(p.network||'')+' MoMo':'🏦 Bank';
-    const rate=currentDisplayRates.GHS||CURRENCY_FALLBACK_RATES.GHS;
-    const grossGhs=parseFloat(p.amount||0)*rate;
-    let amountCell='$'+parseFloat(p.amount||0).toFixed(2)+'<div style="font-size:10px;font-weight:400;color:rgba(255,255,255,.3)">≈ GHS '+grossGhs.toFixed(2)+'</div>';
-    if(p.payout_fee_usd){
-      const netUsd=Math.max(0,parseFloat(p.amount||0)-p.payout_fee_usd);
-      const netGhs=netUsd*rate;
-      amountCell+='<div style="font-size:10px;font-weight:400;color:rgba(255,255,255,.25)">− $'+parseFloat(p.payout_fee_usd).toFixed(2)+' fee → $'+netUsd.toFixed(2)+' net (≈ GHS '+netGhs.toFixed(2)+')</div>';
-    }
-    const mainRow='<tr><td style="font-weight:700;color:#fff">'+amountCell+'</td><td>'+methodLabel+'</td><td style="color:rgba(255,255,255,.35)">'+d+'</td><td><span style="font-size:11px;font-weight:600;'+sc+'">'+stLabel+'</span>'+(p.status==='pending'?' <button class="btn-danger-outline" style="font-size:10px;padding:2px 7px;margin-left:4px" onclick="cancelPayout(\''+p.id+'\')">Cancel</button>':'')+'</td></tr>';
-    if(p.status==='failed'){
-      const reasonText=p.failure_reason?esc(p.failure_reason):'No reason was recorded for this failure.';
-      const failRow='<tr><td colspan="4" style="padding:0 0 .75rem"><div style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);border-radius:9px;padding:.75rem 1rem;margin-top:-4px"><div style="font-size:12px;color:#f87171;line-height:1.6"><strong>Why this failed:</strong> '+reasonText+'</div><div style="display:flex;gap:8px;margin-top:.625rem"><button class="btn btn-gold btn-sm" style="padding:5px 12px;font-size:11px" onclick="goPage(\'profile\',null)"><i class="ti ti-edit"></i> Update payout details & retry</button><button class="btn adm-btn-sec btn-sm" style="padding:5px 12px;font-size:11px" onclick="contactSupportAboutPayout('+jsArg((p.amount||0).toFixed(2))+')"><i class="ti ti-headset"></i> Message Support</button></div></div></td></tr>';
-      return mainRow+failRow;
-    }
-    return mainRow;
-  }).join('');
+  const h=document.getElementById('payout-history-list');if(!h)return;
+  if(!payoutData||!payoutData.length){h.innerHTML='<div class="ph-empty"><i class="ti ti-wallet"></i><b>No withdrawals yet</b><span>When you withdraw, every request shows here with its status.</span></div>';return;}
+  h.innerHTML=payoutData.map(payoutCardHtml).join('');
+}
+// Adds business days (Mon–Fri) to a date. Used for the "expected by" line on a payout.
+function addBusinessDays(d,n){const r=new Date(d);while(n>0){r.setDate(r.getDate()+1);const w=r.getDay();if(w!==0&&w!==6)n--;}return r;}
+// One withdrawal as a card: amount, status, how much arrives, and where it is in the process.
+function payoutCardHtml(p){
+  const amt=parseFloat(p.amount||0);
+  const rate=currentDisplayRates.GHS||CURRENCY_FALLBACK_RATES.GHS;
+  const created=p.created_at?new Date(p.created_at):null;
+  const fmt=d=>d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+  const label={pending:'Requested',processing:'Processing',paid:'Paid',failed:'Failed',cancelled:'Cancelled'}[p.status]||p.status;
+  const where=(p.method==='momo'?(p.network||'')+' Mobile Money':'Bank transfer');
+  const digits=String(p.account||'').replace(/\D/g,'');
+  const tail=digits.length>=4?' · ends '+digits.slice(-4):'';
+  let money='<div class="ph-ghs">≈ GHS '+(amt*rate).toFixed(2)+'</div>';
+  if(p.payout_fee_usd){
+    const fee=parseFloat(p.payout_fee_usd),net=Math.max(0,amt-fee);
+    money='<div class="ph-ghs">$'+fee.toFixed(2)+' fee · you receive $'+net.toFixed(2)+' (≈ GHS '+(net*rate).toFixed(2)+')</div>';
+  }
+  let track='';
+  if(p.status==='failed'||p.status==='cancelled'){
+    const msg=p.status==='failed'?(p.failure_reason?esc(p.failure_reason):'No reason was recorded for this failure. Message Support and we will help.'):'You cancelled this request. The money is back in your balance.';
+    track='<div class="ph-note ph-note-'+p.status+'">'+msg+'</div>';
+  }else{
+    const step=p.status==='paid'?3:p.status==='processing'?2:1;
+    const names=['Requested','Processing','Paid'];
+    track='<ol class="ph-track">'+names.map((n,i)=>'<li class="'+(i+1<step?'done':i+1===step?'now':'')+'">'+n+'</li>').join('')+'</ol>';
+    if(p.status!=='paid'&&created)track+='<div class="ph-eta">Expected by '+fmt(addBusinessDays(created,7))+'</div>';
+  }
+  return '<div class="ph-card ph-'+esc(p.status)+'">'
+    +'<div class="ph-top"><div class="ph-amt">$'+amt.toFixed(2)+'</div><span class="ph-pill">'+esc(label)+'</span></div>'
+    +'<div class="ph-meta">'+esc(where)+esc(tail)+(created?' · '+fmt(created):'')+'</div>'
+    +money+track
+    +(p.status==='pending'?'<button class="btn-danger-outline ph-cancel" onclick="cancelPayout(\''+esc(p.id)+'\')">Cancel request</button>':'')
+    +'</div>';
 }
 function contactSupportAboutPayout(amount){
   openSupportChat({topic:'payout',subject:'Failed payout — $'+amount,body:'Hi, my payout of $'+amount+' failed and I\'d like help resolving it.'});
@@ -15128,6 +15182,8 @@ function ixSorted(){
   });
   list=list.slice().sort((a,b)=>{
     if((a.unread>0)!==(b.unread>0))return a.unread>0?-1:1;
+    // In the "Needs reply" view the artist who has waited longest comes first; everywhere else newest first.
+    if(_ix.status==='open')return new Date(a.last_message_at)-new Date(b.last_message_at);
     return new Date(b.last_message_at)-new Date(a.last_message_at);
   });
   return list;
@@ -17281,6 +17337,7 @@ function openPaystack(plan){
   currentUpgradeDiscount=calculateUpgradeDiscount(selectedPlan);
   currentReferralDiscount=null;
   updateRateNote(); // refresh now that the upgrade credit above is known
+  ensurePaystack(); // start loading Paystack now so it is ready when Pay is pressed
   document.getElementById('pay-overlay').classList.add('open');
 }
 function closePaystack(){document.getElementById('pay-overlay').classList.remove('open');currentUpgradeDiscount=null;currentReferralDiscount=null;}
@@ -17682,8 +17739,9 @@ async function doPaystack(){
   }
   const pesewas=Math.round(usd*currentDisplayRates.GHS*100);
   const btn=document.getElementById('pay-btn');
-  if(typeof PaystackPop==='undefined'){toast('Paystack not loaded. Check your connection.','err');return;}
+  const _payLabel=btn.innerHTML;
   btn.disabled=true;btn.innerHTML='<span class="loader"></span> Opening...';
+  if(!(await ensurePaystack())){toast('Paystack not loaded. Check your connection.','err');btn.disabled=false;btn.innerHTML=_payLabel;return;}
   const ref='BLK_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
   const _plan=selectedPlan,_billing='yearly',_usd=usd,_pesewas=pesewas,_autoRenew=!!(autoRenew&&planCode),_appliedReferral=appliedReferral,_appliedUpgradeCredit=appliedUpgradeCredit;
   try{
