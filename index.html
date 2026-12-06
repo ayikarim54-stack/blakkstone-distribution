@@ -2901,6 +2901,12 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .ur-track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
 .ur-switch input:checked+.ur-track{background:#34d399}.ur-switch input:checked+.ur-track::after{transform:translateX(18px)}
 .ur-switch input:focus-visible+.ur-track{outline:2px solid var(--gold);outline-offset:2px}.ur-switch input:disabled+.ur-track{opacity:.5}
+:is(#page-admin,.axm) .pq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+:is(#page-admin,.axm) .pq-t{padding:12px 14px;border:1px solid var(--ax-line);border-radius:12px;background:var(--ax-card)}
+:is(#page-admin,.axm) .pq-t b{display:block;font-size:20px;font-weight:800;color:var(--ax-t1);line-height:1.25}
+:is(#page-admin,.axm) .pq-t span{font-size:13px;color:var(--ax-t2)}
+:is(#page-admin,.axm) .pq-t.warn{border-color:rgba(251,191,36,.45)}:is(#page-admin,.axm) .pq-t.warn b{color:var(--ax-warn)}
+@media(max-width:640px){:is(#page-admin,.axm) .pq{grid-template-columns:1fr}}
 .ur-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .ur-stats div{padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}
 .ur-stats b{display:block;font-size:22px;font-weight:800;color:#fff}.ur-stats span{font-size:12px;color:rgba(255,255,255,.5)}
@@ -5166,6 +5172,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <!-- ── PAYOUTS ── -->
           <div class="admin-section" id="admin-payouts">
             <div id="payout-pending-notice"></div>
+            <div id="payout-queue"></div>
             <div class="ax-bar">
               <div class="ax-chips" id="payout-chips" role="group" aria-label="Filter payouts by status"></div>
               <select id="payout-status-filter" class="ax-state" aria-hidden="true" tabindex="-1" onchange="filterPayouts()">
@@ -5178,6 +5185,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             </div>
             <div class="ax-bulk" id="payout-bulk" data-n="0">
               <span class="n"><b id="payout-sel-n">0</b> selected</span>
+              <button type="button" class="ax-btn sm" onclick="bulkPayoutStatusUpdate('processing')"><i class="ti ti-player-play"></i> Start processing</button>
               <button type="button" class="ax-btn sm" onclick="bulkPayoutStatusUpdate('paid')"><i class="ti ti-check"></i> Mark as paid</button>
               <button type="button" class="ax-btn sm danger" onclick="bulkPayoutStatusUpdate('failed')"><i class="ti ti-x"></i> Mark as failed</button>
             </div>
@@ -9523,6 +9531,7 @@ async function loadPayout(){
 // Adds business days (Mon–Fri) to a date. Used for the "expected by" line on a payout.
 function addBusinessDays(d,n){const r=new Date(d);while(n>0){r.setDate(r.getDate()+1);const w=r.getDay();if(w!==0&&w!==6)n--;}return r;}
 // One withdrawal as a card: amount, status, how much arrives, and where it is in the process.
+function payoutRef(id){return String(id||'').replace(/-/g,'').slice(0,8).toUpperCase();}
 function payoutCardHtml(p){
   const amt=parseFloat(p.amount||0);
   const rate=currentDisplayRates.GHS||CURRENCY_FALLBACK_RATES.GHS;
@@ -9549,7 +9558,7 @@ function payoutCardHtml(p){
   }
   return '<div class="ph-card ph-'+esc(p.status)+'">'
     +'<div class="ph-top"><div class="ph-amt">$'+amt.toFixed(2)+'</div><span class="ph-pill">'+esc(label)+'</span></div>'
-    +'<div class="ph-meta">'+esc(where)+esc(tail)+(created?' · '+fmt(created):'')+'</div>'
+    +'<div class="ph-meta">'+esc(where)+esc(tail)+(created?' · '+fmt(created):'')+(p.id?' · Ref '+esc(payoutRef(p.id)):'')+'</div>'
     +money+track
     +(p.status==='pending'?'<button class="btn-danger-outline ph-cancel" onclick="cancelPayout(\''+esc(p.id)+'\')">Cancel request</button>':'')
     +'</div>';
@@ -9675,16 +9684,17 @@ async function submitPayout(){
     }
     if(!(await saveLegalName('payout')))return;
     const insertPayload={user_id:activeAccountId(),method:payoutMethod,network:network||null,account,amount:amt,status:'pending',payout_fee_usd:Math.round(amt*(PAYOUT_FEE_PERCENT/100)*100)/100};
-    let {error}=await sb.from('payouts').insert(insertPayload);
+    let {data:insRows,error}=await sb.from('payouts').insert(insertPayload).select('id');
     if(error&&/payout_fee_usd/i.test(error.message||'')){
       delete insertPayload.payout_fee_usd;
-      ({error}=await sb.from('payouts').insert(insertPayload));
+      ({data:insRows,error}=await sb.from('payouts').insert(insertPayload).select('id'));
     }
     if(error)throw error;
     document.getElementById('withdraw-amount').value='';
     updateWithdrawGhsPreview();
     toast('Payout request submitted! Processing in 5–7 business days.','ok');
     sendPayoutNotificationEmail(amt,payoutMethod,network,account);
+    notifyArtistEmail('payout_received',payoutMailData({id:insRows&&insRows[0]&&insRows[0].id,amount:amt,payout_fee_usd:insertPayload.payout_fee_usd,method:payoutMethod,network}),user?.email);
     loadPayout();
   }catch(e){toast('Payout failed: '+e.message,'err');}
   finally{
@@ -10042,6 +10052,12 @@ async function sendSignupEmails(uid,email,fullName,artistName){
   };
   await once('welcome',()=>notifyArtistEmail('welcome',{fullName,artistName},email));
   await once('admin',()=>notifyAdminEmail('new_signup',{email,fullName,artistName}));
+}
+// What the artist's payout emails show: what was asked for, the fee, what actually arrives (also in cedis) and a short reference.
+function payoutMailData(p){
+  const amt=parseFloat(p.amount||0),fee=parseFloat(p.payout_fee_usd||0),net=Math.max(0,amt-fee);
+  const rate=currentDisplayRates.GHS||CURRENCY_FALLBACK_RATES.GHS;
+  return {amount:amt.toFixed(2),fee:fee?fee.toFixed(2):'',net:fee?net.toFixed(2):'',netGhs:fee?(net*rate).toFixed(2):'',method:p.method,network:p.network||'',ref:p.id?payoutRef(p.id):''};
 }
 async function sendPayoutNotificationEmail(amount,method,network,account){
   notifyAdminEmail('payout_requested',{
@@ -14396,22 +14412,28 @@ async function bulkPayoutStatusUpdate(status){
     if(!reason){toast('A reason is required when marking payouts as failed','err');return;}
   }
   if(!confirm('Mark '+checked.length+' payout(s) as "'+status+'"?'))return;
-  let succeeded=0;
+  let succeeded=0,changedMeanwhile=0,mailFailed=0,errored=0;
   for(const id of checked){
     const p=allPayoutsCache.find(x=>x.id===id);
+    if(p&&p.status===status)continue;
     const update={status};
     update.failure_reason=status==='failed'?reason:null;
-    const {error}=await sb.from('payouts').update(update).eq('id',id);
-    if(error){console.error('Bulk payout update error for',id,error);continue;}
+    let q=sb.from('payouts').update(update).eq('id',id);
+    if(p)q=q.eq('status',p.status);
+    const {data:saved,error}=await q.select('id');
+    if(error){console.error('Bulk payout update error for',id,error);errored++;continue;}
+    if(!saved||!saved.length){changedMeanwhile++;continue;}
     succeeded++;
     logAudit(null,p?.user_id||null,'payout_status',p?.status||null,status+(reason?' — '+reason:'')+' (bulk)');
-    if((status==='paid'||status==='failed')&&payoutProfileMap[p?.user_id]?.email){
-      notifyArtistEmail('payout_'+status,{amount:p.amount,method:p.method,reason},payoutProfileMap[p.user_id].email);
-    }
+    if(p&&(await emailPayoutChange(p,p.status,status,reason))==='failed')mailFailed++;
   }
-  if(succeeded===checked.length)toast(succeeded+' payout(s) updated','ok');
-  else if(succeeded>0)toast(succeeded+' of '+checked.length+' payout(s) updated — check console for errors on the rest','err');
-  else toast('Update failed for all selected payouts — check console for details','err');
+  const bits=[];
+  if(changedMeanwhile)bits.push(changedMeanwhile+' skipped because they changed meanwhile (cancelled by the artist?)');
+  if(errored)bits.push(errored+' failed — check console');
+  if(mailFailed)bits.push(mailFailed+' artist email(s) could not be sent');
+  if(succeeded&&!bits.length)toast(succeeded+' payout(s) updated','ok');
+  else if(succeeded)toast(succeeded+' payout(s) updated; '+bits.join('; '),'err');
+  else toast('Nothing was updated'+(bits.length?': '+bits.join('; '):''),'err');
   loadAdminPayouts();loadAdminStats();loadNotifications();
 }
 async function updateStatus(id,status,sel,presetReason){
@@ -14618,33 +14640,55 @@ async function updateUserPlan(id,plan){
     toast('Could not update plan: '+(e.message||'please try again.'),'err');
   }
 }
+// Tell the artist what happened to their payout. Returns 'sent', 'failed' or 'none' (nothing to send for this change).
+async function emailPayoutChange(p,oldStatus,status,reason){
+  const to=payoutProfileMap[p?.user_id]?.email;
+  const kind=status==='paid'||status==='failed'||(status==='processing'&&oldStatus==='pending')?status:null;
+  if(!kind||!to)return 'none';
+  const ok=await notifyArtistEmail('payout_'+kind,Object.assign(payoutMailData(p),{reason}),to);
+  return ok?'sent':'failed';
+}
 async function updatePayoutStatus(id,status){
+  const p=allPayoutsCache.find(x=>x.id===id);
+  if(p&&p.status===status)return;
   let reason=null;
   if(status==='failed'){
     reason=prompt('Why did this payout fail? This will be shown to the artist so they can fix it and retry.');
-    if(reason===null)return; // admin cancelled — don't change anything
+    if(reason===null){filterPayouts();return;} // admin cancelled — don't change anything
     reason=reason.trim();
-    if(!reason){toast('A reason is required when marking a payout as failed','err');return;}
+    if(!reason){toast('A reason is required when marking a payout as failed','err');filterPayouts();return;}
   }
   const update={status};
   update.failure_reason=status==='failed'?reason:null;
-  const p=allPayoutsCache.find(x=>x.id===id);
-  const {error}=await sb.from('payouts').update(update).eq('id',id);
-  if(error){toast('Update failed: '+error.message,'err');return;}
-  logAudit(null,p?.user_id||null,'payout_status',p?.status||null,status+(reason?' — '+reason:''));
-  // The prompt above tells admin this reason "will be shown to the
-  // artist" — previously nothing actually did that; the artist had no way
-  // to know their payout even changed status short of manually checking.
-  if((status==='paid'||status==='failed')&&payoutProfileMap[p?.user_id]?.email){
-    notifyArtistEmail('payout_'+status,{amount:p.amount,method:p.method,reason},payoutProfileMap[p.user_id].email);
+  // Only change it if it is still in the state this page last saw: the artist may have cancelled it a moment ago,
+  // and a quiet "0 rows changed" must never look like success.
+  let q=sb.from('payouts').update(update).eq('id',id);
+  if(p)q=q.eq('status',p.status);
+  const {data:saved,error}=await q.select('id');
+  if(error){toast('Update failed: '+error.message,'err');filterPayouts();return;}
+  if(!saved||!saved.length){
+    toast('Not changed — this payout was updated by someone else (or cancelled by the artist). Refreshing…','err');
+    loadAdminPayouts();return;
   }
-  toast('Payout marked as '+status,'ok');
+  logAudit(null,p?.user_id||null,'payout_status',p?.status||null,status+(reason?' — '+reason:''));
+  const mail=p?await emailPayoutChange(p,p.status,status,reason):'none';
+  if(mail==='failed')toast('Payout marked as '+status+', but the email to the artist could not be sent','err');
+  else toast('Payout marked as '+status+(mail==='sent'?' — artist emailed':''),'ok');
   loadAdminPayouts();
   loadAdminStats();
   loadNotifications();
 }
 
-
+// One-click copy of everything needed to send the money: who, where, how much (after the fee, in cedis).
+async function copyPayoutDetails(id){
+  const p=allPayoutsCache.find(x=>x.id===id);if(!p)return;
+  const prof=payoutProfileMap[p.user_id]||{};
+  const rate=currentDisplayRates.GHS||CURRENCY_FALLBACK_RATES.GHS;
+  const net=Math.max(0,parseFloat(p.amount||0)-parseFloat(p.payout_fee_usd||0));
+  const text=[(prof.artist_name||prof.full_name||prof.email||'')+' (ref '+payoutRef(p.id)+')',(p.method==='momo'?'Mobile Money '+(p.network||''):'Bank transfer').trim(),p.account||'','Send: GHS '+(net*rate).toFixed(2)+' ($'+net.toFixed(2)+')'].join('\n');
+  try{await navigator.clipboard.writeText(text);toast('Payment details copied','ok');}
+  catch(e){prompt('Copy the payment details:',text);}
+}
 async function loadAdminUsers(){
   const tbody=document.getElementById('admin-users-tbody');if(!tbody)return;
   tbody.innerHTML=axLoadRow(8);
@@ -14789,7 +14833,8 @@ async function loadAdminPayouts(){
     const notice=document.getElementById('payout-pending-notice');
     if(notice&&pending>0) notice.innerHTML='<div class="ax-note warn" style="margin-bottom:14px"><span class="t" style="color:var(--ax-warn)"><i class="ti ti-alert-circle" style="color:var(--ax-warn)"></i> <strong>'+pending+' pending payout(s)</strong></span></div>';
     else if(notice) notice.innerHTML='';
-    renderAdminPayoutsTable(payouts||[]);
+    renderPayoutQueue();
+    filterPayouts();
   }catch(e){tbody.innerHTML=axMsgRow(8,'Error loading payouts.');}
 }
 function renderAdminPayoutsTable(payouts){
@@ -14815,7 +14860,7 @@ function renderAdminPayoutsTable(payouts){
       +'<td data-l="Amount">'+adminAmountCell+'</td>'
       +'<td data-l="Status"><select class="ax-pillsel" data-s="'+esc(p.status||'')+'" aria-label="Status of payout for '+esc(name)+'" onchange="updatePayoutStatus(\''+p.id+'\',this.value)">'+axOpts(AX_PAY_LABEL,p.status)+'</select></td>'
       +'<td data-l="Requested">'+d+'</td>'
-      +'<td class="ax-c-act r"><div class="ax-acts"><button type="button" class="ax-ib danger" title="Delete this payout" aria-label="Delete this payout" onclick="deletePayout(\''+p.id+'\')"><i class="ti ti-trash"></i></button></div></td></tr>';
+      +'<td class="ax-c-act r"><div class="ax-acts"><button type="button" class="ax-ib" title="Copy payment details" aria-label="Copy payment details for '+esc(name)+'" onclick="copyPayoutDetails(\''+p.id+'\')"><i class="ti ti-copy"></i></button><button type="button" class="ax-ib danger" title="Delete this payout" aria-label="Delete this payout" onclick="deletePayout(\''+p.id+'\')"><i class="ti ti-trash"></i></button></div></td></tr>';
   }).join('');
   axChips('payout');axSyncBulk('payout');
 }
@@ -14823,7 +14868,26 @@ function filterPayouts(){
   const st=document.getElementById('payout-status-filter')?.value||'';
   let data=allPayoutsCache;
   if(st) data=data.filter(p=>p.status===st);
+  // Work the queue oldest-first: the person who has waited longest is at the top.
+  if(st==='pending'||st==='processing') data=data.slice().sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
   renderAdminPayoutsTable(data);
+}
+// The queue at a glance: how many are waiting, how much money to send (after fees, in cedis) and how long the oldest has waited.
+function renderPayoutQueue(){
+  const box=document.getElementById('payout-queue');if(!box)return;
+  const rate=currentDisplayRates.GHS||CURRENCY_FALLBACK_RATES.GHS;
+  const net=p=>Math.max(0,parseFloat(p.amount||0)-parseFloat(p.payout_fee_usd||0));
+  const wait=allPayoutsCache.filter(p=>p.status==='pending'),prog=allPayoutsCache.filter(p=>p.status==='processing');
+  if(!wait.length&&!prog.length){box.innerHTML='';return;}
+  const ghs=l=>'GHS '+(l.reduce((a,p)=>a+net(p),0)*rate).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const oldest=wait.reduce((m,p)=>p.created_at&&(!m||p.created_at<m)?p.created_at:m,null);
+  const days=oldest?Math.max(0,Math.floor((Date.now()-new Date(oldest).getTime())/86400000)):null;
+  const tile=(b,l,warn)=>'<div class="pq-t'+(warn?' warn':'')+'"><b>'+b+'</b><span>'+l+'</span></div>';
+  box.innerHTML='<div class="pq" role="group" aria-label="Payout queue">'
+    +tile(wait.length+' waiting',wait.length?ghs(wait)+' to send':'Nothing waiting',false)
+    +tile(prog.length+' in progress',prog.length?ghs(prog)+' being sent':'None started',false)
+    +tile(days===null?'—':(days===0?'Today':days+(days===1?' day':' days')),'Oldest waiting request',days!==null&&days>=5)
+    +'</div>';
 }
 let allSubsCache=[];
 async function loadAdminSubs(){
