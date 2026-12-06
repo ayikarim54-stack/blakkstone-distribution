@@ -2903,11 +2903,15 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .ur-switch input:checked+.ur-track{background:#34d399}.ur-switch input:checked+.ur-track::after{transform:translateX(18px)}
 .ur-switch input:focus-visible+.ur-track{outline:2px solid var(--gold);outline-offset:2px}.ur-switch input:disabled+.ur-track{opacity:.5}
 :is(#page-admin,.axm) .pq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+:is(#page-admin,.axm) .pq.has4{grid-template-columns:repeat(4,minmax(0,1fr))}
+:is(#page-admin,.axm) .rk{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+:is(#page-admin,.axm) .rk-c{display:inline-flex;align-items:flex-start;gap:5px;font-size:12px;line-height:1.35;padding:3px 8px;border-radius:8px;border:1px solid rgba(251,191,36,.4);color:var(--ax-warn);background:rgba(251,191,36,.08);width:fit-content;max-width:100%}
+:is(#page-admin,.axm) .rk-c.high{border-color:rgba(248,113,113,.5);color:var(--ax-bad);background:rgba(248,113,113,.1)}
 :is(#page-admin,.axm) .pq-t{padding:12px 14px;border:1px solid var(--ax-line);border-radius:12px;background:var(--ax-card)}
 :is(#page-admin,.axm) .pq-t b{display:block;font-size:20px;font-weight:800;color:var(--ax-t1);line-height:1.25}
 :is(#page-admin,.axm) .pq-t span{font-size:13px;color:var(--ax-t2)}
 :is(#page-admin,.axm) .pq-t.warn{border-color:rgba(251,191,36,.45)}:is(#page-admin,.axm) .pq-t.warn b{color:var(--ax-warn)}
-@media(max-width:640px){:is(#page-admin,.axm) .pq{grid-template-columns:1fr}}
+@media(max-width:640px){:is(#page-admin,.axm) .pq,:is(#page-admin,.axm) .pq.has4{grid-template-columns:1fr}}
 .ur-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .ur-stats div{padding:12px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}
 .ur-stats b{display:block;font-size:22px;font-weight:800;color:#fff}.ur-stats span{font-size:12px;color:rgba(255,255,255,.5)}
@@ -14450,7 +14454,12 @@ async function bulkPayoutStatusUpdate(status){
     reason=reason.trim();
     if(!reason){toast('A reason is required when marking payouts as failed','err');return;}
   }
-  if(!confirm('Mark '+checked.length+' payout(s) as "'+status+'"?'))return;
+  let flagNote='';
+  if(status==='paid'||status==='processing'){
+    const fl=checked.map(id=>allPayoutsCache.find(x=>x.id===id)).filter(p=>p&&payoutRiskFlags(p).length);
+    if(fl.length)flagNote='\n\nCheck first: '+fl.length+' of these '+(fl.length===1?'has':'have')+' a warning ('+fl.slice(0,3).map(p=>(payoutProfileMap[p.user_id]?.artist_name||payoutProfileMap[p.user_id]?.email||'?')+': '+payoutRiskFlags(p)[0].text).join('; ')+(fl.length>3?'; …':'')+').';
+  }
+  if(!confirm('Mark '+checked.length+' payout(s) as "'+status+'"?'+flagNote))return;
   let succeeded=0,changedMeanwhile=0,mailFailed=0,errored=0;
   for(const id of checked){
     const p=allPayoutsCache.find(x=>x.id===id);
@@ -14691,6 +14700,10 @@ async function updatePayoutStatus(id,status){
   const p=allPayoutsCache.find(x=>x.id===id);
   if(p&&p.status===status)return;
   let reason=null;
+  if(p&&(status==='paid'||status==='processing')){
+    const fl=payoutRiskFlags(p);
+    if(fl.length&&!confirm('Check before you continue — this payout has '+(fl.length===1?'a warning':fl.length+' warnings')+':\n\n• '+fl.map(x=>x.text).join('\n• ')+'\n\nMark it as "'+status+'" anyway?')){filterPayouts();return;}
+  }
   if(status==='failed'){
     reason=prompt('Why did this payout fail? This will be shown to the artist so they can fix it and retry.');
     if(reason===null){filterPayouts();return;} // admin cancelled — don't change anything
@@ -14863,7 +14876,7 @@ async function loadAdminPayouts(){
   try{
     const [{data:payouts,error},{data:profiles}]=await Promise.all([
       sb.from('payouts').select('*').order('created_at',{ascending:false}),
-      sb.from('profiles').select('id,artist_name,full_name,email,account_id')
+      sb.from('profiles').select('id,artist_name,full_name,email,account_id,created_at')
     ]);
     if(error){tbody.innerHTML=axMsgRow(8,error.message,true);return;}
     allPayoutsCache=payouts||[];
@@ -14875,6 +14888,51 @@ async function loadAdminPayouts(){
     renderPayoutQueue();
     filterPayouts();
   }catch(e){tbody.innerHTML=axMsgRow(8,'Error loading payouts.');}
+}
+// ── Payout safety net ───────────────────────────────────────────────────────
+// Plain rules, no guessing: each warning says exactly why. Only open payouts (pending / processing) are checked.
+// The numbers are easy to change here.
+const PAYOUT_RISK={largeUsd:250,largeVsBest:3,largeVsBestMinUsd:50,firstLargeUsd:100,newAccountDays:14,burstCount:3,burstDays:7};
+let _riskFor=null,_riskMap=null;
+function payoutAcctKey(a){return String(a||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function payoutRiskFlags(p){
+  if(!p||(p.status!=='pending'&&p.status!=='processing'))return [];
+  if(_riskFor!==allPayoutsCache||!_riskMap){ // index once per load, not once per row
+    _riskFor=allPayoutsCache;_riskMap={byUser:{},byAcct:{}};
+    allPayoutsCache.forEach(x=>{
+      (_riskMap.byUser[x.user_id]=_riskMap.byUser[x.user_id]||[]).push(x);
+      const k=payoutAcctKey(x.account);if(k.length>=6)(_riskMap.byAcct[k]=_riskMap.byAcct[k]||[]).push(x);
+    });
+  }
+  const R=PAYOUT_RISK,out=[],amt=parseFloat(p.amount||0),when=p.created_at?new Date(p.created_at).getTime():Date.now();
+  const mine=_riskMap.byUser[p.user_id]||[],prof=payoutProfileMap[p.user_id]||{};
+  const acct=(u)=>{const q=payoutProfileMap[u]||{};return q.account_id||u;};
+  const k=payoutAcctKey(p.account);
+  // 1. The same payout account is also used by a different artist
+  if(k.length>=6){
+    const others=(_riskMap.byAcct[k]||[]).filter(x=>x.user_id!==p.user_id&&acct(x.user_id)!==acct(p.user_id)&&x.status!=='cancelled');
+    if(others.length){const o=payoutProfileMap[others[0].user_id]||{};out.push({k:'shared',level:'high',text:'Same payout account as another artist ('+(o.artist_name||o.full_name||o.email||'unknown')+')'});}
+  }
+  const paid=mine.filter(x=>x.status==='paid'&&x.id!==p.id).sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+  // 2. Different payout details from the last time they were paid
+  if(paid.length&&k&&payoutAcctKey(paid[0].account)&&payoutAcctKey(paid[0].account)!==k)out.push({k:'changed',level:'warn',text:'Payout details are different from the last payout'});
+  // 3. Large amount
+  const best=paid.reduce((m,x)=>Math.max(m,parseFloat(x.amount||0)),0);
+  if(amt>=R.largeUsd)out.push({k:'large',level:'warn',text:'Large request ($'+amt.toFixed(2)+')'});
+  else if(best>0&&amt>=R.largeVsBestMinUsd&&amt>=best*R.largeVsBest)out.push({k:'large',level:'warn',text:'Much more than their biggest earlier payout ($'+best.toFixed(2)+')'});
+  // 4. A first withdrawal that is already big
+  if(!paid.length&&amt>=R.firstLargeUsd&&amt<R.largeUsd)out.push({k:'first',level:'warn',text:'First withdrawal, and a large one ($'+amt.toFixed(2)+')'});
+  // 5. A very new account
+  if(prof.created_at&&when-new Date(prof.created_at).getTime()<R.newAccountDays*86400000)out.push({k:'new',level:'warn',text:'Account is less than '+R.newAccountDays+' days old'});
+  // 6. Several requests close together, or another one still open
+  const near=mine.filter(x=>x.status!=='cancelled'&&Math.abs(when-new Date(x.created_at).getTime())<=R.burstDays*86400000);
+  if(near.length>=R.burstCount)out.push({k:'burst',level:'warn',text:near.length+' requests within '+R.burstDays+' days'});
+  else if(mine.some(x=>x.id!==p.id&&(x.status==='pending'||x.status==='processing')))out.push({k:'open',level:'warn',text:'Another request from this artist is still open'});
+  return out;
+}
+function payoutRiskChips(p){
+  const f=payoutRiskFlags(p);if(!f.length)return '';
+  return '<div class="rk" role="note" aria-label="Warnings for this payout">'+f.map(x=>'<span class="rk-c '+x.level+'"><i class="ti '+(x.level==='high'?'ti-alert-octagon':'ti-alert-triangle')+'"></i> '+esc(x.text)+'</span>').join('')+'</div>';
 }
 function renderAdminPayoutsTable(payouts){
   const tbody=document.getElementById('admin-payouts-tbody');if(!tbody)return;
@@ -14893,7 +14951,7 @@ function renderAdminPayoutsTable(payouts){
     }
     return '<tr>'
       +'<td class="ax-c-sel"><input type="checkbox" class="ax-cb payout-cb" data-id="'+p.id+'" aria-label="Select payout for '+esc(name)+'" onchange="axSyncBulk(\'payout\')"></td>'
-      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(prof.email||'')+'</small>'+axLegalName(prof)+'<span class="ax-id">'+esc(accId)+'</span></div></td>'
+      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(prof.email||'')+'</small>'+axLegalName(prof)+'<span class="ax-id">'+esc(accId)+'</span>'+payoutRiskChips(p)+'</div></td>'
       +'<td data-l="Method"><div class="ax-who"><b class="ax-nw" style="font-weight:600">'+adminMethodLabel+'</b><small>'+esc(p.network||'—')+'</small></div></td>'
       +'<td data-l="Account details" style="max-width:200px;overflow-wrap:anywhere">'+esc(p.account||'—')+'</td>'
       +'<td data-l="Amount">'+adminAmountCell+'</td>'
@@ -14922,10 +14980,12 @@ function renderPayoutQueue(){
   const oldest=wait.reduce((m,p)=>p.created_at&&(!m||p.created_at<m)?p.created_at:m,null);
   const days=oldest?Math.max(0,Math.floor((Date.now()-new Date(oldest).getTime())/86400000)):null;
   const tile=(b,l,warn)=>'<div class="pq-t'+(warn?' warn':'')+'"><b>'+b+'</b><span>'+l+'</span></div>';
-  box.innerHTML='<div class="pq" role="group" aria-label="Payout queue">'
+  const flagged=wait.concat(prog).filter(p=>payoutRiskFlags(p).length).length;
+  box.innerHTML='<div class="pq'+(flagged?' has4':'')+'" role="group" aria-label="Payout queue">'
     +tile(wait.length+' waiting',wait.length?ghs(wait)+' to send':'Nothing waiting',false)
     +tile(prog.length+' in progress',prog.length?ghs(prog)+' being sent':'None started',false)
     +tile(days===null?'—':(days===0?'Today':days+(days===1?' day':' days')),'Oldest waiting request',days!==null&&days>=5)
+    +(flagged?tile(flagged+(flagged===1?' needs':' need')+' a closer look','Check the warnings before paying',true):'')
     +'</div>';
 }
 let allSubsCache=[];
