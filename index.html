@@ -2913,6 +2913,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .ur-prev .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}
 .ur-prev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:rgba(255,255,255,.6)}
 .ur-msg{margin-top:10px;font-size:13px;color:#34d399;min-height:1em}.ur-msg.bad{color:#f87171}
+.ur-res{margin-top:-4px}.ur-last{margin:0 0 14px;font-size:13px;color:rgba(255,255,255,.6)}.ur-last.bad{color:#fbbf24}
 @media(max-width:560px){.ur-stats{grid-template-columns:1fr}}
 </style>
 </head>
@@ -5101,6 +5102,12 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <div><b id="ur-week">—</b><span>sent in the last 7 days</span></div>
                 <div><b id="ur-total">—</b><span>sent in total</span></div>
               </div>
+              <div class="ur-stats ur-res" aria-label="What the reminders have led to">
+                <div><b id="ur-people">—</b><span>people emailed so far</span></div>
+                <div><b id="ur-paid">—</b><span id="ur-paid-l">paid after an email</span></div>
+                <div><b id="ur-unsub">—</b><span>unsubscribed</span></div>
+              </div>
+              <p class="ur-last" id="ur-last"></p>
               <div class="ur-prev"><span>Send yourself a preview:</span>
                 <button class="btn btn-ghost btn-sm" onclick="urPreview(1)">Email 1</button>
                 <button class="btn btn-ghost btn-sm" onclick="urPreview(2)">Email 2</button>
@@ -14195,10 +14202,14 @@ async function loadAdminActionQueue(){
 }
 // ── Upgrade reminders card (Admin > Overview) ──
 function urMsg(t,bad){const m=document.getElementById('ur-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
-async function loadUpgradeReminders(){
-  const tg=document.getElementById('ur-toggle'),st=document.getElementById('ur-state');if(!tg)return;
+let urBusy=false,urAt=0;
+async function loadUpgradeReminders(force){
+  const tg=document.getElementById('ur-toggle'),st=document.getElementById('ur-state');if(!tg||urBusy)return;
+  if(!force&&Date.now()-urAt<15000)return; // the dashboard asks several times while it opens: once is enough (the results are a heavier question)
+  urBusy=true;urAt=Date.now();
   try{
-    const {data,error}=await sb.from('upgrade_reminder_settings').select('enabled').eq('id',1).maybeSingle();
+    let {data,error}=await sb.from('upgrade_reminder_settings').select('enabled,last_run_at,last_run').eq('id',1).maybeSingle();
+    if(error)({data,error}=await sb.from('upgrade_reminder_settings').select('enabled').eq('id',1).maybeSingle()); // the last-run columns are added by the newer SQL; older set-ups still work
     if(error||!data){tg.disabled=true;tg.checked=false;st.textContent='Not set up';urMsg('Run upgrade_reminders.sql in the Supabase SQL editor first, then reload this page.',true);return;}
     tg.disabled=false;tg.checked=!!data.enabled;st.textContent=data.enabled?'On':'Off';urMsg('');
     const wk=new Date(Date.now()-7*864e5).toISOString();
@@ -14207,9 +14218,28 @@ async function loadUpgradeReminders(){
       sb.from('upgrade_reminders_sent').select('id',{count:'exact',head:true})
     ]);
     document.getElementById('ur-week').textContent=a.count??'—';document.getElementById('ur-total').textContent=b.count??'—';
-    const r=await sb.functions.invoke('upgrade-reminders',{body:{dueCount:1}});
+    urLastRun(data);
+    const r=await sb.functions.invoke('upgrade-reminders',{body:{dueCount:1,stats:1}});
     document.getElementById('ur-due').textContent=(r.data&&typeof r.data.due==='number')?r.data.due:'—';
+    urResults(r.data&&r.data.stats);
   }catch(e){urMsg('Could not load reminder details.',true);}
+  finally{urBusy=false;}
+}
+// "Paid after an email" = people who paid AFTER their first reminder (not people who had already paid).
+function urResults(t){
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  if(!t||typeof t.people!=='number'){set('ur-people','—');set('ur-paid','—');set('ur-unsub','—');return;}
+  set('ur-people',t.people);set('ur-paid',t.paid);set('ur-unsub',t.unsubscribed);
+  const pct=t.people?Math.round(t.paid/t.people*100):0;
+  set('ur-paid-l',t.paid?'paid after an email ($'+(t.revenueUsd||0).toLocaleString('en-US')+' · '+pct+'% of people emailed)':'paid after an email');
+}
+function urLastRun(row){
+  const el=document.getElementById('ur-last');if(!el)return;
+  const r=row&&row.last_run;if(!r||!row.last_run_at){el.textContent='No daily run yet. The first one is at 9:00 UTC after you switch it on.';return;}
+  const when=new Date(row.last_run_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';
+  el.classList.toggle('bad',r.ok===false||r.failed>0);
+  el.textContent=r.ok===false?'Last run ('+when+') could not finish: '+(r.error||'unknown error')+'. It tries again tomorrow.'
+    :'Last run ('+when+'): '+r.sent+' sent'+(r.failed?', '+r.failed+' could not be sent':'')+(r.skipped?', '+r.skipped+' skipped':'')+(r.left?', '+r.left+' still waiting for a free slot':'')+'.';
 }
 async function urToggle(el){
   const want=el.checked;el.disabled=true;
