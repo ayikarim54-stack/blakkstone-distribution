@@ -1660,6 +1660,17 @@ html:has(#page-admin.active){scroll-padding-top:86px}
 .ov2-m-only{display:none}
 /* next up */
 .ov2-next{align-items:center;flex-wrap:wrap;gap:20px 28px;padding:20px 24px}
+.ov2-ref{display:block;padding:18px 22px}
+.ov2-ref-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.ov2-ref h2{margin:0 0 4px;font-size:16px;font-weight:700;color:var(--o-t1,#fff)}
+.ov2-ref p{margin:0;font-size:13.5px;line-height:1.55;color:var(--o-t2,rgba(255,255,255,.65));max-width:62ch}
+.ov2-ref-x{flex:none;min-width:44px;min-height:44px;margin:-10px -12px 0 0;background:none;border:0;color:var(--o-t3,rgba(255,255,255,.45));font-size:18px;cursor:pointer;border-radius:10px}
+.ov2-ref-x:hover{color:#fff}
+.ov2-ref-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ov2-ref-row input{flex:1 1 220px;min-width:0;min-height:44px;background:var(--input-bg,rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:0 12px;color:#fff;font-size:13px}
+.ov2-ref-row .btn{min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.ov2-ref-fine{margin-top:10px;font-size:12.5px;color:var(--o-t3,rgba(255,255,255,.5))}
+.ov2-ref-fine a{color:var(--gold);cursor:pointer;font-weight:600}
 .ov2-next-art{width:80px;height:80px;border-radius:12px;overflow:hidden;flex:none;background:#17171F;display:flex;align-items:center;justify-content:center;color:var(--o-t3);font-size:28px}
 .ov2-next-art img{width:100%;height:100%;object-fit:cover;display:block}
 .ov2-next-text{flex:1 1 220px;min-width:0}
@@ -3654,6 +3665,9 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <!-- NEXT UP (shown only if a future release date exists) -->
           <section id="ov-upcoming-banner" class="ov2-card ov2-next" style="display:none" aria-labelledby="ov-next-h"></section>
 
+          <!-- REFER & EARN (referral partners only, once a release is live) -->
+          <section id="ov-ref" class="ov2-card ov2-ref" style="display:none"></section>
+
           <div class="ov2-cols">
             <div class="ov2-main">
               <!-- STREAMS TREND (last 14 real days — hidden if there isn't enough daily data yet) -->
@@ -5119,6 +5133,26 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <button class="btn btn-ghost btn-sm" onclick="urPreview(3)">Email 3</button>
               </div>
               <div class="ur-msg" id="ur-msg" role="status"></div>
+            </section>
+            <section class="ax-card ax-gap ur-card" id="rr-card" aria-labelledby="rr-t" style="margin-top:18px">
+              <div class="ax-card-h">
+                <h2 class="ax-card-t" id="rr-t"><i class="ti ti-calendar-due"></i> Renewal reminders</h2>
+                <label class="ur-switch" for="rr-toggle"><input type="checkbox" id="rr-toggle" onchange="rrToggle(this)" disabled><span class="ur-track" aria-hidden="true"></span><span id="rr-state">Loading…</span></label>
+              </div>
+              <p class="ur-lead">Emails people on a paid plan 30 days, 7 days and 1 day before it ends, and once after it ended. Never sent to accounts that renew by themselves, team members, admins, or anyone who turned them off. Each reminder goes out once per plan end date.</p>
+              <div class="ur-stats">
+                <div><b id="rr-due">—</b><span>would get an email today</span></div>
+                <div><b id="rr-week">—</b><span>sent in the last 7 days</span></div>
+                <div><b id="rr-total">—</b><span>sent in total</span></div>
+              </div>
+              <p class="ur-last" id="rr-last"></p>
+              <div class="ur-prev"><span>Send yourself a preview:</span>
+                <button class="btn btn-ghost btn-sm" onclick="rrPreview(30)">30 days</button>
+                <button class="btn btn-ghost btn-sm" onclick="rrPreview(7)">7 days</button>
+                <button class="btn btn-ghost btn-sm" onclick="rrPreview(1)">1 day</button>
+                <button class="btn btn-ghost btn-sm" onclick="rrPreview(0)">Ended</button>
+              </div>
+              <div class="ur-msg" id="rr-msg" role="status"></div>
             </section>
             <div class="ax-note ax-gap" style="margin-top:18px">
               <span class="t"><i class="ti ti-stethoscope"></i> Check that sign-up emails arrive and that “Log in as this artist” works.</span>
@@ -8009,11 +8043,45 @@ async function loadReleases(){
   _ovReferralCache=refEarn;
   renderOverviewStats();
   renderUpcomingReleaseBanner();
+  renderOverviewReferral();
   renderOverviewPlan();
   updateOnboarding();
   _cachedDraftsForMusicTab=await loadAllDrafts();
   filterReleasesCombined();
   loadOverviewTrend();
+}
+// ── Refer & earn nudge on the Overview (referral partners only) ──
+// Shown once the partner has a release live: that is the moment they have something to point other artists to.
+// One quiet question to the server (the same one the Royalties card uses); anyone who is not a partner sees nothing.
+let _ovRefAt=0,_ovRefData=undefined;
+function ovRefHideKey(){return 'blk_ov_ref_hidden_'+(user&&user.id||'');}
+function ovRefHidden(){try{return localStorage.getItem(ovRefHideKey())==='1';}catch(e){return false;}}
+function ovRefDismiss(){try{localStorage.setItem(ovRefHideKey(),'1');}catch(e){}const w=document.getElementById('ov-ref');if(w){w.style.display='none';w.innerHTML='';w.removeAttribute('aria-labelledby');}}
+async function renderOverviewReferral(){
+  const wrap=document.getElementById('ov-ref');if(!wrap)return;
+  const hide=()=>{wrap.style.display='none';wrap.innerHTML='';wrap.removeAttribute('aria-labelledby');};
+  try{
+    if(!user||activeAccountId()!==user.id||isTeamViewerOnly()||ovRefHidden()){hide();return;}
+    if(!(allRelData||[]).some(r=>r.status==='live')){hide();return;}
+    if(_ovRefData===undefined||Date.now()-_ovRefAt>60000){
+      const {data,error}=await sb.rpc('my_referral_summary');
+      _ovRefData=(error||!data)?null:data;_ovRefAt=Date.now();
+    }
+    const d=_ovRefData;
+    const code=d?refCleanCode(d.code):'';
+    if(!d||!d.is_partner||!d.active||!code){hide();return;}
+    const link=refLink(code),pct=Number(d.percent)||10,what=d.earns_on_repeat?'every payment':'their first payment';
+    const wa='https://wa.me/?text='+encodeURIComponent('I distribute my music with Blakkstone, and I think you should too. Sign up with my link: '+link);
+    wrap.innerHTML='<div class="ov2-ref-top"><div><h2 id="ov-ref-h"><i class="ti ti-gift" style="color:var(--gold)"></i> Your music is live. Bring another artist.</h2>'
+      +'<p>Share your link with artists you know. You earn '+esc(String(pct))+'% of '+what+' they make on Blakkstone.</p></div>'
+      +'<button type="button" class="ov2-ref-x" aria-label="Hide this" title="Hide this" onclick="ovRefDismiss()"><i class="ti ti-x"></i></button></div>'
+      +'<div class="ov2-ref-row"><input id="ov-ref-input" readonly aria-label="Your referral link" value="'+esc(link)+'">'
+      +'<button type="button" class="btn btn-sm" id="ov-ref-copy" style="background:rgba(212,175,55,.12);color:var(--gold);border:1px solid rgba(212,175,55,.25)" onclick="refCopy(document.getElementById(\'ov-ref-input\').value,\'Link\')"><i class="ti ti-copy"></i> Copy link</button>'
+      +'<a class="btn btn-sm" id="ov-ref-wa" target="_blank" rel="noopener" href="'+esc(wa)+'" style="background:rgba(52,211,153,.12);color:#34D399;border:1px solid rgba(52,211,153,.25)"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a></div>'
+      +'<div class="ov2-ref-fine">'+(d.signups?esc(String(d.signups))+' signed up, '+esc(String(d.paying||0))+' paid. ':'Nobody has used your link yet. ')+'<a onclick="goPageRoyaltiesTab(\'payouts\')">See your referral earnings</a></div>';
+    wrap.setAttribute('aria-labelledby','ov-ref-h');
+    wrap.style.display='';
+  }catch(e){hide();}
 }
 let ovViewingArtist='';
 let _ovPayoutsCache=[];
@@ -10364,10 +10432,16 @@ async function loadMyArtistsGrid(){
   try{
     const {data,error}=await sb.from('roster_artists').select('*').eq('user_id',activeAccountId()).order('created_at',{ascending:true});
     if(error)throw error;
-    const {data:rels}=await sb.from('releases').select('artist,streams,earnings').eq('user_id',activeAccountId());
+    let {data:rels,error:relsErr}=await sb.from('releases').select('artist,streams,earnings,roster_artist_id').eq('user_id',activeAccountId());
+    if(relsErr)({data:rels}=await sb.from('releases').select('artist,streams,earnings').eq('user_id',activeAccountId())); // link column not added yet
     const counts={},streamsMap={},earningsMap={};
+    // Each release is counted under its roster artist: by the saved link when there is one, otherwise by name ignoring capitals and extra spaces.
+    const rkey=n=>String(n||'').trim().replace(/\s+/g,' ').toLowerCase();
+    const rosterById={},rosterByKey={},dupKeys={};
+    (data||[]).forEach(a=>{rosterById[a.id]=a.name;const k=rkey(a.name);if(rosterByKey[k]!==undefined)dupKeys[k]=1;rosterByKey[k]=a.name;});
     (rels||[]).forEach(r=>{
-      const a=(r.artist||'').split(' & ')[0].trim();
+      const first=(r.artist||'').split(' & ')[0].trim();
+      const a=(r.roster_artist_id&&rosterById[r.roster_artist_id])||(!dupKeys[rkey(first)]&&rosterByKey[rkey(first)])||first;
       if(a){
         counts[a]=(counts[a]||0)+1;
         streamsMap[a]=(streamsMap[a]||0)+(r.streams||0);
@@ -12490,7 +12564,7 @@ async function setupPrimaryArtistField(){
       return;
     }
     if(select){
-      select.innerHTML=roster.map(a=>'<option value="'+esc(a.name)+'">'+esc(a.name)+'</option>').join('');
+      select.innerHTML=roster.map(a=>'<option value="'+esc(a.name)+'" data-rid="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
       select.value=roster[0].name;
     }
     if(note)note.innerHTML='Choose which of your roster artists this release is under. Manage your roster in <a onclick="goPage(\'profile\',null)" style="color:var(--gold);cursor:pointer">Profile Settings</a>.';
@@ -13693,7 +13767,16 @@ async function submitRelease(){
       ai_use:wizToggleState['aiuse']||'none'
     };
     if(splitsData&&splitsData.length>1)relPayload.splits=splitsData;
+    // Remember which roster artist this release is under (by id), so it is never lost to a typo or a different spelling later.
+    const rosterPick=document.getElementById('r-artist-select');
+    const rosterId=getRosterMax()>0&&rosterPick&&rosterPick.selectedOptions&&rosterPick.selectedOptions[0]?rosterPick.selectedOptions[0].dataset.rid:'';
+    if(rosterId)relPayload.roster_artist_id=rosterId;
     let {data:insertedRelease,error:dbe}=await sb.from('releases').insert(relPayload).select('id').single();
+    if(dbe&&relPayload.roster_artist_id&&/roster_artist_id/i.test(dbe.message||'')){
+      // The link column has not been added in Supabase yet (release_roster_link.sql): submit without it, quietly. Nothing is lost, the artist name is still saved.
+      delete relPayload.roster_artist_id;
+      ({data:insertedRelease,error:dbe}=await sb.from('releases').insert(relPayload).select('id').single());
+    }
     if(dbe&&relPayload.splits&&/splits/i.test(dbe.message||'')){
       // splits column not yet added in Supabase — save the release anyway, warn about the split sheet
       delete relPayload.splits;
@@ -13937,6 +14020,18 @@ function switchAdminTab(tab,el){
   if(tab==='royalties'){initAdminRoyalties();}
   if(tab==='activitylog')loadAdminActivityLog();
   finishPageProgress();
+}
+// The release-is-live email carries the artist's referral link, but only for a referral partner, and only for their first live release.
+// Never blocks or breaks the email: any problem here simply means the email goes out without the link.
+async function partnerEmailExtras(userId,releaseId){
+  try{
+    if(!userId)return {};
+    const {data:pp,error}=await sb.from('referral_partners').select('code,percent,earns_on_repeat,active').eq('user_id',userId).maybeSingle();
+    if(error||!pp||!pp.active||!refCleanCode(pp.code))return {};
+    const {count,error:e2}=await sb.from('releases').select('id',{count:'exact',head:true}).eq('user_id',userId).eq('status','live').neq('id',releaseId);
+    if(e2||count!==0)return {};
+    return {refLink:refLink(refCleanCode(pp.code)),refPercent:Number(pp.percent)||10,refRepeat:!!pp.earns_on_repeat};
+  }catch(e){return {};}
 }
 // ── ADMIN: REFERRAL PARTNERS ──────────────────────────
 let _refPartners=[],_refFound=[],_refPick=null;
@@ -14271,14 +14366,63 @@ async function urPreview(step){
     urMsg('Preview '+step+' sent to '+r.data.sentTo+'. Check your inbox.');
   }catch(e){urMsg('Could not send the preview.',true);}
 }
+// ── Renewal reminders card (Admin > Overview) ──
+function rrMsg(t,bad){const m=document.getElementById('rr-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
+let rrBusy=false,rrAt=0;
+async function loadRenewalReminders(force){
+  const tg=document.getElementById('rr-toggle'),st=document.getElementById('rr-state');if(!tg||rrBusy)return;
+  if(!force&&Date.now()-rrAt<15000)return;
+  rrBusy=true;rrAt=Date.now();
+  try{
+    const {data,error}=await sb.from('renewal_reminder_settings').select('enabled,last_run_at,last_run').eq('id',1).maybeSingle();
+    if(error||!data){tg.disabled=true;tg.checked=false;st.textContent='Not set up';rrMsg('Run renewal_reminders.sql in the Supabase SQL editor first, then reload this page.',true);return;}
+    tg.disabled=false;tg.checked=!!data.enabled;st.textContent=data.enabled?'On':'Off';rrMsg('');
+    const wk=new Date(Date.now()-7*864e5).toISOString();
+    const [a,b]=await Promise.all([
+      sb.from('renewal_reminders_sent').select('id',{count:'exact',head:true}).gte('sent_at',wk),
+      sb.from('renewal_reminders_sent').select('id',{count:'exact',head:true})
+    ]);
+    document.getElementById('rr-week').textContent=a.count??'—';document.getElementById('rr-total').textContent=b.count??'—';
+    rrLastRun(data);
+    const r=await sb.functions.invoke('renewal-reminders',{body:{dueCount:1}});
+    document.getElementById('rr-due').textContent=(r.data&&typeof r.data.due==='number')?r.data.due:'—';
+  }catch(e){rrMsg('Could not load renewal reminder details.',true);}
+  finally{rrBusy=false;}
+}
+function rrLastRun(row){
+  const el=document.getElementById('rr-last');if(!el)return;
+  const r=row&&row.last_run;if(!r||!row.last_run_at){el.textContent='No daily run yet. The first one is at 8:30 UTC after you switch it on.';return;}
+  const when=new Date(row.last_run_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';
+  el.classList.toggle('bad',r.ok===false||r.failed>0);
+  el.textContent=r.ok===false?'Last run ('+when+') could not finish: '+(r.error||'unknown error')+'. It tries again tomorrow.'
+    :'Last run ('+when+'): '+r.sent+' sent'+(r.failed?', '+r.failed+' could not be sent':'')+(r.skipped?', '+r.skipped+' skipped':'')+(r.left?', '+r.left+' still waiting for a free slot':'')+'.';
+}
+async function rrToggle(el){
+  const want=el.checked;el.disabled=true;
+  const {data:saved,error}=await sb.from('renewal_reminder_settings').update({enabled:want,updated_at:new Date().toISOString()}).eq('id',1).select();
+  el.disabled=false;
+  if(error||!saved||!saved.length){el.checked=!want;rrMsg('Could not change the switch'+(error?': '+error.message:'. You may not have permission, so nothing was saved.'),true);return;}
+  document.getElementById('rr-state').textContent=want?'On':'Off';
+  rrMsg(want?'Renewal reminders are on. The next daily run sends up to 60 emails.':'Renewal reminders are off. Nothing will be sent.');
+  toast(want?'Renewal reminders are on':'Renewal reminders are off','success');
+}
+async function rrPreview(step){
+  rrMsg('Sending preview…');
+  try{
+    const r=await sb.functions.invoke('renewal-reminders',{body:{preview:step}});
+    if(r.error||!r.data||!r.data.ok){rrMsg('Could not send the preview. Is the renewal-reminders function deployed and CRON_SECRET set?',true);return;}
+    rrMsg('Preview sent to '+r.data.sentTo+'. Check your inbox.');
+  }catch(e){rrMsg('Could not send the preview.',true);}
+}
 // ── "Unsubscribe from reminders" page (opened from the link at the bottom of a reminder email) ──
-function showUnsubscribe(tok){
+function showUnsubscribe(tok,kind){
+  const renewal=kind==='renewal';
   const ok=/^[0-9a-f-]{36}\.[0-9a-f]{32}$/i.test(tok);
   const o=document.createElement('div');o.id='unsub-page';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-labelledby','unsub-h');
   o.style.cssText='position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:#0a0a0f;font-family:Inter,sans-serif';
   o.innerHTML='<div style="width:100%;max-width:420px;padding:30px;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:#14141a;text-align:center">'
-    +'<h1 id="unsub-h" style="margin:0 0 10px;font-size:21px;font-weight:800;color:#fff">'+(ok?'Stop these reminders?':'This link is not valid')+'</h1>'
-    +'<p id="unsub-p" style="margin:0 0 22px;font-size:14.5px;line-height:1.6;color:rgba(255,255,255,.65)">'+(ok?'You will stop getting the emails that remind you to choose a plan. Emails about your account and your releases are not affected.':'Open the link from your email again, or message Support from your account.')+'</p>'
+    +'<h1 id="unsub-h" style="margin:0 0 10px;font-size:21px;font-weight:800;color:#fff">'+(ok?(renewal?'Stop plan renewal reminders?':'Stop these reminders?'):'This link is not valid')+'</h1>'
+    +'<p id="unsub-p" style="margin:0 0 22px;font-size:14.5px;line-height:1.6;color:rgba(255,255,255,.65)">'+(ok?(renewal?'You will stop getting the emails that tell you your plan is about to end. Emails about your account, payments and releases are not affected.':'You will stop getting the emails that remind you to choose a plan. Emails about your account and your releases are not affected.'):'Open the link from your email again, or message Support from your account.')+'</p>'
     +(ok?'<button id="unsub-go" class="btn btn-primary" style="min-height:44px;width:100%">Unsubscribe</button>':'')
     +'<a id="unsub-home" href="/" style="display:inline-block;margin-top:14px;color:#D4AF37;font-weight:700;font-size:14px">Go to Blakkstone</a></div>';
   document.body.appendChild(o);
@@ -14286,10 +14430,10 @@ function showUnsubscribe(tok){
   if(go)go.onclick=async()=>{
     go.disabled=true;go.textContent='Please wait…';
     try{
-      const r=await fetch(SB_URL+'/functions/v1/upgrade-reminders?u='+encodeURIComponent(tok),{method:'POST'});
+      const r=await fetch(SB_URL+'/functions/v1/'+(renewal?'renewal-reminders':'upgrade-reminders')+'?u='+encodeURIComponent(tok),{method:'POST'});
       if(!r.ok)throw new Error('bad');
       document.getElementById('unsub-h').textContent='You are unsubscribed';
-      document.getElementById('unsub-p').textContent='We will not send you these reminders again.';
+      document.getElementById('unsub-p').textContent=renewal?'We will not send you plan renewal reminders again.':'We will not send you these reminders again.';
       go.remove();
     }catch(e){
       go.disabled=false;go.textContent='Try again';
@@ -14299,6 +14443,7 @@ function showUnsubscribe(tok){
 }
 async function loadAdminDashboard(){
   loadUpgradeReminders();
+  loadRenewalReminders();
   try{
     const [{data:profiles},{data:releases},{data:subs}]=await Promise.all([
       sb.from('profiles').select('id,plan,created_at'),
@@ -14434,9 +14579,10 @@ async function bulkStatusUpdate(status){
     writeStatusHistory(id,rel?.user_id,rel?.status||null,status,needsReason?reason:null);
     logAudit(id,rel?.user_id||null,'release_status',rel?.status||null,status+(needsReason?' — '+reason:'')+' (bulk)');
     if(['live','rejected','takendown'].includes(status)&&rel?.profiles?.email){
-      notifyArtistEmail('release_status_'+status,{
+      const extra=status==='live'?await partnerEmailExtras(rel.user_id,id):{};
+      notifyArtistEmail('release_status_'+status,Object.assign({
         title:rel.title,artist:rel.profiles?.artist_name||rel.profiles?.full_name,reason,releaseId:id,artworkUrl:rel.artwork_url
-      },rel.profiles.email);
+      },extra),rel.profiles.email);
     }
   }
   if(succeeded===checked.length)toast(succeeded+' updated','ok');
@@ -14522,9 +14668,10 @@ async function updateStatus(id,status,sel,presetReason){
   // communicated, not just silently stored in status_reason for them to
   // maybe discover later if they happen to check back.
   if(['live','rejected','takendown'].includes(status)&&relForLog?.profiles?.email){
-    notifyArtistEmail('release_status_'+status,{
+    const extra=status==='live'?await partnerEmailExtras(relForLog.user_id,relForLog.id):{};
+    notifyArtistEmail('release_status_'+status,Object.assign({
       title:relForLog.title,artist:relForLog.profiles?.artist_name||relForLog.profiles?.full_name,reason,releaseId:relForLog.id,artworkUrl:relForLog.artwork_url
-    },relForLog.profiles.email);
+    },extra),relForLog.profiles.email);
   }
   // Notify fans who signed up to be told when this specific release
   // dropped. Checked fresh against the database — not the in-memory
@@ -18192,7 +18339,7 @@ function renderSplitRows(){
   // never needs an IP lookup or a live exchange-rate fetch for a pricing table
   // they'll never see.
   const unsubTok=new URLSearchParams(window.location.search).get('unsubscribe');
-  if(unsubTok){showUnsubscribe(unsubTok);return;}
+  if(unsubTok){showUnsubscribe(unsubTok,new URLSearchParams(window.location.search).get('k')==='renewal'?'renewal':'upgrade');return;}
   const linkId=new URLSearchParams(window.location.search).get('link');
   if(linkId){
     showView('smartlink');
