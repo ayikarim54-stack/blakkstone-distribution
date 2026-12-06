@@ -53,7 +53,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://rzfnocgqcompyddlzdjy.supabase.co" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/></noscript>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -4618,7 +4619,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <!-- LAST UPDATED -->
       <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:1rem;font-size:12px;color:rgba(255,255,255,.35)">
         <span id="an-last-updated">—</span>
-        <button onclick="exportAnalyticsCSV()" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:4px 12px;color:rgba(255,255,255,.5);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px"><i class="ti ti-download"></i> Export CSV</button>
+        <button onclick="exportAnalyticsCSV()" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:4px 14px;min-height:40px;color:rgba(255,255,255,.7);font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:5px"><i class="ti ti-download"></i> Export CSV</button>
         <button onclick="refreshAnalytics()" id="an-refresh-btn" style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:4px 12px;color:rgba(255,255,255,.5);font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:5px"><i class="ti ti-refresh" id="an-refresh-icon"></i> Refresh</button>
       </div>
 
@@ -6259,13 +6260,21 @@ function setMobNav(activeId){
 function obStepInner(done,label){
   return '<span class="ob-mark">'+(done?'<i class="ti ti-check" aria-hidden="true"></i>':'')+'</span><span class="ob-label">'+(done?'<span class="ov2-sr">Done: </span>':'')+label+'</span><i class="ti ti-chevron-right ob-go" aria-hidden="true"></i>';
 }
+function obDismissKey(){return 'blk_ob_dismissed_'+(user?.id||'');}
+function obIsDismissed(){
+  if(_obDismissedIds.has(user?.id))return true;
+  try{return localStorage.getItem(obDismissKey())==='1';}catch(e){return false;}
+}
 function dismissOnboarding(){
-  _obDismissed=true;
+  if(user?.id)_obDismissedIds.add(user.id);
+  try{localStorage.setItem(obDismissKey(),'1');}catch(e){/* private mode: it still stays hidden for this visit */}
   const card=document.getElementById('onboard-card');if(card)card.style.display='none';
 }
 async function updateOnboarding(){
   const card=document.getElementById('onboard-card');
   if(!card)return;
+  // A team member only looks at the owner's account and cannot do any of these steps, so the checklist is not for them.
+  if(isTeamViewerOnly()){card.style.display='none';return;}
   // Check if user has releases
   const hasRelease=allRelData.length>0;
   const hasProfile=!!profile?.artist_name; // the legal first/last name is asked for with the payout details, not here
@@ -6295,7 +6304,7 @@ async function updateOnboarding(){
     // guide beside the "first release" panel and stays until the first release is in.
     const signupDate=profile?.created_at?new Date(profile.created_at):new Date();
     const daysSince=(Date.now()-signupDate)/86400000;
-    card.style.display=(!hasRelease||(daysSince<5&&!_obDismissed))?'':'none';
+    card.style.display=(!hasRelease||(daysSince<5&&!obIsDismissed()))?'':'none';
   }
 }
 
@@ -8051,7 +8060,7 @@ const OV_STATUS={
 };
 let ovRelFilter='all';   // 'all' | 'live' | 'pending' (= In progress) | 'rejected' (= Inactive) | 'takendown'
 let _ovTrend=null;       // {dates,values,chip} once enough daily stream data has loaded; null = nothing to chart
-let _obDismissed=false;  // the checklist's × was clicked this session
+const _obDismissedIds=new Set();  // people who clicked the checklist's × (also remembered in this browser, so it does not come back at the next visit)
 
 function ovUsd(n){return '$'+(Number(n)||0).toFixed(2);}
 function ovCompact(n){
@@ -10030,7 +10039,7 @@ async function notifyArtistEmail(type,data,toEmail,knownPrefs){
       if(type==='broadcast_message'&&prefs.email_pref_broadcasts===false)return true;
       if(type==='admin_reply'&&prefs.email_pref_replies===false)return true;
     }
-    console.log('[notifyArtistEmail] Sending request — type:',type,'to:',toEmail);
+    console.log('[notifyArtistEmail] Sending request — type:',type);
     const {data:res,error}=await sb.functions.invoke('send-notification-email',{body:{type,data,to:toEmail}});
     if(error||(res&&res.error)){
       console.error('Artist email notification failed (the action itself still succeeded):',await explainFnFailure(error,'send-notification-email',res));
