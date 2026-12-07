@@ -126,6 +126,9 @@ html:has(#landing.active),body:has(#landing.active){background:#08080C}
 
 /* hero */
 .lp-hero{position:relative;overflow:clip;padding:clamp(36px,6vw,84px) 0 clamp(56px,7vw,104px)}
+.lp-hero>.lp-wave{position:absolute;z-index:0;left:0;right:0;bottom:0;width:100%;height:clamp(120px,12vw,170px);display:block;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14%,#000 86%,transparent 100%)}
+.lp-hero>.lp-hero-grid{position:relative;z-index:1}
+@media(max-width:700px){.lp-hero{padding-bottom:128px}.lp-hero>.lp-wave{height:120px}}
 .lp-hero-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(32px,5vw,80px);align-items:center}
 .lp-sub{text-wrap:pretty;margin-top:28px;max-width:33em;font-size:clamp(17px,1.4vw,19px);line-height:1.6;color:var(--lp-body)}
 .lp-cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
@@ -7053,6 +7056,65 @@ function renderWelcomePlans(){
 // ── LANDING PAGE ──────────────────────────────────────
 // Smooth-scroll to a section (nav, hero and footer links). The href stays a real in-page anchor for keyboards and
 // link previews, but the click is handled here so the address bar never gets a #hash the app does not expect.
+// ── Landing hero: a slow gold sound-wave band behind the hero ──
+// A small canvas (a strip along the bottom of the hero), a few thin lines, about 30 frames a second. It stops when the hero is off screen,
+// the tab is hidden, or the phone is in reduced-motion / data-saver mode (then it is drawn once and stays still).
+const LANDING_WAVES=(function(){
+  const LINES=[{a:.55,f:1.0,s:.55,p:0,w:1.2,o:.30},{a:.80,f:1.7,s:-.40,p:1.3,w:1,o:.20},{a:.45,f:2.6,s:.70,p:2.4,w:1,o:.16},{a:1,f:.8,s:-.30,p:3.1,w:1.8,o:.50},{a:.65,f:1.3,s:.45,p:4.2,w:1.1,o:.20},{a:.35,f:3.4,s:-.60,p:5.0,w:1,o:.13},{a:.75,f:1.9,s:.25,p:5.8,w:1,o:.18}];
+  let cv=null,ctx=null,raf=0,io=null,t0=0,last=0,state='off',w=0,h=0,dpr=1,visible=false,still=false;
+  const FRAME=1000/30;
+  function wantStill(){
+    try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return true;}catch(e){}
+    try{const c=navigator.connection;if(c&&c.saveData)return true;}catch(e){}
+    return false;
+  }
+  function size(){
+    const r=cv.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,1.5);
+    w=Math.max(1,Math.round(r.width));h=Math.max(1,Math.round(r.height));
+    cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  function draw(sec){
+    if(!ctx)return;
+    ctx.clearRect(0,0,w,h);
+    const n=w<640?5:LINES.length, mid=h*.66, breathe=.8+.2*Math.sin(sec*.45), step=w<640?8:6;
+    for(let i=0;i<n;i++){
+      const L=LINES[i];
+      ctx.beginPath();
+      for(let x=0;x<=w+step;x+=step){
+        const u=x/w, env=Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,u))),1.4);              // quiet at both ends, full in the middle
+        const y=mid+h*.26*L.a*env*breathe*(.55*Math.sin(u*L.f*9+sec*L.s*2+L.p)+.30*Math.sin(u*L.f*21-sec*L.s*1.3+L.p*2)+.15*Math.sin(u*L.f*4+sec*L.s*.8));
+        x?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      }
+      ctx.strokeStyle='rgba(212,175,55,'+L.o+')';ctx.lineWidth=L.w;ctx.stroke();
+    }
+  }
+  function loop(now){
+    raf=0;if(state!=='running')return;
+    if(now-last>=FRAME){last=now;draw((now-t0)/1000);}
+    raf=requestAnimationFrame(loop);
+  }
+  function run(){
+    if(still){state='still';draw(7.3);cv.dataset.state=state;return;}
+    if(!visible||document.hidden){stop();return;}
+    if(state==='running')return;
+    state='running';cv.dataset.state=state;if(!t0)t0=performance.now();raf=requestAnimationFrame(loop);
+  }
+  function stop(){state='paused';cv.dataset.state=state;if(raf){cancelAnimationFrame(raf);raf=0;}}
+  function init(){
+    const hero=document.querySelector('#landing .lp-hero');if(!hero||hero.querySelector('.lp-wave'))return;
+    cv=document.createElement('canvas');cv.className='lp-wave';cv.setAttribute('aria-hidden','true');cv.dataset.state='off';
+    ctx=cv.getContext&&cv.getContext('2d');if(!ctx){cv=null;return;}
+    hero.insertBefore(cv,hero.firstChild);
+    still=wantStill();
+    if('ResizeObserver' in window)new ResizeObserver(()=>{if(!cv.offsetWidth)return;size();if(state!=='running')draw(7.3);}).observe(cv);
+    else window.addEventListener('resize',()=>{size();if(state!=='running')draw(7.3);});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else run();});
+    if('IntersectionObserver' in window){io=new IntersectionObserver(es=>{visible=es[es.length-1].isIntersecting;if(visible){size();run();}else if(!still)stop();},{threshold:0});io.observe(hero);}
+    else{visible=true;size();run();}
+  }
+  return {init,draw,size,run,stop,get state(){return state;}};
+})();
+try{LANDING_WAVES.init();}catch(e){}
 function lpGo(e,id){
   if(e&&e.preventDefault)e.preventDefault();
   const el=document.getElementById(id);if(!el)return;
