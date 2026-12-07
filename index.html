@@ -5563,6 +5563,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <div class="ax-grid2">
               <section class="ax-card">
                 <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-speakerphone"></i> Broadcast to artists</h2></div>
+                <div class="ax-field"><div class="ax-lab">Start from a ready-made message</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="ax-btn sm" id="bc-tpl-terms" onclick="bcTemplate('terms')"><i class="ti ti-file-text"></i> Terms and Privacy update</button></div><p class="ax-hint">Fills in the subject and message. You can edit both before sending.</p></div>
                 <div class="ax-field"><label class="ax-lab" for="bc-subject">Subject</label><input id="bc-subject" class="ax-in" type="text" placeholder="e.g. Platform update — new features"></div>
                 <div class="ax-field"><label class="ax-lab" for="bc-body">Message</label><textarea id="bc-body" class="ax-ta" placeholder="Write your announcement…" style="min-height:150px"></textarea></div>
                 <div class="ax-field">
@@ -16086,9 +16087,27 @@ function clearBroadcastAttachment(){
   const nameEl=document.getElementById('bc-attachment-name');if(nameEl)nameEl.textContent='';
   const clearBtn=document.getElementById('bc-attachment-clear');if(clearBtn)clearBtn.style.display='none';
 }
+// Ready-made broadcasts. A part written as [[like this]] is a gap you must fill in: a broadcast with one left in it cannot be sent.
+const BC_TEMPLATES={
+  terms:()=>({
+    subject:'We have updated our Terms and Privacy Policy',
+    body:'We have updated the Blakkstone Music Terms of Service and Privacy Policy (last updated '+LEGAL_UPDATED+').\n\n'
+      +'What changed: [[Write the main changes here in a sentence or two, or delete this line.]]\n\n'
+      +'What you need to do: nothing right now. The next time you sign in, you will be asked to read and accept the updated terms. You can read them any time at blakkstonemusic.com, under Terms of Service and Privacy Policy at the bottom of the page.\n\n'
+      +'Questions? Open Support inside the app and a real person will answer.'
+  })
+};
+function bcTemplate(key){
+  const t=BC_TEMPLATES[key];if(!t)return;
+  const sEl=document.getElementById('bc-subject'),bEl=document.getElementById('bc-body');if(!sEl||!bEl)return;
+  if((sEl.value.trim()||bEl.value.trim())&&!confirm('Replace what you have written with this ready-made message?'))return;
+  const d=t();sEl.value=d.subject;bEl.value=d.body;
+  try{bEl.focus();}catch(e){}
+}
 async function sendBroadcast(){
   const subject=document.getElementById('bc-subject')?.value.trim();const body=document.getElementById('bc-body')?.value.trim();
   if(!subject||!body){toast('Fill in subject and message','err');return;}
+  if(/\[\[[\s\S]*?\]\]/.test(subject+'\n'+body)){toast('Replace or delete the [[ ]] part of the message first','err');return;}
   const btn=document.getElementById('broadcast-send-btn');
   if(btn&&btn.disabled)return; // already sending — ignore extra clicks
   let {data:allProfiles,error:profilesFetchErr}=await sb.from('profiles').select('id,email,artist_name,full_name,account_id,plan,email_pref_broadcasts');
@@ -17809,6 +17828,10 @@ function openPaystack(plan){
   ensurePaystack(); // start loading Paystack now so it is ready when Pay is pressed
   document.getElementById('pay-overlay').classList.add('open');
 }
+// Paystack never tells us about a payment that failed or was walked away from, so each press of Pay is noted here (quietly: if the table is
+// not set up yet, or the note cannot be saved, checkout carries on exactly as before). A later job emails people whose payment never arrived.
+function notePayAttempt(ref,plan,usd){try{if(!user?.id)return;Promise.resolve(sb.from('payment_attempts').insert({user_id:user.id,ref,plan,usd})).catch(()=>{});}catch(e){}}
+function notePayOutcome(ref,outcome){try{if(!user?.id)return;Promise.resolve(sb.from('payment_attempts').update({outcome,updated_at:new Date().toISOString()}).eq('ref',ref)).catch(()=>{});}catch(e){}}
 function payHint(show){const h=document.getElementById('pay-fail-hint');if(h)h.hidden=!show;}
 function closePaystack(){payHint(false);document.getElementById('pay-overlay').classList.remove('open');currentUpgradeDiscount=null;currentReferralDiscount=null;}
 // Referral reward discounts are discontinued entirely (the checkout check
@@ -18000,24 +18023,32 @@ async function savePublicPageDetails(){
 let _payRows=[];
 const PAY_PLAN_LABEL={solo:'Solo',solo_paid:'Solo',artist_plus:'Artist+',label:'Label 5+'};
 function payMoney(v){return '$'+(Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+// Receipt numbers (receipt_numbers.sql): 7 -> BLK-R-0007. Older payments or set-ups without the numbers show the Paystack reference as before.
+function receiptNo(n){n=parseInt(n,10);return n>0?'BLK-R-'+String(n).padStart(4,'0'):'';}
 function payDate(v){const d=v?new Date(v):null;return d&&!isNaN(d.getTime())?d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'';}
 async function loadPaymentHistory(){
   const box=document.getElementById('bp-history'),list=document.getElementById('bp-history-list');
   if(!box||!list||!user)return;
   if(typeof isTeamViewerOnly==='function'&&isTeamViewerOnly()){box.style.display='none';return;}   // payments belong to the account owner
   try{
+    const subCols='id,plan,billing_cycle,amount_usd,amount_ghs,paystack_ref,created_at';
+    const loadSubs=async()=>{
+      let r=await sb.from('subscriptions').select(subCols+',receipt_no').eq('user_id',user.id).order('created_at',{ascending:false});
+      if(r.error)r=await sb.from('subscriptions').select(subCols).eq('user_id',user.id).order('created_at',{ascending:false}); // receipt_numbers.sql not run yet
+      return r;
+    };
     const [sr,pr]=await Promise.all([
-      sb.from('subscriptions').select('id,plan,billing_cycle,amount_usd,amount_ghs,paystack_ref,created_at').eq('user_id',user.id).order('created_at',{ascending:false}),
+      loadSubs(),
       sb.from('releases').select('id,title,priority_ref,submitted_at').eq('user_id',user.id).eq('is_priority',true).not('priority_ref','is',null)
     ]);
     if(sr.error)throw sr.error;
-    const rows=(sr.data||[]).map(x=>({ref:x.paystack_ref||'',date:x.created_at||'',usd:parseFloat(x.amount_usd)||0,ghs:parseFloat(x.amount_ghs)||0,
+    const rows=(sr.data||[]).map(x=>({no:receiptNo(x.receipt_no),ref:x.paystack_ref||'',date:x.created_at||'',usd:parseFloat(x.amount_usd)||0,ghs:parseFloat(x.amount_ghs)||0,
       item:(PAY_PLAN_LABEL[x.plan]||'Plan')+' plan',detail:(x.billing_cycle==='monthly'?'Monthly':'Annual')+' subscription'}));
-    (pr.data||[]).forEach(r=>rows.push({ref:r.priority_ref||'',date:r.submitted_at||'',usd:PRIORITY_DISTRO_FEE_USD,ghs:0,item:'Priority Distro',detail:'One-time, for "'+(r.title||'Untitled')+'"'}));
+    (pr.data||[]).forEach(r=>rows.push({no:'',ref:r.priority_ref||'',date:r.submitted_at||'',usd:PRIORITY_DISTRO_FEE_USD,ghs:0,item:'Priority Distro',detail:'One-time, for "'+(r.title||'Untitled')+'"'}));
     rows.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     _payRows=rows;
     box.style.display='block';
-    list.innerHTML=rows.length?rows.map((r,i)=>'<div class="ph-row"><div class="ph-main"><div class="ph-t">'+esc(r.item)+'</div><div class="ph-s">'+esc(payDate(r.date))+(r.ref?' · '+esc(r.ref):'')+'</div></div>'
+    list.innerHTML=rows.length?rows.map((r,i)=>'<div class="ph-row"><div class="ph-main"><div class="ph-t">'+esc(r.item)+'</div><div class="ph-s">'+esc(payDate(r.date))+(r.no?' · '+esc(r.no):r.ref?' · '+esc(r.ref):'')+'</div></div>'
       +'<div class="ph-amt"><b>'+esc(payMoney(r.usd))+'</b>'+(r.ghs>0?'<small>GHS '+esc(r.ghs.toFixed(2))+'</small>':'')+'</div>'
       +'<button type="button" class="btn adm-btn-sec btn-sm" onclick="openReceipt('+i+')"><i class="ti ti-receipt"></i> Receipt</button></div>').join('')
       :'<div class="ph-empty">No payments yet. When you pay for a plan, it will show up here with a receipt you can print or save.</div>';
@@ -18034,7 +18065,7 @@ function openReceipt(i){
   const paper=document.getElementById('rc-paper');if(!paper)return;
   paper.innerHTML='<div class="rc-brand"><img src="https://blakkstonemusic.com/logo.png" alt="" onerror="this.remove()"><div><b>Blakkstone Music Distribution</b><span>Accra, Ghana · blakkstonemusic.com</span></div></div>'
     +'<div class="rc-title"><h2 id="rc-h">Receipt</h2><span class="rc-paid">Paid</span></div>'
-    +'<div class="rc-no">'+(r.ref?'No. '+esc(r.ref):'')+'</div>'
+    +'<div class="rc-no">'+(r.no?'No. '+esc(r.no)+(r.ref?'<small style="display:block;font-weight:500">Payment reference '+esc(r.ref)+'</small>':''):r.ref?'No. '+esc(r.ref):'')+'</div>'
     +'<div class="rc-grid"><div><small>Billed to</small>'+esc(name||em)+(name&&em?'<br>'+esc(em):'')+(acct?'<br>Account '+esc(acct):'')+'</div>'
     +'<div><small>Date paid</small>'+esc(payDate(r.date)||'—')+'<br><small style="margin-top:10px">Paid with</small>Paystack</div></div>'
     +'<table class="rc-tbl"><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>'
@@ -18215,6 +18246,7 @@ async function doPaystack(){
   if(!(await ensurePaystack())){toast('Paystack not loaded. Check your connection.','err');btn.disabled=false;btn.innerHTML=_payLabel;return;}
   const ref='BLK_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
   const _plan=selectedPlan,_billing='yearly',_usd=usd,_pesewas=pesewas,_autoRenew=!!(autoRenew&&planCode),_appliedReferral=appliedReferral,_appliedUpgradeCredit=appliedUpgradeCredit;
+  notePayAttempt(ref,_plan,_usd);
   try{
     const popup=new PaystackPop();
     const txOptions={
@@ -18222,10 +18254,10 @@ async function doPaystack(){
       // What was bought and by whom. If this browser never reports the payment back (the pop-up closes before a Mobile Money
       // approval finishes, the tab is closed, the connection drops), the paystack-webhook function reads this to switch the plan on.
       metadata:{user_id:user?.id||null,plan:_plan,billing:_billing,usd:_usd,upgrade_credit:!!_appliedUpgradeCredit,referral_percent:_appliedReferral?.percent||null,referral_code:refStored()||null,account_email:user?.email||null},
-      channels:['card','mobile_money','apple_pay'],
+      channels:['mobile_money','card','apple_pay'],
       onSuccess:function(response){onPaystackSuccess(response.reference||ref,_plan,_billing,_usd,_pesewas,_autoRenew,_appliedReferral,_appliedUpgradeCredit);},
-      onCancel:function(){toast('Payment cancelled');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';},
-      onError:function(err){toast('Payment error: '+(err?.message||'please try again.'),'err');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';}
+      onCancel:function(){notePayOutcome(ref,'closed');toast('Payment cancelled');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';},
+      onError:function(err){notePayOutcome(ref,'error');toast('Payment error: '+(err?.message||'please try again.'),'err');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';}
     };
     if(_autoRenew){
       txOptions.plan=planCode; // overrides amount entirely — Paystack charges the plan's own fixed price and sets up recurring billing
