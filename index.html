@@ -2385,6 +2385,9 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .wz-art:hover,.wz-art:focus-visible{border-color:rgba(212,175,55,.6);outline:none}
 .wz-art:focus-visible{box-shadow:0 0 0 3px rgba(212,175,55,.25)}
 .wz-art.has-art{border-style:solid;border-color:rgba(255,255,255,.12)}
+.wz-art.wz-drag{border-color:var(--gold,#D4AF37);background:rgba(212,175,55,.08)}
+.wz-art-err{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;color:#fca5a5;background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.3)}
+.wz-art-err[hidden]{display:none}
 .wz-art img{width:100%;height:100%;object-fit:cover;display:block}
 .wz-art-empty{text-align:center;padding:1rem;color:rgba(255,255,255,.35)}
 .wz-art-empty i{font-size:38px;display:block;margin-bottom:.4rem;color:rgba(255,255,255,.22)}
@@ -4119,7 +4122,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <div class="wz-card wz-art-card">
               <div class="wz-card-h"><span class="wz-ico"><i class="ti ti-photo" aria-hidden="true"></i></span><h3>Cover art *</h3></div>
               <div class="wz-art-row">
-                <div class="wz-art" id="artwork-preview-wrap" role="button" tabindex="0" aria-label="Choose cover art" onclick="document.getElementById('art-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('art-input').click()}">
+                <div class="wz-art" id="artwork-preview-wrap" role="button" tabindex="0" aria-label="Choose cover art" onclick="document.getElementById('art-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('art-input').click()}" ondragover="wzArtDrag(event,true)" ondragleave="wzArtDrag(event,false)" ondrop="wzArtDrop(event)">
                   <div id="artwork-preview-inner" class="wz-art-empty"><i class="ti ti-photo-plus" aria-hidden="true"></i><div class="wz-art-t">Add cover art</div></div>
                 </div>
                 <div class="wz-art-info">
@@ -4127,7 +4130,8 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                   <button type="button" class="wz-btn-sm" onclick="document.getElementById('art-input').click()"><i class="ti ti-upload" aria-hidden="true"></i> Choose image</button>
                 </div>
               </div>
-              <input type="file" id="art-input" accept=".jpg,.jpeg,.png,image/*" style="display:none" onchange="previewArtwork(this)" data-err-target="artwork-preview-wrap">
+              <div class="wz-art-err" id="art-err" role="alert" hidden></div>
+              <input type="file" id="art-input" accept=".jpg,.jpeg,.png,image/jpeg,image/png" style="display:none" onchange="previewArtwork(this)" data-err-target="artwork-preview-wrap">
               <div class="wz-art-title" id="artwork-title-preview">—</div>
               <div class="wz-hint wz-ctr">Your release title will appear here</div>
               <div id="art-track-preview" style="display:none">
@@ -12675,6 +12679,7 @@ function wzSetArtPreview(src){
   wrap.innerHTML='<img src="'+esc(src)+'" alt="Cover artwork preview">';
 }
 function wzClearArtPreview(){
+  try{wzArtErr('');}catch(e){}
   const wrap=document.getElementById('artwork-preview-wrap');if(!wrap)return;
   wrap.classList.remove('has-art');
   wrap.innerHTML='<div id="artwork-preview-inner" class="wz-art-empty"><i class="ti ti-photo-plus" aria-hidden="true"></i><div class="wz-art-t">Add cover art</div></div>';
@@ -13495,9 +13500,54 @@ function inheritReleaseCredits(id){
   toast('Credits copied from "'+(source.name||'that track')+'"','ok');
 }
 
+// What the file really is, read from its first bytes (the name and the browser's guess can both be wrong). Only JPEG and
+// PNG are kept as they are; anything else the browser can draw (WebP, HEIC in Safari, GIF, AVIF) is saved as a full-size JPEG.
+async function wzArtSniff(file){
+  try{
+    const b=new Uint8Array(await file.slice(0,12).arrayBuffer());
+    if(b[0]===0xFF&&b[1]===0xD8&&b[2]===0xFF)return 'image/jpeg';
+    if(b[0]===0x89&&b[1]===0x50&&b[2]===0x4E&&b[3]===0x47)return 'image/png';
+  }catch(e){}
+  return '';
+}
+async function wzArtNormalize(file,img){
+  const t=await wzArtSniff(file);
+  if(t){
+    // The upload library sends a file under the type the FILE carries, so a file with a missing or wrong type is re-wrapped (no copy of the data is made).
+    const f=(file.type===t)?file:new File([file],file.name||'cover',{type:t});
+    return {file:f,type:t,ext:t==='image/png'?'png':'jpg'};
+  }
+  try{
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));
+    if(!blob)return null;
+    const base=((file.name||'cover').replace(/\.[^.]*$/,'')||'cover');
+    return {file:new File([blob],base+'.jpg',{type:'image/jpeg'}),type:'image/jpeg',ext:'jpg'};
+  }catch(e){return null;}
+}
+// The reason a cover was refused stays on screen under the picture (a toast disappears before people finish reading it).
+function wzArtErr(msg){
+  const el=document.getElementById('art-err');if(!el)return;
+  if(msg){el.textContent=msg;el.hidden=false;}else{el.textContent='';el.hidden=true;}
+}
+function wzArtDrag(ev,on){
+  try{ev.preventDefault();}catch(e){}
+  const w=document.getElementById('artwork-preview-wrap');if(w)w.classList.toggle('wz-drag',!!on);
+}
+function wzArtDrop(ev){
+  try{ev.preventDefault();}catch(e){}
+  const w=document.getElementById('artwork-preview-wrap');if(w)w.classList.remove('wz-drag');
+  try{
+    const f=ev.dataTransfer&&ev.dataTransfer.files&&ev.dataTransfer.files[0];if(!f)return;
+    if(!/^image\//.test(f.type||'')&&!/\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(f.name||'')){wzArtErr('That file is not a picture. Choose a JPG or PNG that is at least 3000×3000px.');return;}
+    const input=document.getElementById('art-input');if(!input)return;
+    const dt=new DataTransfer();dt.items.add(f);input.files=dt.files;previewArtwork(input);
+  }catch(e){wzArtErr('We could not take that file. Use the Choose image button instead.');}
+}
 async function previewArtwork(input){
   if(!input.files[0])return;
-  const file=input.files[0];
+  let file=input.files[0];
   // Load the image first to read its real dimensions before accepting the file
   const img=new Image();
   const objUrl=URL.createObjectURL(file);
@@ -13508,6 +13558,7 @@ async function previewArtwork(input){
   });
   if(!dims){
     toast('Could not read this image — please try a different file','err');
+    wzArtErr('We could not open this file. Save the cover as a JPG or PNG (3000×3000px or larger) and choose it again.');
     URL.revokeObjectURL(objUrl);
     input.value='';
     return;
@@ -13515,19 +13566,30 @@ async function previewArtwork(input){
   const MIN_DIM=3000;
   if(dims.w!==dims.h){
     toast('Artwork must be perfectly square ('+dims.w+'×'+dims.h+'px uploaded). Crop it to a 1:1 ratio and try again.','err');
+    wzArtErr('This image is '+dims.w+'×'+dims.h+'px, which is not square. Crop it to 1:1 (for example 3000×3000px) and choose it again.');
     URL.revokeObjectURL(objUrl);
     input.value='';
     return;
   }
   if(dims.w<MIN_DIM){
     toast('Artwork is too small ('+dims.w+'×'+dims.h+'px). Minimum is '+MIN_DIM+'×'+MIN_DIM+'px — required by Apple Music and other stores.','err');
+    wzArtErr('This image is '+dims.w+'×'+dims.h+'px. Stores such as Apple Music need at least '+MIN_DIM+'×'+MIN_DIM+'px. Export it larger from your design app and choose it again.');
     URL.revokeObjectURL(objUrl);
     input.value='';
     return;
   }
+  const norm=await wzArtNormalize(file,img);
+  if(!norm){
+    toast('Could not prepare this image — please save it as a JPG or PNG and try again','err');
+    wzArtErr('We could not prepare this file. Save the cover as a JPG or PNG and choose it again.');
+    URL.revokeObjectURL(objUrl);
+    input.value='';
+    return;
+  }
+  file=norm.file;wzArtErr('');
   const seq=++_wzArtSeq;
   if(wizData.artObjUrl&&wizData.artObjUrl!==objUrl){try{URL.revokeObjectURL(wizData.artObjUrl);}catch(e){}}
-  wizData.artFile=file;wizData.artObjUrl=objUrl;
+  wizData.artFile=file;wizData.artObjUrl=objUrl;wizData.artType=norm.type;wizData.artExt=norm.ext;
   // The cover being replaced loses its cloud address right away. Otherwise, if the upload of THIS file failed, the old
   // address would stay behind and the release would be submitted with the previous picture under the new preview.
   wizData.artUrl=null;wizData.artPath=null;
@@ -13535,12 +13597,12 @@ async function previewArtwork(input){
   const tp=document.getElementById('artwork-title-preview');const t=document.getElementById('r-title');if(tp&&t) tp.textContent=t.value||'Your Release';
   // Upload artwork immediately so draft can reference it
   try{
-    const ext=file.name.split('.').pop();
+    const ext=norm.ext;
     // Every picked cover gets a file name of its own. It used to be ONE fixed name per artist (…/drafts/artwork_draft.png) —
     // and a submitted release keeps pointing at the file it was drafted with, so the next release's cover replaced the
     // picture of the release before it (and of a release being duplicated).
     const path=activeAccountId()+'/drafts/artwork_'+Date.now()+'_'+Math.random().toString(36).slice(2,6)+'.'+ext;
-    const {error}=await sb.storage.from('artwork').upload(path,file,{upsert:true});
+    const {error}=await sb.storage.from('artwork').upload(path,file,{upsert:true,contentType:norm.type});
     if(seq!==_wzArtSeq){
       // A newer cover was chosen while this one was uploading. Nothing points at this file, so it can go.
       if(!error){try{sb.storage.from('artwork').remove([path]).then(()=>{},()=>{});}catch(e){}}
@@ -14004,8 +14066,8 @@ async function submitRelease(){
       // Already uploaded during draft/preview
       artPublicUrl=wizData.artUrl;
     } else if(wizData.artFile){
-      const artExt=wizData.artFile.name.split('.').pop();const artPath=activeAccountId()+'/'+Date.now()+'-artwork.'+artExt;
-      const {error:are}=await sb.storage.from('artwork').upload(artPath,wizData.artFile);
+      const artExt=wizData.artExt||wizData.artFile.name.split('.').pop();const artPath=activeAccountId()+'/'+Date.now()+'-artwork.'+artExt;
+      const {error:are}=await sb.storage.from('artwork').upload(artPath,wizData.artFile,wizData.artType?{contentType:wizData.artType}:undefined);
       if(are)throw new Error('Artwork upload failed: '+are.message);
       const {data:artUrlData}=sb.storage.from('artwork').getPublicUrl(artPath);
       artPublicUrl=artUrlData.publicUrl;
