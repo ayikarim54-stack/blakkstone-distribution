@@ -5171,6 +5171,23 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               </div>
               <div class="ur-msg" id="rr-msg" role="status"></div>
             </section>
+            <section class="ax-card ax-gap ur-card" id="pf-card" aria-labelledby="pf-t" style="margin-top:18px">
+              <div class="ax-card-h">
+                <h2 class="ax-card-t" id="pf-t"><i class="ti ti-credit-card-off"></i> Payment follow-up</h2>
+                <label class="ur-switch" for="pf-toggle"><input type="checkbox" id="pf-toggle" onchange="pfToggle(this)" disabled><span class="ur-track" aria-hidden="true"></span><span id="pf-state">Loading…</span></label>
+              </div>
+              <p class="ur-lead">One email to someone who pressed Pay but whose payment never arrived, 2 hours to 3 days later. It explains the usual causes and how to recover a payment that did go through. Never sent to anyone who has paid since, admins, team members, or anyone who turned reminders off. At most one every 14 days per person.</p>
+              <div class="ur-stats">
+                <div><b id="pf-due">—</b><span>would get an email now</span></div>
+                <div><b id="pf-week">—</b><span>sent in the last 7 days</span></div>
+                <div><b id="pf-total">—</b><span>sent in total</span></div>
+              </div>
+              <p class="ur-last" id="pf-last"></p>
+              <div class="ur-prev"><span>Send yourself a preview:</span>
+                <button class="btn btn-ghost btn-sm" onclick="pfPreview()">Follow-up email</button>
+              </div>
+              <div class="ur-msg" id="pf-msg" role="status"></div>
+            </section>
             <div class="ax-note ax-gap" style="margin-top:18px">
               <span class="t"><i class="ti ti-stethoscope"></i> Check that sign-up emails arrive and that “Log in as this artist” works.</span>
               <span style="display:flex;gap:8px;flex-wrap:wrap">
@@ -14479,6 +14496,54 @@ async function rrPreview(step){
     rrMsg('Preview sent to '+r.data.sentTo+'. Check your inbox.');
   }catch(e){rrMsg('Could not send the preview.',true);}
 }
+// ── Payment follow-up card (Admin > Overview) ──
+function pfMsg(t,bad){const m=document.getElementById('pf-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
+let pfBusy=false,pfAt=0;
+async function loadPaymentFollowup(force){
+  const tg=document.getElementById('pf-toggle'),st=document.getElementById('pf-state');if(!tg||pfBusy)return;
+  if(!force&&Date.now()-pfAt<15000)return;
+  pfBusy=true;pfAt=Date.now();
+  try{
+    const {data,error}=await sb.from('payment_followup_settings').select('enabled,last_run_at,last_run').eq('id',1).maybeSingle();
+    if(error||!data){tg.disabled=true;tg.checked=false;st.textContent='Not set up';pfMsg('Run payment_followup.sql in the Supabase SQL editor first, then reload this page.',true);return;}
+    tg.disabled=false;tg.checked=!!data.enabled;st.textContent=data.enabled?'On':'Off';pfMsg('');
+    const wk=new Date(Date.now()-7*864e5).toISOString();
+    const [a,b]=await Promise.all([
+      sb.from('payment_followups_sent').select('id',{count:'exact',head:true}).gte('sent_at',wk),
+      sb.from('payment_followups_sent').select('id',{count:'exact',head:true})
+    ]);
+    document.getElementById('pf-week').textContent=a.count??'—';document.getElementById('pf-total').textContent=b.count??'—';
+    pfLastRun(data);
+    const r=await sb.functions.invoke('payment-followup',{body:{dueCount:1}});
+    document.getElementById('pf-due').textContent=(r.data&&typeof r.data.due==='number')?r.data.due:'—';
+  }catch(e){pfMsg('Could not load payment follow-up details.',true);}
+  finally{pfBusy=false;}
+}
+function pfLastRun(row){
+  const el=document.getElementById('pf-last');if(!el)return;
+  const r=row&&row.last_run;if(!r||!row.last_run_at){el.classList.remove('bad');el.textContent='No run yet. It runs every 6 hours once you switch it on and schedule it.';return;}
+  const when=new Date(row.last_run_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';
+  el.classList.toggle('bad',r.ok===false||r.failed>0);
+  el.textContent=r.ok===false?'Last run ('+when+') could not finish: '+(r.error||'unknown error')+'. It tries again in 6 hours.'
+    :'Last run ('+when+'): '+r.sent+' sent'+(r.failed?', '+r.failed+' could not be sent':'')+(r.skipped?', '+r.skipped+' skipped':'')+'.';
+}
+async function pfToggle(el){
+  const want=el.checked;el.disabled=true;
+  const {data:saved,error}=await sb.from('payment_followup_settings').update({enabled:want,updated_at:new Date().toISOString()}).eq('id',1).select();
+  el.disabled=false;
+  if(error||!saved||!saved.length){el.checked=!want;pfMsg('Could not change the switch'+(error?': '+error.message:'. You may not have permission, so nothing was saved.'),true);return;}
+  document.getElementById('pf-state').textContent=want?'On':'Off';
+  pfMsg(want?'Payment follow-up is on. The next run (every 6 hours) sends up to 30 emails.':'Payment follow-up is off. Nothing will be sent.');
+  toast(want?'Payment follow-up is on':'Payment follow-up is off','success');
+}
+async function pfPreview(){
+  pfMsg('Sending preview…');
+  try{
+    const r=await sb.functions.invoke('payment-followup',{body:{preview:true}});
+    if(r.error||!r.data||!r.data.ok){pfMsg('Could not send the preview. Is the payment-followup function deployed and CRON_SECRET set?',true);return;}
+    pfMsg('Preview sent to '+r.data.sentTo+'. Check your inbox.');
+  }catch(e){pfMsg('Could not send the preview.',true);}
+}
 // ── "Unsubscribe from reminders" page (opened from the link at the bottom of a reminder email) ──
 function showUnsubscribe(tok,kind){
   const renewal=kind==='renewal';
@@ -14509,6 +14574,7 @@ function showUnsubscribe(tok,kind){
 async function loadAdminDashboard(){
   loadUpgradeReminders();
   loadRenewalReminders();
+  loadPaymentFollowup();
   try{
     const [{data:profiles},{data:releases},{data:subs}]=await Promise.all([
       sb.from('profiles').select('id,plan,created_at'),
