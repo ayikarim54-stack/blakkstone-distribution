@@ -2939,6 +2939,13 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .ur-stats b{display:block;font-size:22px;font-weight:800;color:#fff}.ur-stats span{font-size:12px;color:rgba(255,255,255,.5)}
 .ur-prev .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}
 .ur-prev{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:rgba(255,255,255,.6)}
+.fp-sum{margin:0 0 12px;font-size:13.5px;color:rgba(255,255,255,.75)}
+.fp-list{list-style:none;margin:0;padding:0;border-top:1px solid rgba(255,255,255,.08)}
+.fp-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.4fr);gap:6px 14px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;color:rgba(255,255,255,.8)}
+.fp-row b{display:block;color:#fff;font-weight:700;overflow-wrap:anywhere}
+.fp-row small{display:block;font-size:12px;color:rgba(255,255,255,.5);overflow-wrap:anywhere}
+.fp-more{margin:10px 0 0;font-size:12.5px;color:rgba(255,255,255,.5)}
+@media(max-width:700px){.fp-row{grid-template-columns:1fr}}
 .ur-msg{margin-top:10px;font-size:13px;color:#34d399;min-height:1em}.ur-msg.bad{color:#f87171}
 .ur-res{margin-top:-4px}.ur-last{margin:0 0 14px;font-size:13px;color:rgba(255,255,255,.6)}.ur-last.bad{color:#fbbf24}
 @media(max-width:560px){.ur-stats{grid-template-columns:1fr}}
@@ -5187,6 +5194,13 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <button class="btn btn-ghost btn-sm" onclick="pfPreview()">Follow-up email</button>
               </div>
               <div class="ur-msg" id="pf-msg" role="status"></div>
+            </section>
+            <section class="ax-card ax-gap ur-card" id="fp-card" aria-labelledby="fp-t" style="margin-top:18px">
+              <div class="ax-card-h"><h2 class="ax-card-t" id="fp-t"><i class="ti ti-alert-circle"></i> Payments that did not complete</h2></div>
+              <p class="ur-lead">People who pressed Pay in the last 14 days but whose payment has not arrived. Someone who paid afterwards is not listed. Attempts from the last 30 minutes are left out, in case they are still paying.</p>
+              <p class="fp-sum" id="fp-sum">Loading…</p>
+              <ul class="fp-list" id="fp-list" aria-label="Payments that did not complete"></ul>
+              <p class="fp-more" id="fp-more"></p>
             </section>
             <div class="ax-note ax-gap" style="margin-top:18px">
               <span class="t"><i class="ti ti-stethoscope"></i> Check that sign-up emails arrive and that “Log in as this artist” works.</span>
@@ -14544,6 +14558,55 @@ async function pfPreview(){
     pfMsg('Preview sent to '+r.data.sentTo+'. Check your inbox.');
   }catch(e){pfMsg('Could not send the preview.',true);}
 }
+// ── Payments that did not complete (Admin > Overview) ──
+const FP_DAYS=14,FP_QUIET_MIN=30,FP_MAX_ROWS=15;
+const FP_SAW={error:'Paystack showed an error',closed:'Closed the payment window',opened:'No answer: left the page, or still waiting'};
+let fpBusy=false,fpAt=0;
+async function loadFailedPayments(force){
+  const sum=document.getElementById('fp-sum'),list=document.getElementById('fp-list'),more=document.getElementById('fp-more');if(!sum||!list||fpBusy)return;
+  if(!force&&Date.now()-fpAt<15000)return;
+  fpBusy=true;fpAt=Date.now();
+  try{
+    const since=new Date(Date.now()-FP_DAYS*864e5).toISOString();
+    const a=await sb.from('payment_attempts').select('user_id,ref,plan,usd,outcome,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(500);
+    if(a.error){sum.textContent='Not set up yet. Run payment_followup.sql in the Supabase SQL editor, then reload this page.';list.innerHTML='';more.textContent='';return;}
+    const ids=[...new Set((a.data||[]).map(r=>r.user_id))];
+    const chunks=[];for(let i=0;i<ids.length;i+=100)chunks.push(ids.slice(i,i+100));
+    const [subs,profs,sent]=await Promise.all([
+      Promise.all(chunks.map(c=>sb.from('subscriptions').select('user_id,created_at').in('user_id',c))),
+      Promise.all(chunks.map(c=>sb.from('profiles').select('id,full_name,artist_name,email').in('id',c))),
+      Promise.all(chunks.map(c=>sb.from('payment_followups_sent').select('user_id,sent_at').in('user_id',c).gte('sent_at',since)))
+    ]);
+    // if payments cannot be read we cannot tell who paid, so list nobody rather than show paying customers as failures
+    if(subs.some(r=>r.error)){sum.textContent='Could not check who has paid, so nothing is listed. Reload to try again.';list.innerHTML='';more.textContent='';return;}
+    const paidAt={};subs.forEach(r=>(r.data||[]).forEach(x=>{(paidAt[x.user_id]=paidAt[x.user_id]||[]).push(new Date(x.created_at).getTime());}));
+    const who={};profs.forEach(r=>(r.data||[]).forEach(x=>{who[x.id]=x;}));
+    const follow={};sent.forEach(r=>(r.data||[]).forEach(x=>{const t=new Date(x.sent_at).getTime();if(!follow[x.user_id]||t>follow[x.user_id])follow[x.user_id]=t;}));
+    const quiet=Date.now()-FP_QUIET_MIN*60000, by={};
+    (a.data||[]).forEach(r=>{
+      const t=new Date(r.created_at).getTime();
+      if(t>quiet)return;
+      if((paidAt[r.user_id]||[]).some(p=>p>=t-10*60000))return;       // paid since: not a failure
+      const g=by[r.user_id]||(by[r.user_id]={uid:r.user_id,n:0,latest:r});
+      g.n++;if(t>new Date(g.latest.created_at).getTime())g.latest=r;
+    });
+    const rows=Object.values(by).sort((x,y)=>new Date(y.latest.created_at)-new Date(x.latest.created_at));
+    const attempts=rows.reduce((s,g)=>s+g.n,0);
+    const cnt={error:0,closed:0,opened:0};rows.forEach(g=>{cnt[FP_SAW[g.latest.outcome]?g.latest.outcome:'opened']++;});
+    if(!rows.length){sum.textContent=(a.data||[]).length?'Nobody in the last '+FP_DAYS+' days. Everyone who pressed Pay has paid.':'Nothing recorded yet. Attempts are noted from the moment the new site went live.';list.innerHTML='';more.textContent='';return;}
+    sum.textContent=rows.length+(rows.length===1?' person':' people')+', '+attempts+(attempts===1?' attempt':' attempts')+' in the last '+FP_DAYS+' days. Last thing they saw: '+cnt.error+' an error, '+cnt.closed+' closed the window, '+cnt.opened+' no answer.';
+    const planLbl=k=>({solo:'Solo',solo_paid:'Solo',artist_plus:'Artist+',label:'Label'}[k]||'A plan');
+    list.innerHTML=rows.slice(0,FP_MAX_ROWS).map(g=>{
+      const p=who[g.uid]||{},r=g.latest,t=new Date(r.created_at),nm=p.artist_name||p.full_name||p.email||'Unknown';
+      const f=follow[g.uid];
+      return '<li class="fp-row"><div><b>'+esc(nm)+'</b><small>'+esc(p.email||'')+'</small></div>'
+        +'<div><b>'+esc(planLbl(r.plan))+(r.usd?' · $'+Number(r.usd).toFixed(2):'')+'</b><small>'+g.n+(g.n===1?' attempt':' attempts')+'</small></div>'
+        +'<div><b>'+esc(FP_SAW[r.outcome]||FP_SAW.opened)+'</b><small>'+esc(ovAgo(t))+' · '+(f?'follow-up sent '+esc(new Date(f).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})):'follow-up not sent')+'</small></div></li>';
+    }).join('');
+    more.textContent=rows.length>FP_MAX_ROWS?'And '+(rows.length-FP_MAX_ROWS)+' more, older.':'';
+  }catch(e){sum.textContent='Could not load this list.';}
+  finally{fpBusy=false;}
+}
 // ── "Unsubscribe from reminders" page (opened from the link at the bottom of a reminder email) ──
 function showUnsubscribe(tok,kind){
   const renewal=kind==='renewal';
@@ -14575,6 +14638,7 @@ async function loadAdminDashboard(){
   loadUpgradeReminders();
   loadRenewalReminders();
   loadPaymentFollowup();
+  loadFailedPayments();
   try{
     const [{data:profiles},{data:releases},{data:subs}]=await Promise.all([
       sb.from('profiles').select('id,plan,created_at'),
