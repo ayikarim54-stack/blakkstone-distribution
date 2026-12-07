@@ -359,6 +359,29 @@ html:has(#landing.active),body:has(#landing.active){background:#08080C}
 .lp-steps.lp-line:not(.is-in)::before{transform:scaleX(0)}
 @media(max-width:640px){.lp-steps.lp-line::before{transform-origin:top}.lp-steps.lp-line:not(.is-in)::before{transform:scaleY(0)}}
 @media print{.lp-rv{opacity:1!important;translate:none!important}.lp-sleeve.lp-prep .lp-sl-pay,.lp-sleeve.lp-prep~.lp-float{opacity:1!important;translate:none!important}}
+/* ── landing motion, part 2 (b86) ── button shine, hover lift, store wall wave, featured-plan glow, nav section marker */
+.lp-hero .lp-btn-gold,.lp-cta .lp-btn-gold{position:relative;overflow:hidden}
+.lp-hero .lp-btn-gold::after,.lp-cta .lp-btn-gold::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-160%) skewX(-18deg);animation:lpShine 6s ease-in-out 2.5s infinite}
+@keyframes lpShine{0%{transform:translateX(-160%) skewX(-18deg)}22%,100%{transform:translateX(330%) skewX(-18deg)}}
+.lp-btn:active{transform:scale(.97)}
+@media(hover:hover){
+  .lp-plan{transition:border-color .2s,transform .25s ease,box-shadow .25s ease}
+  .lp-plan:hover{transform:translateY(-4px);box-shadow:0 24px 50px -28px rgba(0,0,0,.9)}
+  .lp-feat:hover .lp-feat-i{transform:translateY(-3px) rotate(-5deg)}
+  .lp-feat-i{transition:background .2s,transform .3s cubic-bezier(.2,1.4,.4,1)}
+  .lp-btn-gold:hover{box-shadow:0 10px 28px -10px rgba(212,175,55,.55)}
+}
+.lp-wall.lp-lit li{animation:lpLit 1s ease-out both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes lpLit{0%{border-color:var(--lp-line2);background:rgba(255,255,255,.04)}30%{border-color:rgba(212,175,55,.85);background:rgba(212,175,55,.16)}100%{border-color:var(--lp-line2);background:rgba(255,255,255,.04)}}
+.lp-plan.is-featured{position:relative}
+.lp-plan.is-featured::before{content:"";position:absolute;inset:-1px;border-radius:22px;pointer-events:none;box-shadow:0 0 46px -4px rgba(212,175,55,.38),0 0 0 1px rgba(212,175,55,.25);opacity:.3;animation:lpGlow 5s ease-in-out infinite}
+@keyframes lpGlow{0%,100%{opacity:.3}50%{opacity:1}}
+.lp-badge{position:relative;overflow:hidden}
+.lp-badge::after{content:"";position:absolute;top:0;bottom:0;left:0;width:50%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-160%) skewX(-18deg);animation:lpShine 6s ease-in-out 3.5s infinite}
+.lp-links a{position:relative}
+.lp-links a::after{content:"";position:absolute;left:15px;right:15px;bottom:3px;height:2px;border-radius:2px;background:var(--lp-gold);transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.3,.6,.2,1)}
+.lp-links a.is-on{color:var(--lp-text)}
+.lp-links a.is-on::after{transform:scaleX(1)}
 @media(prefers-reduced-motion:reduce){
   #landing *,#landing *::before,#landing *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   #landing .lp-q::details-content{transition:none!important}
@@ -7319,6 +7342,58 @@ try{if(lpCalm()){const l=document.getElementById('landing');if(l)l.classList.add
   if(steps){steps.classList.add('lp-line');io.observe(steps);}
   // if the observer never reports back, show everything rather than leave the page blank
   setTimeout(()=>{if(!fired){io.disconnect();targets.forEach(settle);if(steps)steps.classList.add('is-in');}},12000);
+})();
+// 5) Store wall: the pills light up gold one after another, once, when the wall scrolls into view.
+(function lpWall(){
+  const wall=document.querySelector('#landing .lp-wall');
+  if(!wall||lpCalm()||!('IntersectionObserver' in window))return;
+  Array.from(wall.children).forEach((li,i)=>li.style.setProperty('--i',i));
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();wall.classList.add('lp-lit');}},{threshold:.3});
+  io.observe(wall);
+})();
+// 6) Plan prices tick up to their figure once, when the plans scroll into view. The final text is always rebuilt from the
+//    current display currency, and the box keeps its width while counting so nothing around it moves.
+(function lpPriceTick(){
+  const grid=document.querySelector('#landing .lp-plans');
+  if(!grid||lpCalm()||!('IntersectionObserver' in window))return;
+  const finalText=el=>{try{const u=+el.getAttribute('data-usd-price');if(u==u)return trimPriceZeros(convertPrice(u));}catch(_){}return el.textContent;};
+  const run=()=>{
+    const list=[];
+    grid.querySelectorAll('.lp-plan-price b[data-usd-price]').forEach(el=>{
+      const t=finalText(el),m=/^([^\d]*)(\d+)(\.\d+)?([^\d]*)$/.exec(t);
+      if(m)list.push({el:el,pre:m[1],n:+(m[2]+(m[3]||'')),dec:m[3]?m[3].length-1:0,suf:m[4]});
+    });
+    if(!list.length)return;
+    list.forEach(o=>{o.el.style.minWidth=o.el.getBoundingClientRect().width+'px';});
+    const done=()=>list.forEach(o=>{o.el.style.minWidth='';o.el.textContent=finalText(o.el);});
+    const t0=performance.now(),D=1100;
+    const step=now=>{
+      const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);
+      if(k<1){list.forEach(o=>{o.el.textContent=o.pre+(o.n*e).toFixed(o.dec)+o.suf;});requestAnimationFrame(step);}else done();
+    };
+    list.forEach(o=>{o.el.textContent=o.pre+(0).toFixed(o.dec)+o.suf;});
+    requestAnimationFrame(step);
+  };
+  let started=false;
+  const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){started=true;io.disconnect();try{run();}catch(_){grid.querySelectorAll('.lp-plan-price b[data-usd-price]').forEach(el=>{el.style.minWidth='';el.textContent=finalText(el);});}}},{threshold:.35});
+  io.observe(grid);
+})();
+// 7) Nav marker: the link for the section you are reading gets a gold underline. It is a state, not motion, so it is on for everyone.
+(function lpSpy(){
+  const links=Array.from(document.querySelectorAll('#lnav .lp-links a[href^="#"]'));
+  if(!links.length)return;
+  const map=links.map(a=>({a:a,sec:document.getElementById(a.getAttribute('href').slice(1))})).filter(x=>x.sec);
+  let raf=0;
+  const update=()=>{
+    raf=0;
+    const land=document.getElementById('landing');if(!land||!land.classList.contains('active'))return;
+    const y=window.innerHeight*.4;let cur=null;
+    map.forEach(x=>{const r=x.sec.getBoundingClientRect();if(r.top<=y&&r.bottom>y)cur=x;});
+    map.forEach(x=>{const on=x===cur;x.a.classList.toggle('is-on',on);if(on)x.a.setAttribute('aria-current','true');else x.a.removeAttribute('aria-current');});
+  };
+  const queue=()=>{if(!raf)raf=requestAnimationFrame(update);};
+  window.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',queue);
+  update();
 })();
 // mode 'welcome' = a brand-new signup; anything else = the lapsed-plan variant (kept working for any future caller).
 function showPaywall(lapsedPlan,mode){
