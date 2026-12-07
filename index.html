@@ -708,6 +708,11 @@ tr:hover td{background:rgba(255,255,255,.02)}
    held sideways or a small laptop screen pushed "Pay with Paystack" off the screen with no way to scroll to it. Same dark card as the other windows. */
 .pay-modal{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 var(--rim);display:flex;flex-direction:column;max-height:calc(100vh - 2rem);max-height:calc(100dvh - 2rem);overflow:hidden}
 .pay-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2rem 2rem 1rem}
+.pay-hint{flex:none;margin:0 2rem 1rem;padding:.75rem 1rem;border-radius:9px;background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.3);font-size:13px;line-height:1.55;color:#fff}
+.pay-hint[hidden]{display:none}
+.pay-hint b{display:block;margin-bottom:2px}
+.pay-hint ul{margin:4px 0 0;padding-left:18px}
+.pay-hint .pw-link{padding:6px 0}
 .pay-modal .modal-actions{flex:none;margin:0;padding:1rem 2rem;gap:10px;border-top:1px solid #23232D}
 .pay-modal .modal-actions .btn{min-height:44px;justify-content:center;font-size:14px}
 .pay-modal .modal-actions .btn-ghost{border:1px solid #3A3A48;color:#B8B8C4}
@@ -5846,6 +5851,15 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     <div id="upgrade-discount-note" style="display:none;background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.3);border-radius:9px;padding:.75rem 1rem;margin-bottom:.75rem;font-size:12.5px;color:#fff;line-height:1.6"></div>
     <div id="renew-note" style="display:none;background:rgba(212,175,55,.1);border:1px solid rgba(212,175,55,.3);border-radius:9px;padding:.75rem 1rem;margin-bottom:.75rem;font-size:12.5px;color:#fff;line-height:1.6"></div>
     <div class="rate-note" id="rate-note"></div>
+    </div>
+    <div class="pay-hint" id="pay-fail-hint" role="status" hidden>
+      <b>Payment not completed</b>
+      <ul>
+        <li>Mobile Money: check the network and number, then approve the prompt on your phone. If none appears, dial *170# (MTN) and open My Approvals.</li>
+        <li>Card: international cards are sometimes declined. Try Mobile Money or another card.</li>
+        <li>Still stuck? Try again in a minute.</li>
+      </ul>
+      <button type="button" class="pw-link" onclick="openVerifyPayment()">Charged but your plan is not active? Check my payment</button>
     </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closePaystack()">Cancel</button>
@@ -17757,6 +17771,7 @@ async function loadRoyRecentEntries(){
 // ── PAYSTACK ──────────────────────────────────────────────
 let currentUpgradeDiscount=null;
 function openPaystack(plan){
+  payHint(false);
   const currentRank=PLAN_TIER_RANK[profile?.plan]||0;
   const targetRank=PLAN_TIER_RANK[plan]||0;
   if(currentRank>0&&targetRank<currentRank){
@@ -17794,7 +17809,8 @@ function openPaystack(plan){
   ensurePaystack(); // start loading Paystack now so it is ready when Pay is pressed
   document.getElementById('pay-overlay').classList.add('open');
 }
-function closePaystack(){document.getElementById('pay-overlay').classList.remove('open');currentUpgradeDiscount=null;currentReferralDiscount=null;}
+function payHint(show){const h=document.getElementById('pay-fail-hint');if(h)h.hidden=!show;}
+function closePaystack(){payHint(false);document.getElementById('pay-overlay').classList.remove('open');currentUpgradeDiscount=null;currentReferralDiscount=null;}
 // Referral reward discounts are discontinued entirely (the checkout check
 // that used to populate this was removed). It stays declared and always null
 // so the discount-stacking logic in updateRateNote()/doPaystack() safely
@@ -18194,6 +18210,7 @@ async function doPaystack(){
   const pesewas=Math.round(usd*currentDisplayRates.GHS*100);
   const btn=document.getElementById('pay-btn');
   const _payLabel=btn.innerHTML;
+  payHint(false);
   btn.disabled=true;btn.innerHTML='<span class="loader"></span> Opening...';
   if(!(await ensurePaystack())){toast('Paystack not loaded. Check your connection.','err');btn.disabled=false;btn.innerHTML=_payLabel;return;}
   const ref='BLK_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
@@ -18207,8 +18224,8 @@ async function doPaystack(){
       metadata:{user_id:user?.id||null,plan:_plan,billing:_billing,usd:_usd,upgrade_credit:!!_appliedUpgradeCredit,referral_percent:_appliedReferral?.percent||null,referral_code:refStored()||null,account_email:user?.email||null},
       channels:['card','mobile_money','apple_pay'],
       onSuccess:function(response){onPaystackSuccess(response.reference||ref,_plan,_billing,_usd,_pesewas,_autoRenew,_appliedReferral,_appliedUpgradeCredit);},
-      onCancel:function(){toast('Payment cancelled');btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';},
-      onError:function(err){toast('Payment error: '+(err?.message||'please try again.'),'err');btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';}
+      onCancel:function(){toast('Payment cancelled');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';},
+      onError:function(err){toast('Payment error: '+(err?.message||'please try again.'),'err');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';}
     };
     if(_autoRenew){
       txOptions.plan=planCode; // overrides amount entirely — Paystack charges the plan's own fixed price and sets up recurring billing
@@ -18216,7 +18233,7 @@ async function doPaystack(){
       txOptions.amount=pesewas;
     }
     popup.newTransaction(txOptions);
-  }catch(e){toast('Payment error: '+e.message,'err');btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';}
+  }catch(e){toast('Payment error: '+e.message,'err');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';}
 }
 
 // ── REAL-TIME ──────────────────────────────────────────────
