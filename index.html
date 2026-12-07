@@ -1921,6 +1921,12 @@ div.ob-step:hover{border-color:var(--o-line)}
 #paywall h1{margin:0;font-size:44px;line-height:50px;font-weight:800;letter-spacing:-.03em;color:#fff}
 .pw-sub{margin:0;max-width:600px;font-size:17px;line-height:26px;color:#B8B8C4}
 .pw-lapsed{max-width:520px;margin:2px auto 0;padding:12px 16px;border-radius:12px;border:1px solid rgba(245,158,11,.3);background:rgba(245,158,11,.08);font-size:13px;line-height:19px;color:#FBBF24}
+.pw-steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;font-size:14px;line-height:20px;color:#E8E8EE}
+.pw-steps li{display:inline-flex;align-items:center;gap:10px}
+.pw-stepn{flex:none;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(212,175,55,.5);background:rgba(212,175,55,.1);color:#E3C25A;font-size:12px;font-weight:700}
+.pwc-for{margin:0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid #1C1C25;font-size:13.5px;line-height:19px;color:#D5D5DE}
+.paywall-card-featured .pwc-for{border-color:rgba(212,175,55,.25);background:rgba(212,175,55,.06)}
+#paywall-never{margin-top:2px;color:#8E8E9C;font-size:12.5px;min-height:44px;display:inline-flex;align-items:center}
 .pw-incl{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 32px;padding:16px 24px;border-radius:16px;border:1px solid #23232D;background:#0E0E14}
 .pw-incl h2,.pw-pay h2{margin:0;font-size:11px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8E8E9C}
 .pw-incl h2{flex:1 1 100%;text-align:center}
@@ -3421,6 +3427,11 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <h1 id="paywall-title">Welcome to Blakkstone</h1>
         <p id="paywall-sub" class="pw-sub">Pick a plan to start distributing your music to 150+ platforms.</p>
         <div id="paywall-lapsed-note" class="pw-lapsed" style="display:none"></div>
+        <ol class="pw-steps" id="paywall-steps" aria-label="How it works">
+          <li><span class="pw-stepn" aria-hidden="true">1</span><span>Choose a plan</span></li>
+          <li><span class="pw-stepn" aria-hidden="true">2</span><span>Submit your release</span></li>
+          <li><span class="pw-stepn" aria-hidden="true">3</span><span>Get paid by Mobile Money or bank</span></li>
+        </ol>
       </div>
 
       <!-- What every plan has, said once: renderWelcomePlans() fills this with the features all three plans share (from PLAN_FEATURES). -->
@@ -3437,6 +3448,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <div class="pw-skip">
         <button type="button" id="paywall-skip" onclick="skipWelcomePlans()"><span>Skip for now and take me to my <span class="pw-nb">dashboard<i class="ti ti-arrow-right" aria-hidden="true"></i></span></span></button>
         <p>You can choose a plan any time from Upgrade.</p>
+        <button type="button" class="pw-link" id="paywall-never" onclick="neverShowWelcomePlans()">Don't show this screen again</button>
       </div>
 
       <!-- Everything to know about paying, in one place -->
@@ -6842,6 +6854,11 @@ function switchToTeamAccount(){
 const WELCOME_PLANS_WINDOW_DAYS=7; // only accounts this new count as "first signup" (covers confirming the email a few days late)
 const WELCOME_PLAN_ORDER=['solo','artist_plus','label'];
 function welcomeSeenKey(id){return 'blk_welcome_plans_seen_'+id;}
+function welcomeLastKey(id){return 'blk_welcome_plans_last_'+id;}   // the day (UTC) it was last shown in this browser
+function welcomeOffKey(id){return 'blk_welcome_plans_off_'+id;}     // "don't show this again"
+const WELCOME_PLANS_RETURN_DAYS=30;  // after the first showing it comes back, at most once a day, until this many days after sign-up
+let welcomeReturning=false;
+function utcToday(){return new Date().toISOString().slice(0,10);}
 // loadProfile() can run twice for ONE signup: when a session is issued immediately, both the auth listener and the
 // signup form call it. The first run shows this screen and records it as seen, so the second run would otherwise see
 // "already seen" and send the new user straight to the dashboard a moment later. Remember who is looking at it now.
@@ -6857,10 +6874,18 @@ function shouldShowWelcomePlans(u){
     if(isAdmin()||teamContext||hasActivePlan())return false; // admins, team members (they follow the owner's account) and paying customers never see a sales screen
     // An admin impersonating a user must not trigger this: it would stamp the "seen" flag onto the real user's account.
     if(sessionStorage.getItem('_adminOriginalSession'))return false;
-    if(u.user_metadata&&u.user_metadata.welcome_plans_seen)return false; // seen on another device
-    try{if(localStorage.getItem(welcomeSeenKey(u.id)))return false;}catch(e){} // seen in this browser
+    if(u.user_metadata&&u.user_metadata.welcome_plans_off)return false; // chose "don't show this again" on another device
+    try{if(localStorage.getItem(welcomeOffKey(u.id)))return false;}catch(e){}
+    let seen=!!(u.user_metadata&&u.user_metadata.welcome_plans_seen); // seen on another device
+    try{if(localStorage.getItem(welcomeSeenKey(u.id)))seen=true;}catch(e){} // seen in this browser
     const created=new Date(u.created_at||profile.created_at).getTime();
-    return !isNaN(created)&&(Date.now()-created)<WELCOME_PLANS_WINDOW_DAYS*86400000;
+    if(isNaN(created))return false;
+    const age=Date.now()-created;
+    if(!seen)return age<WELCOME_PLANS_WINDOW_DAYS*86400000;
+    // Shown before and still no plan: bring it back, but only once a day in this browser, and only for the first weeks.
+    if(age>=WELCOME_PLANS_RETURN_DAYS*86400000)return false;
+    try{if(localStorage.getItem(welcomeLastKey(u.id))===utcToday())return false;}catch(e){}
+    return true;
   }catch(e){
     console.error('Welcome-screen check failed (continuing to the dashboard):',e);
     return false;
@@ -6870,7 +6895,7 @@ function shouldShowWelcomePlans(u){
 // database change) so it also holds on other devices. If either write fails the screen simply may show once more.
 function markWelcomePlansSeen(){
   if(!user)return;
-  try{localStorage.setItem(welcomeSeenKey(user.id),'1');}catch(e){}
+  try{localStorage.setItem(welcomeSeenKey(user.id),'1');localStorage.setItem(welcomeLastKey(user.id),utcToday());}catch(e){}
   try{
     Promise.resolve(sb.auth.updateUser({data:{welcome_plans_seen:true}})).then(r=>{
       if(r&&r.error)console.error('Could not save the welcome-screen flag to the account:',r.error);
@@ -6939,6 +6964,11 @@ function fitWelcomePrices(){
 let _pwFitTimer=null;
 window.addEventListener('resize',()=>{clearTimeout(_pwFitTimer);_pwFitTimer=setTimeout(fitWelcomePrices,120);});
 try{if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fitWelcomePrices);}catch(e){}
+// The line that sells a plan on its card: who it is for (the same words as the landing page). No monthly price anywhere: plans are yearly only.
+function planCardPitch(key){
+  const who=(typeof LP_PLAN_FOR!=='undefined'&&LP_PLAN_FOR[key])||'';
+  return {who:who?'<p class="pwc-for">'+esc(who)+'</p>':''};
+}
 function renderWelcomePlans(){
   const grid=document.getElementById('paywall-plans');
   if(!grid)return;
@@ -6958,9 +6988,11 @@ function renderWelcomePlans(){
     const a=welcomeArtists(key);
     const feats=(own[key]||[]).map(f=>'<li><i class="ti ti-check" aria-hidden="true"></i><span>'+esc(f)+'</span></li>').join('');
     const extra=a.extra?'<p class="pwc-extra">'+wprice(EXTRA_ARTIST_PRICE_YEARLY)+' / year for each extra artist</p>':'';
+    const pitch=planCardPitch(key);
     return '<section class="paywall-card'+(featured?' paywall-card-featured':'')+'" data-plan="'+esc(key)+'" aria-labelledby="pwc-'+esc(key)+'">'
       +'<div class="pwc-head"><h2 class="paywall-card-name" id="pwc-'+esc(key)+'">'+esc(p.label)+'</h2>'+(featured?'<span class="paywall-featured-badge">Most popular</span>':'')+'</div>'
       +'<div class="pwc-pricing"><p class="paywall-card-price">'+wprice(p.yearly,'b')+'<span>/ year</span></p></div>'
+      +pitch.who
       +'<div class="pwc-body"><p class="pwc-artists">'+esc(a.headline)+'</p>'+extra+(feats?'<ul class="paywall-feats">'+feats+'</ul>':'')+'</div>'
       +'<button type="button" class="paywall-card-btn'+(featured?' is-primary':'')+'" onclick="paywallPay('+jsArg(key)+')">Choose '+esc(p.label)+'</button>'
       +'</section>';
@@ -7079,13 +7111,18 @@ function showPaywall(lapsedPlan,mode){
   const welcome=mode==='welcome';
   const first=(profile?.full_name||profile?.artist_name||user?.email?.split('@')[0]||'').split(' ')[0];
   const setText=(id,t)=>{const el=document.getElementById(id);if(el)el.textContent=t;};
-  setText('paywall-badge-text',welcome?'Account created':'Choose a plan');
+  const back=welcome&&welcomeReturning;
+  setText('paywall-badge-text',back?'Your account is ready':welcome?'Account created':'Choose a plan');
   const badgeIcon=document.getElementById('paywall-badge-icon');
   if(badgeIcon)badgeIcon.className='ti ti-'+(welcome?'check':'crown');
-  setText('paywall-title',welcome?'Welcome to Blakkstone'+(first?', '+first:''):'Choose your plan'+(first?', '+first:''));
-  setText('paywall-sub',welcome
+  setText('paywall-title',back?'Welcome back'+(first?', '+first:''):welcome?'Welcome to Blakkstone'+(first?', '+first:''):'Choose your plan'+(first?', '+first:''));
+  setText('paywall-sub',back
+    ?'Ready to put your music on 150+ platforms? Choose a plan when you want to submit your first release, or look around first.'
+    :welcome
     ?'Pick a plan to start distributing your music to 150+ platforms. You only need one when you submit a release, so feel free to look around first.'
     :'Pick a plan below to start distributing your music to 150+ platforms worldwide.');
+  const steps=document.getElementById('paywall-steps');if(steps)steps.style.display=welcome?'':'none';
+  const never=document.getElementById('paywall-never');if(never)never.style.display=welcome?'':'none';
   const lapsedNote=document.getElementById('paywall-lapsed-note');
   if(lapsedNote){
     if(lapsedPlan){
@@ -7106,11 +7143,22 @@ function showWelcomePlans(){
   // saw the landing page either — so without this their first checkout could use the stale built-in rate.
   fetchLiveCurrencyRates();
   detectCurrencyByIP();
+  // The screen can be built twice while signing in. The second pass must not read the "seen" mark the first pass just wrote and call a new signup "returning".
+  const alreadyShowing=!!user&&welcomeScreenUserId===user.id&&document.getElementById('paywall')?.classList.contains('active');
   welcomeScreenUserId=user?.id||null;
+  if(!alreadyShowing)welcomeReturning=!!(user&&((user.user_metadata&&user.user_metadata.welcome_plans_seen)||(()=>{try{return localStorage.getItem(welcomeSeenKey(user.id));}catch(e){return '';}})()));
   showPaywall(null,'welcome');
   markWelcomePlansSeen();
 }
 function skipWelcomePlans(){enterDashboard();}
+// "Don't show this screen again": remembered in this browser and on the account (so on other devices too).
+function neverShowWelcomePlans(){
+  if(user){
+    try{localStorage.setItem(welcomeOffKey(user.id),'1');}catch(e){}
+    try{Promise.resolve(sb.auth.updateUser({data:{welcome_plans_off:true}})).catch(e=>console.error('Could not save the choice to the account:',e));}catch(e){}
+  }
+  enterDashboard();
+}
 function paywallPay(plan){
   selectedPlan=plan;
   const p=PLANS[plan];
@@ -7177,9 +7225,11 @@ function renderUpgradePlans(){
     const a=welcomeArtists(key);
     const feats=(own[key]||[]).map(f=>'<li><i class="ti ti-check" aria-hidden="true"></i><span>'+esc(f)+'</span></li>').join('');
     const extra=a.extra?'<p class="pwc-extra">'+wprice(EXTRA_ARTIST_PRICE_YEARLY)+' / year for each extra artist</p>':'';
+    const pitch=planCardPitch(key);
     return '<section class="paywall-card'+(featured?' paywall-card-featured':'')+'" data-plan="'+esc(key)+'" aria-labelledby="ugc-'+esc(key)+'">'
       +'<div class="pwc-head"><h2 class="paywall-card-name" id="ugc-'+esc(key)+'">'+esc(p.label)+'</h2>'+(featured?'<span class="paywall-featured-badge">Most popular</span>':'')+'</div>'
       +'<div class="pwc-pricing"><p class="paywall-card-price">'+wprice(p.yearly,'b')+'<span>/ year</span></p></div>'
+      +pitch.who
       +'<div class="pwc-body"><p class="pwc-artists">'+esc(a.headline)+'</p>'+extra+(feats?'<ul class="paywall-feats">'+feats+'</ul>':'')+'</div>'
       +'<button type="button" class="paywall-card-btn" id="'+UG_BUTTONS[key].id+'" onclick="openPaystack('+jsArg(key)+')">'+esc(UG_BUTTONS[key].text)+'</button>'
       +'</section>';
