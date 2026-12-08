@@ -15043,6 +15043,16 @@ function writeStatusHistory(releaseId,userId,oldStatus,newStatus,reason){
     })).then(({error})=>{if(error)failed(error);},failed);
   }catch(e){failed(e);}
 }
+// "In review" and "Approved" emails go out only when a release moves FORWARD (pending -> in review -> approved), never when it is
+// stepped back or corrected, so an artist is not emailed twice for the same stage. Live, rejected and taken down always email.
+const REL_STAGE={pending:0,review:1,approved:2};
+function statusEmailWanted(oldStatus,status){
+  if(['live','rejected','takendown'].includes(status))return true;
+  if(status!=='review'&&status!=='approved')return false;
+  // from a rejected release (an admin reversing a decision) the artist is told it is moving again; from live or taken down it is a correction, not news
+  const from=(oldStatus in REL_STAGE)?REL_STAGE[oldStatus]:(oldStatus==='live'||oldStatus==='takendown'?99:-1);
+  return REL_STAGE[status]>from;
+}
 // Tells the people who signed up to hear about this release that it is out. Checked fresh against the database, not the
 // in-memory cache (which could be stale after a refresh), so fans are told once, ever, however often the status is toggled.
 // Used by the single status change and by the bulk one.
@@ -15086,10 +15096,10 @@ async function bulkStatusUpdate(status){
     succeeded++;
     writeStatusHistory(id,rel?.user_id,rel?.status||null,status,needsReason?reason:null);
     logAudit(id,rel?.user_id||null,'release_status',rel?.status||null,status+(needsReason?' — '+reason:'')+' (bulk)');
-    if(['live','rejected','takendown'].includes(status)&&rel?.profiles?.email){
+    if(statusEmailWanted(rel?.status||null,status)&&rel?.profiles?.email){
       const extra=status==='live'?await partnerEmailExtras(rel.user_id,id):{};
       notifyArtistEmail('release_status_'+status,Object.assign({
-        title:rel.title,artist:rel.profiles?.artist_name||rel.profiles?.full_name,reason,releaseId:id,artworkUrl:rel.artwork_url,releaseDate:status==='live'?(rel.release_date||undefined):undefined
+        title:rel.title,artist:rel.profiles?.artist_name||rel.profiles?.full_name,reason,releaseId:id,artworkUrl:rel.artwork_url,releaseDate:(status==='live'||status==='approved')?(rel.release_date||undefined):undefined
       },extra),rel.profiles.email);
     }
     if(status==='live'&&rel)notifyFansReleaseLive(id,rel);
@@ -15176,10 +15186,10 @@ async function updateStatus(id,status,sel,presetReason){
   // journey on the platform, and a rejection or takedown needs the reason
   // communicated, not just silently stored in status_reason for them to
   // maybe discover later if they happen to check back.
-  if(['live','rejected','takendown'].includes(status)&&relForLog?.profiles?.email){
+  if(statusEmailWanted(oldStatus,status)&&relForLog?.profiles?.email){
     const extra=status==='live'?await partnerEmailExtras(relForLog.user_id,relForLog.id):{};
     notifyArtistEmail('release_status_'+status,Object.assign({
-      title:relForLog.title,artist:relForLog.profiles?.artist_name||relForLog.profiles?.full_name,reason,releaseId:relForLog.id,artworkUrl:relForLog.artwork_url,releaseDate:status==='live'?(relForLog.release_date||undefined):undefined
+      title:relForLog.title,artist:relForLog.profiles?.artist_name||relForLog.profiles?.full_name,reason,releaseId:relForLog.id,artworkUrl:relForLog.artwork_url,releaseDate:(status==='live'||status==='approved')?(relForLog.release_date||undefined):undefined
     },extra),relForLog.profiles.email);
   }
   // Notify fans who signed up to be told when this specific release
