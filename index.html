@@ -2381,6 +2381,10 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .wz-art.wz-drag{border-color:var(--gold,#D4AF37);background:rgba(212,175,55,.08)}
 .wz-art-err{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;color:#fca5a5;background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.3)}
 .wz-art-err[hidden]{display:none}
+.wz-art-how{margin-top:8px}
+.wz-art-how summary{cursor:pointer;font-weight:600;color:#fecaca}
+.wz-art-how ol{margin:8px 0 0;padding-left:20px}
+.wz-art-how li{margin:4px 0;color:rgba(255,255,255,.78)}
 .wz-art img{width:100%;height:100%;object-fit:cover;display:block}
 .wz-art-empty{text-align:center;padding:1rem;color:rgba(255,255,255,.35)}
 .wz-art-empty i{font-size:38px;display:block;margin-bottom:.4rem;color:rgba(255,255,255,.22)}
@@ -7094,6 +7098,7 @@ const LANDING_WAVES=(function(){
   function wantStill(){
     try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return true;}catch(e){}
     try{const c=navigator.connection;if(c&&c.saveData)return true;}catch(e){}
+    try{if(navigator.deviceMemory&&navigator.deviceMemory<=2)return true;}catch(e){}
     return false;
   }
   function size(){
@@ -7228,6 +7233,7 @@ document.addEventListener('keydown',e=>{
 function lpCalm(){
   try{if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return true;}catch(_){}
   try{const c=navigator.connection;if(c&&c.saveData)return true;}catch(_){}
+  try{if(navigator.deviceMemory&&navigator.deviceMemory<=2)return true;}catch(_){} // a phone with 2 GB of memory or less: the finished page, no motion
   return false;
 }
 try{if(lpCalm()){const l=document.getElementById('landing');if(l)l.classList.add('lp-calm');}}catch(_){}
@@ -7358,21 +7364,21 @@ try{if(lpCalm()){const l=document.getElementById('landing');if(l)l.classList.add
   io.observe(grid);
 })();
 // 7) Nav marker: the link for the section you are reading gets a gold underline. It is a state, not motion, so it is on for everyone.
+//    Driven by an observer watching a thin line 40% of the way down the screen (no measuring while you scroll).
 (function lpSpy(){
   const links=Array.from(document.querySelectorAll('#lnav .lp-links a[href^="#"]'));
-  if(!links.length)return;
+  if(!links.length||!('IntersectionObserver' in window))return;
   const map=links.map(a=>({a:a,sec:document.getElementById(a.getAttribute('href').slice(1))})).filter(x=>x.sec);
-  let raf=0;
-  const update=()=>{
-    raf=0;
-    const land=document.getElementById('landing');if(!land||!land.classList.contains('active'))return;
-    const y=window.innerHeight*.4;let cur=null;
-    map.forEach(x=>{const r=x.sec.getBoundingClientRect();if(r.top<=y&&r.bottom>y)cur=x;});
-    map.forEach(x=>{const on=x===cur;x.a.classList.toggle('is-on',on);if(on)x.a.setAttribute('aria-current','true');else x.a.removeAttribute('aria-current');});
+  const on=new Set();
+  const paint=()=>{
+    const cur=map.filter(x=>on.has(x.sec)).pop()||null;
+    map.forEach(x=>{const m=x===cur;x.a.classList.toggle('is-on',m);if(m)x.a.setAttribute('aria-current','true');else x.a.removeAttribute('aria-current');});
   };
-  const queue=()=>{if(!raf)raf=requestAnimationFrame(update);};
-  window.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',queue);
-  update();
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{if(e.isIntersecting)on.add(e.target);else on.delete(e.target);});
+    paint();
+  },{rootMargin:'-40% 0px -59.9% 0px',threshold:0});
+  map.forEach(x=>io.observe(x.sec));
 })();
 // mode 'welcome' = a brand-new signup; anything else = the lapsed-plan variant (kept working for any future caller).
 function showPaywall(lapsedPlan,mode){
@@ -13502,9 +13508,17 @@ async function wzArtNormalize(file,img){
   }catch(e){return null;}
 }
 // The reason a cover was refused stays on screen under the picture (a toast disappears before people finish reading it).
-function wzArtErr(msg){
+const WZ_ART_HOW={
+  small:['Open the cover in the app you designed it in (Canva, Photoshop, Photopea or similar).','Set the size to 3000 × 3000 pixels. In Canva: Resize, Custom size, 3000 × 3000.','Export it as a JPG or PNG at the highest quality, then choose the new file here.','Tip: stretching a small picture in a resize tool makes it blurry, so start from your original design if you can.'],
+  square:['Open the cover in your design app.','Crop it, or change the canvas, to a perfect square (for example 3000 × 3000 pixels).','Export it as a JPG or PNG, then choose the new file here.'],
+  unreadable:['Open the picture in an app that can export images (Photos, Canva, Photopea or similar).','Export or save it as a JPG or PNG at 3000 × 3000 pixels or larger.','Choose the new file here.']
+};
+function wzArtErr(msg,kind){
   const el=document.getElementById('art-err');if(!el)return;
-  if(msg){el.textContent=msg;el.hidden=false;}else{el.textContent='';el.hidden=true;}
+  if(!msg){el.textContent='';el.hidden=true;return;}
+  const how=WZ_ART_HOW[kind];
+  el.innerHTML='<div>'+esc(msg)+'</div>'+(how?'<details class="wz-art-how"><summary>How to fix this</summary><ol>'+how.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></details>':'');
+  el.hidden=false;
 }
 function wzArtDrag(ev,on){
   try{ev.preventDefault();}catch(e){}
@@ -13533,7 +13547,7 @@ async function previewArtwork(input){
   });
   if(!dims){
     toast('Could not read this image — please try a different file','err');
-    wzArtErr('We could not open this file. Save the cover as a JPG or PNG (3000×3000px or larger) and choose it again.');
+    wzArtErr('We could not open this file. Save the cover as a JPG or PNG (3000×3000px or larger) and choose it again.','unreadable');
     URL.revokeObjectURL(objUrl);
     input.value='';
     return;
@@ -13541,14 +13555,14 @@ async function previewArtwork(input){
   const MIN_DIM=3000;
   if(dims.w!==dims.h){
     toast('Artwork must be perfectly square ('+dims.w+'×'+dims.h+'px uploaded). Crop it to a 1:1 ratio and try again.','err');
-    wzArtErr('This image is '+dims.w+'×'+dims.h+'px, which is not square. Crop it to 1:1 (for example 3000×3000px) and choose it again.');
+    wzArtErr('This image is '+dims.w+'×'+dims.h+'px, which is not square. Crop it to 1:1 (for example 3000×3000px) and choose it again.','square');
     URL.revokeObjectURL(objUrl);
     input.value='';
     return;
   }
   if(dims.w<MIN_DIM){
     toast('Artwork is too small ('+dims.w+'×'+dims.h+'px). Minimum is '+MIN_DIM+'×'+MIN_DIM+'px — required by Apple Music and other stores.','err');
-    wzArtErr('This image is '+dims.w+'×'+dims.h+'px. Stores such as Apple Music need at least '+MIN_DIM+'×'+MIN_DIM+'px. Export it larger from your design app and choose it again.');
+    wzArtErr('This image is '+dims.w+'×'+dims.h+'px. Stores such as Apple Music need at least '+MIN_DIM+'×'+MIN_DIM+'px. Export it larger from your design app and choose it again.','small');
     URL.revokeObjectURL(objUrl);
     input.value='';
     return;
@@ -13556,7 +13570,7 @@ async function previewArtwork(input){
   const norm=await wzArtNormalize(file,img);
   if(!norm){
     toast('Could not prepare this image — please save it as a JPG or PNG and try again','err');
-    wzArtErr('We could not prepare this file. Save the cover as a JPG or PNG and choose it again.');
+    wzArtErr('We could not prepare this file. Save the cover as a JPG or PNG and choose it again.','unreadable');
     URL.revokeObjectURL(objUrl);
     input.value='';
     return;
@@ -15029,6 +15043,25 @@ function writeStatusHistory(releaseId,userId,oldStatus,newStatus,reason){
     })).then(({error})=>{if(error)failed(error);},failed);
   }catch(e){failed(e);}
 }
+// Tells the people who signed up to hear about this release that it is out. Checked fresh against the database, not the
+// in-memory cache (which could be stale after a refresh), so fans are told once, ever, however often the status is toggled.
+// Used by the single status change and by the bulk one.
+function notifyFansReleaseLive(id,rel){
+  (async()=>{
+    try{
+      const {data:freshRel}=await sb.from('releases').select('fans_notified_at').eq('id',id).single();
+      if(freshRel&&!freshRel.fans_notified_at){
+        const {data:signups}=await sb.from('presave_signups').select('email').eq('release_id',id);
+        if(signups&&signups.length){
+          signups.forEach(x=>{
+            if(x.email)notifyArtistEmail('fan_release_live',{title:rel.title,artist:rel.profiles?.artist_name||rel.profiles?.full_name,releaseId:rel.id,artworkUrl:rel.artwork_url},x.email);
+          });
+        }
+        await sb.from('releases').update({fans_notified_at:new Date().toISOString()}).eq('id',id);
+      }
+    }catch(e){console.error('Fan notification error (release status update itself already succeeded):',e);}
+  })();
+}
 async function bulkStatusUpdate(status){
   const checked=Array.from(document.querySelectorAll('.rel-cb:checked')).map(c=>c.dataset.id);
   if(!checked.length){toast('Select releases first','err');return;}
@@ -15056,9 +15089,10 @@ async function bulkStatusUpdate(status){
     if(['live','rejected','takendown'].includes(status)&&rel?.profiles?.email){
       const extra=status==='live'?await partnerEmailExtras(rel.user_id,id):{};
       notifyArtistEmail('release_status_'+status,Object.assign({
-        title:rel.title,artist:rel.profiles?.artist_name||rel.profiles?.full_name,reason,releaseId:id,artworkUrl:rel.artwork_url
+        title:rel.title,artist:rel.profiles?.artist_name||rel.profiles?.full_name,reason,releaseId:id,artworkUrl:rel.artwork_url,releaseDate:status==='live'?(rel.release_date||undefined):undefined
       },extra),rel.profiles.email);
     }
+    if(status==='live'&&rel)notifyFansReleaseLive(id,rel);
   }
   if(succeeded===checked.length)toast(succeeded+' updated','ok');
   else if(succeeded>0)toast(succeeded+' of '+checked.length+' updated — check console for errors on the rest','err');
@@ -15145,7 +15179,7 @@ async function updateStatus(id,status,sel,presetReason){
   if(['live','rejected','takendown'].includes(status)&&relForLog?.profiles?.email){
     const extra=status==='live'?await partnerEmailExtras(relForLog.user_id,relForLog.id):{};
     notifyArtistEmail('release_status_'+status,Object.assign({
-      title:relForLog.title,artist:relForLog.profiles?.artist_name||relForLog.profiles?.full_name,reason,releaseId:relForLog.id,artworkUrl:relForLog.artwork_url
+      title:relForLog.title,artist:relForLog.profiles?.artist_name||relForLog.profiles?.full_name,reason,releaseId:relForLog.id,artworkUrl:relForLog.artwork_url,releaseDate:status==='live'?(relForLog.release_date||undefined):undefined
     },extra),relForLog.profiles.email);
   }
   // Notify fans who signed up to be told when this specific release
@@ -15153,22 +15187,7 @@ async function updateStatus(id,status,sel,presetReason){
   // release cache, which could be stale or missing this column after a
   // page refresh — so fans are only ever told once, ever, no matter how
   // many times the status later gets toggled away from and back to live.
-  if(status==='live'){
-    (async()=>{
-      try{
-        const {data:freshRel}=await sb.from('releases').select('fans_notified_at').eq('id',id).single();
-        if(freshRel&&!freshRel.fans_notified_at){
-          const {data:signups}=await sb.from('presave_signups').select('email').eq('release_id',id);
-          if(signups&&signups.length){
-            signups.forEach(s=>{
-              if(s.email)notifyArtistEmail('fan_release_live',{title:relForLog.title,artist:relForLog.profiles?.artist_name||relForLog.profiles?.full_name,releaseId:relForLog.id,artworkUrl:relForLog.artwork_url},s.email);
-            });
-          }
-          await sb.from('releases').update({fans_notified_at:new Date().toISOString()}).eq('id',id);
-        }
-      }catch(e){console.error('Fan notification error (release status update itself already succeeded):',e);}
-    })();
-  }
+  if(status==='live')notifyFansReleaseLive(id,relForLog);
   if(sel) sel.dataset.s=status;
   // keep the list's own copy in step, so the filter buttons and their counts stay right without a reload
   const cachedRel=allReleasesCache.find(r=>r.id===id);if(cachedRel){cachedRel.status=status;cachedRel.status_reason=update.status_reason;axChips('rel');}
