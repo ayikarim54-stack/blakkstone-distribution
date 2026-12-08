@@ -539,6 +539,7 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
 .dash-topnav-right{display:flex;gap:8px;align-items:center;margin-left:auto;flex-shrink:0}
 .dash-user-chip{display:flex;align-items:center;gap:10px;background:#111118;border:1px solid #23232D;border-radius:999px;padding:4px 14px 4px 5px;min-height:44px;cursor:pointer}
 .dash-user-chip:hover{border-color:rgba(212,175,55,.5)}
+@media(max-width:340px){.dash-topnav-right{gap:6px}.dash-user-chip{width:44px;padding:4px;box-sizing:border-box;justify-content:center}.dash-user-chip>div:last-child{display:none}}
 /* The bar condenses in steps (classes added by fitTopNav() only when the items would not fit), so nothing is ever cut off:
    c1 = just the avatar · c2 = icons only, except the page you are on and Upgrade · c3 = Upgrade as an icon, no wordmark */
 .tnav-l{white-space:nowrap}
@@ -729,7 +730,8 @@ tr:hover td{background:rgba(255,255,255,.02)}
   .prof-col:first-child>:nth-child(2){order:7}.prof-col:first-child>:nth-child(3){order:8}
   .prof-cols{gap:16px}
 }
-@media (max-width:560px){.prof-top{flex-direction:column;text-align:center;padding:1.4rem}.prof-acct{margin-left:auto;margin-right:auto}.prof-stats{grid-template-columns:1fr 1fr}.prof-stat:last-child{grid-column:1/-1}.prof-stat{padding:.95rem 1rem}.pc{padding:1.15rem}}
+@media (max-width:560px){.prof-top{flex-direction:column;text-align:center;padding:1.4rem}.prof-acct{margin-left:auto;margin-right:auto}.prof-stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prof-stat:last-child{grid-column:1/-1}.prof-stat{padding:.95rem 1rem}.pc{padding:1.15rem}}
+@media (max-width:360px){.prof-stats{grid-template-columns:minmax(0,1fr)}.prof-stat{padding:1rem}}
 @media (prefers-reduced-motion:reduce){.prof-av{transition:none}}
 .divhr{height:1px;background:rgba(255,255,255,.07);margin:1.25rem 0}
 /* ADMIN */
@@ -1895,8 +1897,9 @@ div.ob-step:hover{border-color:var(--o-line)}
   .ov2-next-btn{order:3;min-width:36px;padding:0;border-color:transparent}
   .ov2-next-btn .ov2-btn-text{display:none}
   .ov2-steps{order:4;flex:1 1 100%}
-  .ov2-rel-grid{grid-template-columns:1fr;gap:0}
-  .ov2-rel{flex-direction:row;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--o-line2)}
+  .ov2-rel-grid{grid-template-columns:minmax(0,1fr);gap:0}
+  .ov2-rel{flex-direction:row;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--o-line2);min-width:0}
+  .ov2-rel-text{flex:1}
   .ov2-rel-art{width:56px;flex:none;border-radius:10px}
   .ov2-rel-art>i{font-size:22px}
   .ov2-rel-text{flex:1}
@@ -2928,6 +2931,8 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 @media(max-width:900px){#rtpanel-payouts>div{grid-template-columns:minmax(0,1fr)!important}}
 .rs-table td:first-child{min-width:120px}
 .rs-table th,.rs-table td{padding-left:12px;padding-right:12px}
+@media(max-width:480px){.rs-table th,.rs-table td{padding-left:5px;padding-right:5px}.rs-table td:first-child{min-width:84px}.rs-table .badge{font-size:10px;padding:3px 7px}}
+@media(max-width:340px){.rs-table th:nth-child(2),.rs-table td:nth-child(2){display:none}}
 .roy-center{max-width:1200px}
 .roy-tabs{display:inline-flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:none;margin-bottom:1.5rem}
 .roy-tab{padding:8px 20px;border-radius:9px;border-bottom:0;margin-bottom:0;font-size:13.5px}
@@ -4549,9 +4554,9 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:.375rem"><i class="ti ti-calendar-stats" style="color:var(--gold)"></i> Annual Summary</div>
                 <div style="font-size:12px;color:rgba(255,255,255,.4)">Payouts requested, fees paid, and net received for a selected year.</div>
               </div>
-              <div style="display:flex;align-items:center;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <select id="summary-year-select" class="stsel" style="padding:7px 12px;font-size:13px"></select>
-                <button class="btn adm-btn-sec btn-sm" onclick="exportAnnualSummary()"><i class="ti ti-download"></i> Export Summary</button>
+                <button class="btn adm-btn-sec btn-sm" onclick="exportAnnualSummary()" style="min-height:40px"><i class="ti ti-download"></i> Export Summary</button>
               </div>
             </div>
           </div>
@@ -4563,11 +4568,11 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             </div>
           </div>
           <div style="background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden">
-            <div style="padding:1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;gap:.75rem">
+            <div style="padding:1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
               <div style="font-size:14px;font-weight:700;color:#fff">Monthly Statements</div>
               <div style="display:flex;align-items:center;gap:8px">
                 <span style="font-size:11px;color:rgba(255,255,255,.3);background:rgba(255,255,255,.06);padding:3px 10px;border-radius:20px">Auto-generated</span>
-                <button class="btn adm-btn-sec btn-sm" onclick="exportMyEarningsCSV()"><i class="ti ti-download"></i> Export CSV</button>
+                <button class="btn adm-btn-sec btn-sm" onclick="exportMyEarningsCSV()" style="min-height:40px"><i class="ti ti-download"></i> Export CSV</button>
               </div>
             </div>
             <div id="roy-reports-list" style="padding:1.5rem">
@@ -10703,6 +10708,12 @@ async function notifyAdminEmail(type,data){
     return false;
   }
 }
+async function sendSplitInvites(releaseId){
+  try{
+    const {error}=await sb.functions.invoke('send-notification-email',{body:{type:'split_invites',data:{releaseId}}});
+    if(error)console.error('Split invite email error:',error);
+  }catch(e){console.error('Split invite email error:',e);}
+}
 async function notifyArtistEmail(type,data,toEmail,knownPrefs){
   // Same fire-and-forget pattern as notifyAdminEmail, but sends to a
   // specific artist's email instead of the fixed admin inbox. Requires the
@@ -14530,6 +14541,8 @@ async function submitRelease(){
       email:user?.email
     });
     notifyArtistEmail('release_confirmation',{title,artist,isFirstEver:isFirstEverRelease,artworkUrl:artPublicUrl||undefined},user?.email);
+    // tell collaborators who were given an email on the split sheet (the server checks the release is yours and sends the emails)
+    if(insertedRelease?.id&&splitsData&&splitsData.some(x=>x.email))sendSplitInvites(insertedRelease.id);
     // Clear only THIS draft on success — not every draft this artist has
     // saved. Previously this wiped the entire local storage key outright,
     // which would silently destroy any other unrelated, still-unfinished
