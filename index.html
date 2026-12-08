@@ -1120,6 +1120,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 :is(#page-admin,.axm) .ax-who{display:flex;flex-direction:column;gap:2px;min-width:0}
 :is(#page-admin,.axm) .ax-who b{font-weight:600;color:var(--ax-t1);overflow:hidden;text-overflow:ellipsis}
 :is(#page-admin,.axm) .ax-who small,:is(#page-admin,.axm) .ax-sm{font-size:13px;color:var(--ax-t3);overflow:hidden;text-overflow:ellipsis}
+:is(#page-admin,.axm) .ax-rcpt{display:block;margin-bottom:2px;font-size:13px;font-weight:700;color:var(--ax-gold)}
 :is(#page-admin,.axm) .ax-id{font-size:13px;font-weight:700;color:var(--ax-gold);letter-spacing:.01em;white-space:nowrap}
 :is(#page-admin,.axm) .ax-by{font-size:13px;color:var(--ax-t2)}
 :is(#page-admin,.axm) .ax-nw{white-space:nowrap}
@@ -5469,7 +5470,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <div id="adm-renewals-list"></div>
             </section>
             <div class="ax-bar">
-              <input id="subs-search" class="ax-in grow" type="text" placeholder="Search artist, email or account ID…" aria-label="Search payments" oninput="filterSubs()">
+              <input id="subs-search" class="ax-in grow" type="text" placeholder="Search artist, email, account ID or receipt…" aria-label="Search payments" oninput="filterSubs()">
               <div class="ax-chips" id="subs-chips" role="group" aria-label="Filter payments by plan"></div>
               <select id="subs-plan-filter" class="ax-state" aria-hidden="true" tabindex="-1" onchange="filterSubs()">
                 <option value="">All plans</option><option value="solo_paid">Solo</option><option value="artist_plus">Artist+</option><option value="label">Label</option><option value="priority">Priority Distro</option>
@@ -5477,7 +5478,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <button type="button" class="ax-btn" onclick="exportSubsTabCSV()"><i class="ti ti-download"></i> Export</button>
             </div>
             <div class="ax-tw"><table class="ax-tbl">
-              <thead><tr><th>Artist</th><th>Plan</th><th>Billing</th><th class="r">USD</th><th class="r">GHS</th><th>Paystack ref</th><th>Date</th></tr></thead>
+              <thead><tr><th>Artist</th><th>Plan</th><th>Billing</th><th class="r">USD</th><th class="r">GHS</th><th>Receipt / Paystack ref</th><th>Date</th></tr></thead>
               <tbody id="admin-subs-tbody"></tbody>
             </table></div>
           </div>
@@ -15627,6 +15628,7 @@ async function loadAdminSubs(){
       usd:parseFloat(s.amount_usd||0),
       ghs:parseFloat(s.amount_ghs||0),
       ref:s.paystack_ref||'—',
+      no:receiptNo(s.receipt_no),
       date:s.created_at||'',
       isPriority:false
     }));
@@ -15640,6 +15642,7 @@ async function loadAdminSubs(){
       usd:PRIORITY_DISTRO_FEE_USD,
       ghs:0,
       ref:r.priority_ref||'—',
+      no:'',
       date:r.submitted_at||'',
       isPriority:true
     }));
@@ -15682,7 +15685,7 @@ function renderAdminSubsTable(rows){
       +'<td data-l="Billing">'+esc(r.billing)+'</td>'
       +'<td class="r" data-l="USD"><span class="ax-money">$'+r.usd.toFixed(2)+'</span></td>'
       +'<td class="r" data-l="GHS">'+(r.isPriority?'—':'GHS '+r.ghs.toFixed(2))+'</td>'
-      +'<td data-l="Paystack ref"><span class="ax-sm" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere">'+esc(r.ref)+'</span></td>'
+      +'<td data-l="Receipt / ref">'+(r.no?'<b class="ax-rcpt">'+esc(r.no)+'</b>':'')+'<span class="ax-sm" style="display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere">'+esc(r.ref)+'</span></td>'
       +'<td data-l="Date">'+d+'</td></tr>';
   }).join('');
   axChips('subs');
@@ -15691,7 +15694,7 @@ function filterSubs(){
   const q=(document.getElementById('subs-search')?.value||'').toLowerCase();
   const plan=document.getElementById('subs-plan-filter')?.value||'';
   let data=allSubsCache;
-  if(q) data=data.filter(r=>r.name.toLowerCase().includes(q)||r.email.toLowerCase().includes(q)||r.accountId.toLowerCase().includes(q));
+  if(q) data=data.filter(r=>r.name.toLowerCase().includes(q)||r.email.toLowerCase().includes(q)||r.accountId.toLowerCase().includes(q)||(r.no||'').toLowerCase().includes(q)||String(r.ref||'').toLowerCase().includes(q));
   if(plan) data=data.filter(r=>r.plan===plan);
   renderAdminSubsTable(data);
 }
@@ -15699,11 +15702,11 @@ function exportSubsTabCSV(){
   const q=(document.getElementById('subs-search')?.value||'').toLowerCase();
   const plan=document.getElementById('subs-plan-filter')?.value||'';
   let data=allSubsCache;
-  if(q) data=data.filter(r=>r.name.toLowerCase().includes(q)||r.email.toLowerCase().includes(q)||r.accountId.toLowerCase().includes(q));
+  if(q) data=data.filter(r=>r.name.toLowerCase().includes(q)||r.email.toLowerCase().includes(q)||r.accountId.toLowerCase().includes(q)||(r.no||'').toLowerCase().includes(q)||String(r.ref||'').toLowerCase().includes(q));
   if(plan) data=data.filter(r=>r.plan===plan);
   if(!data.length){toast('No subscriptions to export','err');return;}
-  const headers=['Artist','Email','Account ID','Plan','Billing','USD','GHS','Paystack Ref','Date'];
-  const rows=data.map(r=>[r.name,r.email,r.accountId,r.planLabel||r.plan,r.billing,(r.usd||0).toFixed(2),(r.ghs||0).toFixed(2),r.ref,r.date?new Date(r.date).toLocaleDateString('en-GB'):'']);
+  const headers=['Artist','Email','Account ID','Plan','Billing','USD','GHS','Receipt','Paystack Ref','Date'];
+  const rows=data.map(r=>[r.name,r.email,r.accountId,r.planLabel||r.plan,r.billing,(r.usd||0).toFixed(2),(r.ghs||0).toFixed(2),r.no||'',r.ref,r.date?new Date(r.date).toLocaleDateString('en-GB'):'']);
   const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
   const blob=new Blob([csv],{type:'text/csv'});const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download='blakkstone-subscriptions.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
