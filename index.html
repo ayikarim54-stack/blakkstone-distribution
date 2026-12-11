@@ -3537,7 +3537,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <h2 id="pw-pay-h">Before you pay</h2>
         <ul>
           <li><i class="ti ti-lock" aria-hidden="true"></i><span>Secure payment with Paystack</span></li>
-          <li><i class="ti ti-credit-card" aria-hidden="true"></i><span>Card or Mobile Money, charged in GHS. Apple Pay supported.</span></li>
+          <li><i class="ti ti-credit-card" aria-hidden="true"></i><span>Card (or Mobile Money in Ghana), charged in GHS. Apple Pay supported.</span></li>
           <li id="paywall-autocharge-note"><i class="ti ti-refresh" aria-hidden="true"></i><span>One-time payment, no auto-charge</span></li>
           <li class="pw-final"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>No refunds: all payments are final</span></li>
         </ul>
@@ -4880,7 +4880,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <h2 id="ug-pay-h">Before you pay</h2>
           <ul>
             <li><i class="ti ti-lock" aria-hidden="true"></i><span>Secure payment with Paystack</span></li>
-            <li><i class="ti ti-credit-card" aria-hidden="true"></i><span>Card or Mobile Money, charged in GHS. Apple Pay supported.</span></li>
+            <li><i class="ti ti-credit-card" aria-hidden="true"></i><span>Card (or Mobile Money in Ghana), charged in GHS. Apple Pay supported.</span></li>
             <li id="ug-autocharge-note"><i class="ti ti-refresh" aria-hidden="true"></i><span>One-time payment, no auto-charge</span></li>
             <li class="pw-final"><i class="ti ti-alert-triangle" aria-hidden="true"></i><span>No refunds: all payments are final</span></li>
           </ul>
@@ -6107,6 +6107,12 @@ function detectDisplayCurrency(){
 // not a replacement for it. Runs after the page has already shown a reasonable price,
 // and only overrides that guess if a manual choice hasn't already been made and the
 // lookup itself genuinely succeeds. Fails silently to the locale guess on any error.
+// Paystack Mobile Money only works for Ghana numbers, so it is offered at checkout only when the person is in Ghana.
+// If the country could not be detected (lookup blocked or failed) it stays offered, so a real Ghanaian is never locked out of it.
+function payChannels(){
+  const cc=detectedCountryCode;
+  return (cc&&cc!=='GH')?['card','apple_pay']:['mobile_money','card','apple_pay'];
+}
 function updatePayoutMethodVisibility(){
   // Hidden only on a confirmed country outside this set — an unknown/
   // undetected country (null) always shows both, the safe default when
@@ -11583,6 +11589,17 @@ function cancelSmartRedirect(){
   const banner=document.getElementById('sl-redirect-banner');
   if(banner)banner.remove();
 }
+// "12 days to go" under the release date on the coming-soon page. Whole days only: a release date has no time of day.
+function slDaysToGo(releaseDate){
+  if(!releaseDate)return '';
+  const d=new Date(String(releaseDate).slice(0,10)+'T12:00:00');if(isNaN(d))return '';
+  const t=new Date();t.setHours(12,0,0,0);
+  const n=Math.round((d-t)/864e5);
+  if(n>1)return n.toLocaleString()+' days to go';
+  if(n===1)return 'Out tomorrow';
+  if(n===0)return 'Out today';
+  return '';
+}
 function renderSmartLink(r){
   const content=document.getElementById('smartlink-content');
   const isLive=r.status==='live';
@@ -11629,7 +11646,8 @@ function renderSmartLink(r){
     if(priorityUrl)setTimeout(()=>startSmartRedirectCountdown(priorityUrl,r.id,priorityStoreName),0);
   } else {
     const dateStr=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'soon';
-    body='<p style="color:var(--gold);font-size:13px;font-weight:600;margin-bottom:1.25rem;text-align:center">Releasing '+dateStr+'</p>'
+    body='<p style="color:var(--gold);font-size:13px;font-weight:600;margin-bottom:'+(slDaysToGo(r.release_date)?'.25rem':'1.25rem')+';text-align:center">Releasing '+dateStr+'</p>'
+      +(slDaysToGo(r.release_date)?'<p id="sl-days" style="color:#fff;font-size:15px;font-weight:700;margin-bottom:1.25rem;text-align:center">'+esc(slDaysToGo(r.release_date))+'</p>':'')
       +'<div class="fg"><input id="notify-email" type="email" placeholder="your@email.com" style="background:#1a1a1a;border:1px solid rgba(255,255,255,.1);color:#fff;width:100%;padding:10px 12px;border-radius:8px;font-size:14px" onkeydown="if(event.key===\'Enter\')submitNotifyMe(\''+r.id+'\')"></div>'
       +'<button class="btn btn-gold" id="notify-btn" style="width:100%;justify-content:center;margin-top:8px" onclick="submitNotifyMe(\''+r.id+'\')"><i class="ti ti-bell"></i> Notify Me</button>';
   }
@@ -19021,7 +19039,7 @@ async function doPaystack(){
       // What was bought and by whom. If this browser never reports the payment back (the pop-up closes before a Mobile Money
       // approval finishes, the tab is closed, the connection drops), the paystack-webhook function reads this to switch the plan on.
       metadata:{user_id:user?.id||null,plan:_plan,billing:_billing,usd:_usd,upgrade_credit:!!_appliedUpgradeCredit,referral_percent:_appliedReferral?.percent||null,referral_code:refStored()||null,account_email:user?.email||null},
-      channels:['mobile_money','card','apple_pay'],
+      channels:payChannels(),
       onSuccess:function(response){onPaystackSuccess(response.reference||ref,_plan,_billing,_usd,_pesewas,_autoRenew,_appliedReferral,_appliedUpgradeCredit);},
       onCancel:function(){notePayOutcome(ref,'closed');toast('Payment cancelled');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';},
       onError:function(err){notePayOutcome(ref,'error');toast('Payment error: '+(err?.message||'please try again.'),'err');payHint(true);btn.disabled=false;btn.innerHTML='<i class="ti ti-lock"></i> Pay with Paystack';}
