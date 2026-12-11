@@ -6886,6 +6886,7 @@ async function loadProfile(u){
     data=created||newProfile;
   }
   profile=data;
+  maybeSendSignupEmailsAfterConfirm(u,data);
   setTimeout(()=>{try{retryPendingPayment();}catch(e){}},2500);
   setTimeout(maybeShowTermsPrompt,1200);
   claimReferralIfAny(); // attaches a referral link this person arrived with (never blocks sign-in)
@@ -10786,8 +10787,43 @@ async function sendSignupEmails(uid,email,fullName,artistName){
     st[key]=send();
     await st[key];
   };
-  await once('welcome',()=>notifyArtistEmail('welcome',{fullName,artistName},email));
-  await once('admin',()=>notifyAdminEmail('new_signup',{email,fullName,artistName}));
+  // Each email is remembered on the account once it has gone out, so a later login on any device never sends it again
+  // (and if only one of the two failed, only that one is retried).
+  const sentFlags=()=>(user&&user.id===uid&&user.user_metadata)||{};
+  const remember=async(flag)=>{
+    try{
+      if(!(user&&user.id===uid))return;
+      const {data:upd}=await sb.auth.updateUser({data:{[flag]:true}});
+      if(upd&&upd.user)user=upd.user;
+    }catch(e){console.error('Could not remember that the sign-up email was sent:',e);}
+  };
+  await once('welcome',async()=>{
+    if(sentFlags().signup_welcome_sent)return true;
+    const ok=await notifyArtistEmail('welcome',{fullName,artistName},email);
+    if(ok)await remember('signup_welcome_sent');
+    return ok;
+  });
+  await once('admin',async()=>{
+    if(sentFlags().signup_admin_sent)return true;
+    const ok=await notifyAdminEmail('new_signup',{email,fullName,artistName});
+    if(ok)await remember('signup_admin_sent');
+    return ok;
+  });
+}
+// With email confirmation on, nobody is signed in when they sign up, and the profile row may already exist by the time they confirm
+// (the sign-up form or a database trigger made it) — so "no profile yet" cannot be what tells us an account is new.
+// A new account is one whose email was confirmed within the last day and that has not been welcomed yet.
+function maybeSendSignupEmailsAfterConfirm(u,p){
+  try{
+    if(!u||!u.id||!u.email||!u.email_confirmed_at)return;
+    try{if(sessionStorage.getItem('_adminOriginalSession'))return;}catch(e){} // an admin viewing an artist's account must never send that artist's sign-up emails
+    const meta=u.user_metadata||{};
+    if(meta.signup_welcome_sent&&meta.signup_admin_sent)return;
+    const age=Date.now()-new Date(u.email_confirmed_at).getTime();
+    if(!(age>=-120000&&age<=864e5))return;
+    const full=meta.full_name||(p&&p.full_name)||'';
+    sendSignupEmails(u.id,u.email,full,meta.artist_name||(p&&p.artist_name)||full);
+  }catch(e){console.error('Sign-up email check failed:',e);}
 }
 // What the artist's payout emails show: what was asked for, the fee, what actually arrives (also in cedis) and a short reference.
 function payoutMailData(p){
