@@ -382,6 +382,25 @@ html:has(#landing.active),body:has(#landing.active){background:#08080C}
   #landing .lp-q::details-content{transition:none!important}
 }
 #landing.lp-calm *,#landing.lp-calm *::before,#landing.lp-calm *::after{animation:none!important;transition:none!important}
+
+/* ── b106: release progress on Music cards, top releases card, phone polish ── */
+.rg-prog{margin-top:12px}
+.rg-prog-bars{display:flex;gap:4px}
+.rg-prog-bars i{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.14)}
+.rg-prog-bars i.on{background:var(--gold)}
+.rg-prog-txt{display:block;margin-top:7px;font-size:12px;line-height:16px;color:rgba(255,255,255,.6)}
+.rr .rg-prog{max-width:260px;margin-top:8px}
+.ov2-top-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:16px}
+.ov2-top-line{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.ov2-top-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;color:#fff}
+.ov2-top-n{flex:none;font-size:14px;font-variant-numeric:tabular-nums;color:var(--o-t2)}
+.ov2-top-bar{display:block;margin-top:8px;height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.ov2-top-bar i{display:block;height:100%;border-radius:4px;background:rgba(212,175,55,.55)}
+.ov2-top-bar i.first{background:var(--gold)}
+@media(max-width:720px){
+  .rel-tab{padding-top:11px;padding-bottom:11px}
+  .prof-acct{min-height:40px;padding-top:8px;padding-bottom:8px}
+}
 /* ── landing b105: release-date timeline + comparison table ── */
 .lp-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .lp-tl{--x:26%;--min:26%;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,80px);align-items:start;margin-top:clamp(56px,6vw,88px);padding-top:clamp(40px,4.5vw,64px);border-top:1px solid var(--lp-line)}
@@ -3889,6 +3908,14 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <p id="ov-trend-scope-note" class="ov2-fine" style="display:none;margin-bottom:8px">Daily breakdown isn't available per-artist yet — this chart covers all artists on the account.</p>
                 <div id="ov-trend-chart" class="ov2-chart"></div>
               </section>
+              <!-- STREAMS BY RELEASE (only with 2+ releases that have streams logged in the last 30 days) -->
+              <section class="ov2-card" id="ov-top-card" style="display:none" aria-labelledby="ov-top-h">
+                <div class="ov2-row-between ov2-chart-head">
+                  <h2 id="ov-top-h" class="ov2-h3">Top releases, last 30 days</h2>
+                  <span class="ov2-fine">All stores</span>
+                </div>
+                <ol id="ov-top-list" class="ov2-top-list"></ol>
+              </section>
               <!-- YOUR RELEASES -->
               <section aria-labelledby="ov-rels-h">
                 <div class="ov2-rels-head">
@@ -5019,8 +5046,8 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <div class="prof-id">
             <div class="prof-name" id="profile-display-name">--</div>
             <div class="prof-acct" id="profile-account-id" onclick="copyAccountId()" title="Click to copy">—<i class="ti ti-copy" style="font-size:12px;opacity:.5"></i></div>
-            <div class="prof-hint">Your Blakkstone Account ID · Click to copy</div>
-            <div class="prof-hint">Click avatar to change photo</div>
+            <div class="prof-hint">Your Blakkstone Account ID · <span class="tap-word">Click</span> to copy</div>
+            <div class="prof-hint"><span class="tap-word">Click</span> avatar to change photo</div>
             <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
           </div>
         </div>
@@ -8256,7 +8283,16 @@ function releaseGridCard(r){
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
   const reasonHint=needsAttention?'<div class="rg-attn"><i class="ti ti-alert-circle"></i> Tap to see why</div>':'';
   const dt=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-  return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span></div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(r.artist)+'</div><div class="rg-foot">'+(dt?'<span><i class="ti ti-calendar"></i> '+esc(dt)+'</span>':'')+'<span><i class="ti ti-chart-bar"></i> '+(r.streams||0).toLocaleString()+' streams</span></div></div>'+reasonHint+'</div>';
+  return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span></div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(r.artist)+'</div><div class="rg-foot">'+(dt?'<span><i class="ti ti-calendar"></i> '+esc(dt)+'</span>':'')+'<span><i class="ti ti-chart-bar"></i> '+(r.streams||0).toLocaleString()+' streams</span></div>'+relProgress(r)+'</div>'+reasonHint+'</div>';
+}
+// Where a submitted release is on its way to the stores: Submitted → In review → Approved → Live. Shown on in-progress releases only
+// (the same four steps as the Overview's next-release tracker).
+function relProgress(r){
+  const at={pending:1,review:2,approved:3}[r&&r.status];
+  if(!at)return '';
+  const labels=['Submitted','In review','Approved','Live'];
+  let bars='';for(let i=1;i<=4;i++)bars+='<i'+(i<=at?' class="on"':'')+'></i>';
+  return '<div class="rg-prog" role="img" aria-label="Step '+at+' of 4: '+labels[at-1]+'"><span class="rg-prog-bars" aria-hidden="true">'+bars+'</span><span class="rg-prog-txt" aria-hidden="true">Step '+at+' of 4 · '+labels[at-1]+'</span></div>';
 }
 function releaseRow(r){
   if(r.isDraft){
@@ -8272,7 +8308,7 @@ function releaseRow(r){
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
   const reasonHint=needsAttention?'<div style="font-size:11px;color:#f87171;margin-top:2px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-circle" style="font-size:12px"></i> Tap for details</div>':'';
   const streamsDisplay='<div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:700;color:#fff">'+(r.streams||0).toLocaleString()+'</div><div style="font-size:10px;color:rgba(255,255,255,.3)">streams</div></div>';
-  return '<div class="rr" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="r-art">'+art+'</div><div class="r-info"><div class="r-title">'+esc(r.title)+'</div><div class="r-meta">'+esc(r.artist)+' · '+esc(r.genre||'')+' · '+d+'</div>'+reasonHint+'</div>'+streamsDisplay+'<span class="badge '+bc+'">'+bl+'</span><i class="ti ti-chevron-right" style="color:rgba(255,255,255,.2);font-size:16px;flex-shrink:0"></i></div>';
+  return '<div class="rr" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="r-art">'+art+'</div><div class="r-info"><div class="r-title">'+esc(r.title)+'</div><div class="r-meta">'+esc(r.artist)+' · '+esc(r.genre||'')+' · '+d+'</div>'+relProgress(r)+reasonHint+'</div>'+streamsDisplay+'<span class="badge '+bc+'">'+bl+'</span><i class="ti ti-chevron-right" style="color:rgba(255,255,255,.2);font-size:16px;flex-shrink:0"></i></div>';
 }
 async function resumeDraftFromMusic(draftId){
   goPage('submit',null);
@@ -8626,6 +8662,7 @@ async function loadReleases(){
   _cachedDraftsForMusicTab=await loadAllDrafts();
   filterReleasesCombined();
   loadOverviewTrend();
+  loadOverviewTopReleases();
 }
 // ── Refer & earn nudge on the Overview (referral partners only) ──
 // Shown once the partner has a release live: that is the moment they have something to point other artists to.
@@ -8708,6 +8745,8 @@ const OV_STATUS={
   takendown:{label:'Taken down',color:'#9CA3AF'}
 };
 let ovRelFilter='all';   // 'all' | 'live' | 'pending' (= In progress) | 'rejected' (= Inactive) | 'takendown'
+try{if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)document.querySelectorAll('.tap-word').forEach(e=>{e.textContent='Tap';});}catch(_){}
+let _ovTopRows=null;     // per-release stream totals for the last 30 days: [{release_id,n}], null until loaded
 let _ovTrend=null;       // {dates,values,chip} once enough daily stream data has loaded; null = nothing to chart
 const _obDismissedIds=new Set();  // people who clicked the checklist's × (also remembered in this browser, so it does not come back at the next visit)
 
@@ -8796,6 +8835,7 @@ function renderOverviewStats(){
   const trendScopeNote=document.getElementById('ov-trend-scope-note');
   if(trendScopeNote)trendScopeNote.style.display=ovViewingArtist?'block':'none';
   ovRenderTrend();
+  ovRenderTop();
   renderOvReleases();
   const artistWrap=document.getElementById('ov-artist-filter-wrap');
   if(artistWrap)artistWrap.style.display=getOvArtistList().length>1?'':'none';
@@ -9011,6 +9051,35 @@ function ovRenderTrend(){
 let _ovResizeT=null;
 window.addEventListener('resize',()=>{clearTimeout(_ovResizeT);_ovResizeT=setTimeout(()=>{if(_ovTrend){ovDrawChart('ov-trend-chart');ovDrawChart('ov-trend-m');}},120);});
 
+// "Top releases, last 30 days": needs streams logged against at least 2 of the artist's releases, otherwise there is nothing to rank.
+function ovRenderTop(){
+  const card=document.getElementById('ov-top-card'),list=document.getElementById('ov-top-list');
+  if(!card||!list)return;
+  const hide=()=>{card.style.display='none';list.innerHTML='';};
+  if(!_ovTopRows||!_ovTopRows.length)return hide();
+  const byId={};(allRelData||[]).forEach(r=>{byId[r.id]=r;});
+  const rows=_ovTopRows.filter(x=>x.n>0&&byId[x.release_id]&&(!ovViewingArtist||byId[x.release_id].artist===ovViewingArtist))
+    .sort((a,b)=>b.n-a.n).slice(0,3);
+  if(rows.length<2)return hide();
+  const max=rows[0].n;
+  list.innerHTML=rows.map((x,i)=>{
+    const r=byId[x.release_id];
+    return '<li class="ov2-top-row"><span class="ov2-top-line"><span class="ov2-top-title">'+esc(r.title||'Untitled release')+'</span><span class="ov2-top-n">'+x.n.toLocaleString()+'</span></span>'
+      +'<span class="ov2-top-bar" aria-hidden="true"><i style="width:'+Math.max(3,Math.round(x.n/max*100))+'%"'+(i===0?' class="first"':'')+'></i></span></li>';
+  }).join('');
+  card.style.display='block';
+}
+async function loadOverviewTopReleases(){
+  try{
+    if(!user)return;
+    const cutoff=new Date();cutoff.setDate(cutoff.getDate()-30);
+    const {data,error}=await sb.from('stream_entries').select('release_id,total').eq('user_id',activeAccountId()).gte('date',cutoff.toISOString().split('T')[0]);
+    if(error)throw error;
+    const sum={};(data||[]).forEach(e=>{if(e.release_id)sum[e.release_id]=(sum[e.release_id]||0)+(e.total||0);});
+    _ovTopRows=Object.keys(sum).map(k=>({release_id:k,n:sum[k]}));
+  }catch(_){_ovTopRows=null;}
+  ovRenderTop();
+}
 async function loadOverviewTrend(){
   const card=document.getElementById('ov-trend-card');if(!card||!user)return;
   try{
