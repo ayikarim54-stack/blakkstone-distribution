@@ -2411,6 +2411,9 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 #country-restrict-fields,#prev-released-fields{margin-top:.85rem}
 .wz-picks{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:-.25rem 0 .4rem}
 .wz-picks-l{font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:rgba(255,255,255,.35);margin-right:.25rem}
+.wz-date-echo{margin:12px 2px 0;font-size:14px;line-height:1.5;color:rgba(255,255,255,.85)}
+.wz-date-echo:empty{display:none}
+.wz-date-echo.bad{color:#F87171}
 .wz-pick{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.12);background:transparent;color:rgba(255,255,255,.7);font:600 12.5px Inter,sans-serif;cursor:pointer;transition:all .15s}
 .wz-pick:hover{border-color:rgba(212,175,55,.5);color:#fff}
 .wz-pick.active{background:rgba(212,175,55,.14);border-color:var(--gold);color:var(--gold)}
@@ -4317,6 +4320,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <div class="wz-card-h"><span class="wz-ico"><i class="ti ti-calendar-event" aria-hidden="true"></i></span><h3>Release date</h3></div>
             <div class="fg"><label for="r-date">Choose a release date *</label><input id="r-date" type="date" onchange="checkDistroTierMismatch();checkFridayHint();wzSyncDatePicks()"></div>
             <div class="wz-picks" id="wz-date-picks"></div>
+            <p class="wz-date-echo" id="wz-date-echo" aria-live="polite"></p>
             <div id="friday-hint" class="wz-tip wz-tip-gold" style="display:none">
               <i class="ti ti-bulb" aria-hidden="true"></i>
               <div>Most releases go out on <strong>Fridays</strong> — that's when playlists across Spotify, Apple Music, and most other platforms update, giving new releases their best shot at playlist consideration. Worth considering if you don't have a specific reason for this date.</div>
@@ -13303,6 +13307,22 @@ function wzSyncDatePicks(){
     d.setDate(d.getDate()+7);
   }
   box.innerHTML=html;
+  // Say the chosen date in words, so 01/11/2027 can't be read as 1 Nov by one person and 11 Jan by another.
+  const echo=document.getElementById('wz-date-echo');
+  if(echo){
+    const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(cur);
+    const chosen=m?new Date(+m[1],+m[2]-1,+m[3]):null;
+    let txt='',bad=false;
+    if(chosen&&chosen.getFullYear()===+m[1]&&chosen.getMonth()===+m[2]-1){
+      const today=new Date();today.setHours(0,0,0,0);
+      const earliest=new Date(today);earliest.setDate(earliest.getDate()+10);
+      const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MO=['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const fmt=x=>WD[x.getDay()]+' '+x.getDate()+' '+MO[x.getMonth()]+' '+x.getFullYear(); // spelled out here so every browser words it the same way
+      if(chosen<earliest){txt='Too soon. The earliest release date you can pick is '+fmt(earliest)+'.';bad=true;}
+      else{const n=Math.round((chosen-today)/864e5);txt='Release date: '+fmt(chosen)+', '+n+' day'+(n===1?'':'s')+' from today.';}
+    }
+    echo.textContent=txt;echo.classList.toggle('bad',bad);
+  }
 }
 function wzPickDate(iso){
   const el=document.getElementById('r-date');if(!el)return;
