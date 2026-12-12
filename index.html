@@ -5247,7 +5247,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <h2 class="ax-card-t" id="rr-t"><i class="ti ti-calendar-due"></i> Renewal reminders</h2>
                 <label class="ur-switch" for="rr-toggle"><input type="checkbox" id="rr-toggle" onchange="rrToggle(this)" disabled><span class="ur-track" aria-hidden="true"></span><span id="rr-state">Loading…</span></label>
               </div>
-              <p class="ur-lead">Emails people on a paid plan 30 days, 7 days and 1 day before it ends, and once after it ended. Never sent to accounts that renew by themselves, team members, admins, or anyone who turned them off. Each reminder goes out once per plan end date.</p>
+              <p class="ur-lead">Emails people on a paid plan 30 days, 7 days and 1 day before it ends, and once after it ended. Accounts that renew by themselves only get the &ldquo;ended&rdquo; email, and only when their renewal never went through and the 3 grace days have passed. Never sent to team members, admins, or anyone who turned them off. Each reminder goes out once per plan end date.</p>
               <div class="ur-stats">
                 <div><b id="rr-due">—</b><span>would get an email today</span></div>
                 <div><b id="rr-week">—</b><span>sent in the last 7 days</span></div>
@@ -5259,6 +5259,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <button class="btn btn-ghost btn-sm" onclick="rrPreview(7)">7 days</button>
                 <button class="btn btn-ghost btn-sm" onclick="rrPreview(1)">1 day</button>
                 <button class="btn btn-ghost btn-sm" onclick="rrPreview(0)">Ended</button>
+                <button class="btn btn-ghost btn-sm" onclick="rrPreview(0,true)" title="The email an automatic-renewal account gets when its renewal never went through and the 3 grace days ran out">Ended (auto-renew)</button>
               </div>
               <div class="ur-msg" id="rr-msg" role="status"></div>
             </section>
@@ -15176,10 +15177,10 @@ async function rrToggle(el){
   rrMsg(want?'Renewal reminders are on. The next daily run sends up to 60 emails.':'Renewal reminders are off. Nothing will be sent.');
   toast(want?'Renewal reminders are on':'Renewal reminders are off','success');
 }
-async function rrPreview(step){
+async function rrPreview(step,auto){
   rrMsg('Sending preview…');
   try{
-    const r=await sb.functions.invoke('renewal-reminders',{body:{preview:step}});
+    const r=await sb.functions.invoke('renewal-reminders',{body:auto?{preview:step,auto:true}:{preview:step}});
     if(r.error||!r.data||!r.data.ok){rrMsg('Could not send the preview. Is the renewal-reminders function deployed and CRON_SECRET set?',true);return;}
     rrMsg('Preview sent to '+r.data.sentTo+'. Check your inbox.');
   }catch(e){rrMsg('Could not send the preview.',true);}
