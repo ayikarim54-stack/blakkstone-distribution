@@ -1163,6 +1163,16 @@ tr:hover td{background:rgba(255,255,255,.02)}
 :is(#page-admin,.axm) .ax-chips{display:flex;gap:6px;flex-wrap:wrap}
 :is(#page-admin,.axm) .ax-chip{appearance:none;font:inherit;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--ax-line2);background:transparent;color:var(--ax-t2);font-size:13px;font-weight:600;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
 :is(#page-admin,.axm) .ax-chip:hover{background:rgba(255,255,255,.06);color:#fff}
+:is(#page-admin,.axm) .ax-chips.ax-rchips{margin:4px 0 0;gap:8px}
+:is(#page-admin,.axm) .ax-rchip{height:auto;min-height:36px;padding:8px 13px;text-align:left;line-height:1.35;border-radius:12px}
+:is(#page-admin,.axm) .ax-chip.due{border-style:dashed}
+:is(#page-admin,.axm) .ax-wait{display:block;white-space:normal;max-width:230px;margin-top:2px;font-size:12.5px;font-weight:600;color:var(--ax-t3)}
+:is(#page-admin,.axm) .ax-wait.hot{color:#f87171}
+:is(#page-admin,.axm) .ax-wait.ok{color:#d4af37}
+:is(#page-admin,.axm) .axm-keys{margin:10px 0 0;font-size:12.5px;color:var(--ax-t3)}
+:is(#page-admin,.axm) .axm-keys kbd{font:600 11px/1 'Inter',sans-serif;padding:2px 6px;border:1px solid var(--ax-line2);border-radius:5px;color:var(--ax-t2)}
+:is(#page-admin,.axm) .ax-btn.armed{outline:2px solid #d4af37;outline-offset:2px}
+@media (pointer:coarse){:is(#page-admin,.axm) .axm-keys{display:none}}
 :is(#page-admin,.axm) .ax-chip b{font-weight:700;font-size:12px;color:var(--ax-t3)}
 :is(#page-admin,.axm) .ax-chip[aria-pressed=true]{background:rgba(212,175,55,.14);border-color:rgba(212,175,55,.55);color:var(--ax-gold)}
 :is(#page-admin,.axm) .ax-chip[aria-pressed=true] b{color:var(--ax-gold)}
@@ -5962,6 +5972,24 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 </div>
 
 <!-- DISTRIBUTION PACKAGE MODAL (admin) — everything needed to actually send a release to ONErpm or any other DSP aggregator -->
+<div class="overlay axm" id="reason-overlay" style="z-index:720" onclick="if(event.target===this)axReasonClose(null)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reason-title" style="max-width:540px">
+    <div class="axm-h">
+      <span class="axm-ico" aria-hidden="true"><i class="ti ti-message-2"></i></span>
+      <div class="axm-t"><h3 id="reason-title">Send this release back</h3><p class="axm-sub opt" id="reason-sub"></p></div>
+      <button type="button" class="axm-x" onclick="axReasonClose(null)" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div style="padding:16px 24px 22px">
+    <div class="ax-chips ax-rchips" id="reason-chips" role="group" aria-label="Quick reasons"></div>
+    <label class="ax-lab" for="reason-text" style="display:block;margin:12px 0 6px;font-size:13px;font-weight:600">Reason (shown to the artist)</label>
+    <textarea id="reason-text" class="ax-in" maxlength="1000" style="width:100%;min-height:92px;resize:vertical" placeholder="Say what needs to change"></textarea>
+    <div class="axm-acts" style="margin-top:14px;justify-content:flex-end">
+      <button type="button" class="ax-btn" onclick="axReasonClose(null)">Cancel</button>
+      <button type="button" class="ax-btn danger" id="reason-go" onclick="axReasonOk()"><i class="ti ti-check"></i> Confirm</button>
+    </div>
+    </div>
+  </div>
+</div>
 <div class="overlay axm" id="distribution-overlay">
   <div class="modal dist" role="dialog" aria-modal="true" aria-labelledby="distribution-title">
     <div class="axm-h">
@@ -12658,6 +12686,7 @@ function copyTrackUrlForSupport(url){
 // The same status change as the dropdown in the list, with the reason typed in the panel instead of a pop-up box.
 function distDecisionHtml(r){
   const st=r.status||'pending';
+  _distCur={id:r.id,status:st};_distArm=null;
   const b=(label,icon,status,kind,reason)=>'<button type="button" class="ax-btn'+(kind?' '+kind:'')+'" data-dec="'+status+'" onclick="distDecide(\''+r.id+'\',\''+status+'\','+(reason?'true':'false')+')"><i class="ti '+icon+'"></i> '+label+'</button>';
   let btns='';
   if(st==='pending')btns=b('Start review','ti-eye-check','review')+b('Approve','ti-check','approved','primary')+b('Send back','ti-x','rejected','danger',true);
@@ -12667,7 +12696,8 @@ function distDecisionHtml(r){
   else btns=b('Reopen as pending','ti-rotate','pending');
   return '<div class="axm-dec" id="dist-decision"><div class="axm-dec-h">Decision. Currently '+esc(AX_REL_LABEL[st]||st)+'</div><div class="axm-dec-b">'+btns
     +'<button type="button" class="ax-btn" onclick="closeDistributionModal();openArtistModal(\''+r.user_id+'\','+jsArg(r.profiles?.artist_name||r.profiles?.full_name||r.artist||'Artist')+')"><i class="ti ti-user"></i> Open artist</button></div>'
-    +'<div class="axm-dec-r" id="dist-reason-box"><label class="ax-lab" for="dist-reason" id="dist-reason-l">Reason (shown to the artist)</label><textarea id="dist-reason" class="ax-in" maxlength="1000" placeholder="Say what needs to change"></textarea>'
+    +'<p class="axm-keys"><kbd>A</kbd> approve (press twice) &nbsp;<kbd>R</kbd> send back &nbsp;<kbd>N</kbd> next waiting &nbsp;<kbd>P</kbd> previous</p>'
+    +'<div class="axm-dec-r" id="dist-reason-box"><div class="ax-chips ax-rchips" id="dist-reason-chips" role="group" aria-label="Quick reasons"></div><label class="ax-lab" for="dist-reason" id="dist-reason-l">Reason (shown to the artist)</label><textarea id="dist-reason" class="ax-in" maxlength="1000" placeholder="Say what needs to change"></textarea>'
     +'<button type="button" class="ax-btn danger" id="dist-reason-go" onclick="distConfirmReason(\''+r.id+'\')"><i class="ti ti-check"></i> Confirm</button></div></div>';
 }
 let _distPendingStatus=null;
@@ -12678,6 +12708,7 @@ function distDecide(id,status,needsReason){
     box.classList.add('on');
     const l=document.getElementById('dist-reason-l');if(l)l.textContent=status==='takendown'?'Why is it being taken down? (shown to the artist)':'What needs to change? (shown to the artist)';
     const go=document.getElementById('dist-reason-go');if(go)go.innerHTML='<i class="ti ti-check"></i> '+(status==='takendown'?'Take down':'Send back');
+    const ch=document.getElementById('dist-reason-chips');if(ch)ch.innerHTML=axReasonChipsHtml(status==='takendown'?'takendown':'rejected','dist-reason');
     setTimeout(()=>document.getElementById('dist-reason')?.focus(),30);
     return;
   }
@@ -15030,10 +15061,10 @@ function axChips(kind){
   const c=AX_FILTERS[kind];const box=document.getElementById(c.chips);if(!box)return;
   const cur=document.getElementById(c.sel)?.value||'';
   const list=c.list()||[];const n={};list.forEach(x=>{const k=c.key(x);n[k]=(n[k]||0)+1;});
-  const chip=(val,label,count)=>'<button type="button" class="ax-chip" aria-pressed="'+(cur===val)+'" onclick="axSetFilter(\''+kind+'\',\''+val+'\')">'+esc(label)+' <b>'+count+'</b></button>';
-  box.innerHTML=chip('','All',list.length)+c.order.map(k=>chip(k,c.label[k],n[k]||0)).join('');
+  const chip=(val,label,count)=>'<button type="button" class="ax-chip" aria-pressed="'+(cur===val&&!(kind==='rel'&&_relDue))+'" onclick="axSetFilter(\''+kind+'\',\''+val+'\')">'+esc(label)+' <b>'+count+'</b></button>';
+  box.innerHTML=chip('','All',list.length)+c.order.map(k=>chip(k,c.label[k],n[k]||0)).join('')+(kind==='rel'?axDueChipsHtml():'');
 }
-function axSetFilter(kind,val){const c=AX_FILTERS[kind];const s=document.getElementById(c.sel);if(!s)return;s.value=val;c.fn();}
+function axSetFilter(kind,val){const c=AX_FILTERS[kind];const s=document.getElementById(c.sel);if(!s)return;s.value=val;if(kind==='rel')_relDue='';c.fn();}
 // "3 selected" bar above the releases and payouts tables
 function axSyncBulk(kind){
   const cb=kind==='rel'?'.rel-cb':'.payout-cb';
@@ -15047,7 +15078,8 @@ function axSyncBulk(kind){
 document.addEventListener('keydown',function(e){
   if(e.key!=='Escape')return;
   const open=id=>{const el=document.getElementById(id);return !!el&&el.classList.contains('open');};
-  if(open('admin-delete-user-overlay'))closeAdminDeleteUserModal();
+  if(open('reason-overlay'))axReasonClose(null);      // the reason box sits on top of everything else, so it closes first
+  else if(open('admin-delete-user-overlay'))closeAdminDeleteUserModal();
   else if(open('imp-confirm-overlay'))closeImpersonateConfirm();
   else if(open('echeck-overlay'))closeEmailCheck();
   else if(open('distribution-overlay'))closeDistributionModal();
@@ -15388,8 +15420,8 @@ async function loadAdminActionQueue(){
   try{
     const renewalCutoff=new Date(Date.now()+14*24*60*60*1000).toISOString();
     const [{data:releases},{data:payouts},{data:messages},{data:deletions},{data:takedowns},{data:renewals},{data:liveReleases},{data:liveTracks}]=await Promise.all([
-      sb.from('releases').select('id').in('status',['pending','review']),
-      Promise.resolve(sb.from('payouts').select('id').eq('status','pending')).catch(()=>({data:[]})),
+      sb.from('releases').select('id,status,submitted_at,release_date').in('status',['pending','review','approved']),
+      Promise.resolve(sb.from('payouts').select('id,created_at').eq('status','pending')).catch(()=>({data:[]})),
       sb.from('messages').select('id,deleted_by_admin').eq('direction','in').is('read_at',null),
       Promise.resolve(sb.from('account_deletion_requests').select('id').eq('status','pending')).catch(()=>({data:[]})),
       Promise.resolve(sb.from('release_takedown_requests').select('id').eq('status','pending')).catch(()=>({data:[]})),
@@ -15407,19 +15439,26 @@ async function loadAdminActionQueue(){
       const tracks=tracksByRelease[r.id];
       return tracks&&tracks.length?tracks.some(t=>!t.isrc):!r.isrc;
     });
+    const waitingRel=(releases||[]).filter(r=>r.status==='pending'||r.status==='review');
+    const oldestOf=(rows,f)=>{let m=null;rows.forEach(r=>{const d=axDaysSince(r[f]);if(d!==null&&(m===null||d>m))m=d;});return m;};
+    const oldestTxt=m=>m!==null&&m>=1?'. Oldest has waited '+axDaysText(m):'';
+    const atRisk=waitingRel.filter(r=>axRelDue(r)==='risk');
+    const goingLive=(releases||[]).filter(r=>axRelDue(r)==='soon');
     const items=[
-      {label:'Pending releases',sub:'Waiting for you to review',count:(releases||[]).length,tab:'releases',icon:'ti-music',tone:'warn'},
-      {label:'Pending payouts',sub:'Artists waiting to be paid',count:(payouts||[]).length,tab:'payouts',icon:'ti-wallet',tone:'bad'},
+      {label:'Releases due soon, not reviewed',sub:'Release date is within 3 days (or has passed)',count:atRisk.length,tab:'releases',icon:'ti-alarm',tone:'bad',due:'risk'},
+      {label:'Pending releases',sub:'Waiting for you to review'+oldestTxt(oldestOf(waitingRel,'submitted_at')),count:waitingRel.length,tab:'releases',icon:'ti-music',tone:'warn'},
+      {label:'Going live within 7 days',sub:'Approved, they publish on their date',count:goingLive.length,tab:'releases',icon:'ti-rocket',tone:'info',due:'soon'},
+      {label:'Pending payouts',sub:'Artists waiting to be paid'+oldestTxt(oldestOf(payouts||[],'created_at')),count:(payouts||[]).length,tab:'payouts',icon:'ti-wallet',tone:'bad'},
       {label:'Unread messages',sub:'From artists',count:(messages||[]).filter(m=>!m.deleted_by_admin).length,tab:'messages',icon:'ti-message',tone:'info'},
       {label:'Deletion requests',sub:'Accounts to remove by hand',count:(deletions||[]).length,tab:'notifications',icon:'ti-user-x',tone:'orange'},
       {label:'Takedown requests',sub:'Releases to pull from the stores',count:(takedowns||[]).length,tab:'notifications',icon:'ti-broadcast-off',tone:'warn'},
       {label:'Renewals due in 14 days',sub:'Plans that end soon',count:(renewals||[]).length,tab:'subs',icon:'ti-calendar-due',tone:'warn'},
       {label:'Live releases missing an ISRC',sub:'Add the code to each track',count:missingIsrc.length,tab:'releases',icon:'ti-barcode',tone:'violet'}
     ];
-    const total=items.reduce((a,i)=>a+i.count,0);
-    container.innerHTML=total===0
-      ?'<div class="ax-empty ok"><i class="ti ti-circle-check"></i> All caught up — nothing needs attention.</div>'
-      :items.filter(i=>i.count>0).map(i=>'<button type="button" class="ax-q" data-tone="'+i.tone+'" onclick="switchAdminTab(\''+i.tab+'\',findAdminTabEl(\''+i.tab+'\'))"><span class="ax-q-ico"><i class="ti '+i.icon+'"></i></span><span class="ax-q-txt"><b>'+i.label+'</b><small>'+i.sub+'</small></span><span class="ax-q-n">'+i.count+'</span><i class="ti ti-chevron-right"></i></button>').join('');
+    const total=items.filter(i=>!i.info).reduce((a,i)=>a+i.count,0);   // 'going live' is good news, so it never stops the 'all caught up' message
+    const rowHtml=i=>'<button type="button" class="ax-q" data-tone="'+i.tone+'" onclick="switchAdminTab(\''+i.tab+'\',findAdminTabEl(\''+i.tab+'\'))'+(i.due?';_relDue=\'\';axSetDue(\''+i.due+'\')':'')+'"><span class="ax-q-ico"><i class="ti '+i.icon+'"></i></span><span class="ax-q-txt"><b>'+i.label+'</b><small>'+i.sub+'</small></span><span class="ax-q-n">'+i.count+'</span><i class="ti ti-chevron-right"></i></button>';
+    const shown=items.filter(i=>i.count>0).map(rowHtml).join('');
+    container.innerHTML=total===0?'<div class="ax-empty ok"><i class="ti ti-circle-check"></i> All caught up — nothing needs attention.</div>'+shown:shown;
   }catch(e){
     console.warn('loadAdminActionQueue:',e);
     container.innerHTML=axEmpty('ti-alert-circle','Could not load.','err');
@@ -15707,7 +15746,7 @@ async function loadAdminReleases(){
 }
 function renderAdminReleases(data){
   const tbody=document.getElementById('admin-tbody');if(!tbody)return;
-  if(!data.length){tbody.innerHTML=axMsgRow(7,'No releases found.');axChips('rel');axSyncBulk('rel');return;}
+  if(!data.length){_relOrderIds=[];tbody.innerHTML=axMsgRow(7,'No releases found.');axChips('rel');axSyncBulk('rel');return;}
   tbody.innerHTML=data.map(r=>{
     const pName=r.profiles?.artist_name||r.profiles?.full_name||'—';const accId=r.profiles?.account_id||'—';
     const sub=r.submitted_at?new Date(r.submitted_at).toLocaleDateString('en-GB'):'—';
@@ -15719,7 +15758,7 @@ function renderAdminReleases(data){
       +'<td class="ax-c-sel"><input type="checkbox" class="ax-cb rel-cb" data-id="'+r.id+'" aria-label="Select '+ttl+'" onchange="axSyncBulk(\'rel\')"></td>'
       +'<td class="ax-c-main" data-l="Release"><div class="ax-rel ax-rel-open" role="button" tabindex="0" aria-label="Review '+ttl+'" onclick="openDistributionModal(\''+r.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openDistributionModal(\''+r.id+'\')}">'+cover+'<div class="ax-who"><b>'+esc(r.title)+(r.is_priority?'<span class="ax-tag"><i class="ti ti-bolt"></i> PRIORITY</span>':'')+'</b><span class="ax-by">'+esc(pName)+' · <span class="ax-id">'+esc(accId)+'</span></span>'+((r.genre||note)?'<small>'+esc(r.genre||'')+(r.genre&&note?' · ':'')+(note?'Note: '+esc(note):'')+'</small>':'')+'</div></div></td>'
       +'<td data-l="Status"><select class="ax-pillsel" data-s="'+esc(r.status||'')+'" aria-label="Status of '+ttl+'" onchange="updateStatus(\''+r.id+'\',this.value,this)">'+axOpts(AX_REL_LABEL,r.status)+'</select></td>'
-      +'<td data-l="Dates"><div class="ax-dates"><span><small>Submitted</small>'+sub+'</span><span><small>Release</small>'+rd+'</span></div></td>'
+      +'<td data-l="Dates"><div class="ax-dates"><span><small>Submitted</small>'+sub+'</span><span><small>Release</small>'+rd+'</span>'+axWaitHtml(r)+'</div></td>'
       +'<td class="r" data-l="Streams"><input type="number" class="ax-in ax-num" value="'+(r.streams||0)+'" min="0" aria-label="Streams for '+ttl+'" onchange="updateField(\''+r.id+'\',\'streams\',this.value)"></td>'
       +'<td class="r" data-l="Earnings ($)"><input type="number" class="ax-in ax-num" value="'+(r.earnings||0)+'" min="0" step="0.01" aria-label="Earnings for '+ttl+'" onchange="updateField(\''+r.id+'\',\'earnings\',this.value)"></td>'
       +'<td class="ax-c-act r"><div class="ax-acts">'
@@ -15729,6 +15768,7 @@ function renderAdminReleases(data){
         +'<button type="button" class="ax-ib danger" title="Delete this release" aria-label="Delete this release" onclick="deleteRelease(\''+r.id+'\')"><i class="ti ti-trash"></i></button>'
       +'</div></td></tr>';
   }).join('');
+  _relOrderIds=data.map(r=>r.id);
   axChips('rel');axSyncBulk('rel');
 }
 function filterReleases(){
@@ -15736,6 +15776,7 @@ function filterReleases(){
   let data=allReleasesCache;
   if(q) data=data.filter(r=>(r.title||'').toLowerCase().includes(q)||(r.artist||'').toLowerCase().includes(q)||((r.profiles?.artist_name||r.profiles?.full_name||'')).toLowerCase().includes(q));
   if(st) data=data.filter(r=>r.status===st);
+  if(_relDue) data=data.filter(r=>axRelDue(r)===_relDue);
   const sort=document.getElementById('rel-sort')?.value||'new';
   if(sort!=='new'){
     const t=v=>{const n=v?new Date(v).getTime():NaN;return isNaN(n)?Infinity:n;};   // no date sorts last
@@ -15799,6 +15840,135 @@ function notifyFansReleaseLive(id,rel){
     }catch(e){console.error('Fan notification error (release status update itself already succeeded):',e);}
   })();
 }
+
+// ── ADMIN REVIEW HELPERS (b109): quick reasons, waiting time, due-soon filter, keyboard keys ──
+// The one-tap reasons only fill the box: the admin can still edit or replace the words before confirming.
+const AX_REASONS={
+  rejected:['The cover art must be square, at least 3000×3000 px, JPG or PNG.','There is a problem with the audio file. Please upload a clean master (WAV or FLAC).','Some release details are missing or do not match the audio (title, artist or credits).','The release date is too soon. Please pick a date at least 10 days away.','The cover art has text or logos that the stores will not accept.'],
+  takendown:['Taken down at the artist\'s request.','A rights or copyright issue was reported.']
+};
+function axReasonChipsHtml(status,taId){
+  const list=AX_REASONS[status]||[];
+  return list.map(t=>'<button type="button" class="ax-chip ax-rchip" data-r="'+esc(t)+'" onclick="axPickReason(this,\''+taId+'\')">'+esc(t)+'</button>').join('');
+}
+function axPickReason(btn,taId){
+  const ta=document.getElementById(taId);if(!ta)return;
+  const t=btn.dataset.r||'';const cur=ta.value.trim();
+  if(!cur.includes(t))ta.value=(cur?cur+' ':'')+t;
+  ta.focus();
+}
+let _reasonResolve=null,_reasonFrom=null;
+function axAskReason(status,count,bulk){
+  return new Promise(res=>{
+    const ov=document.getElementById('reason-overlay');
+    if(!ov){res(null);return;}
+    if(_reasonResolve){const old=_reasonResolve;_reasonResolve=null;old(null);}
+    _reasonResolve=res;_reasonFrom=document.activeElement;
+    const down=status==='takendown',n=count||1;
+    document.getElementById('reason-title').textContent=down?(n>1?'Take down '+n+' releases':'Take down this release'):(n>1?'Send back '+n+' releases':'Send this release back');
+    document.getElementById('reason-sub').textContent=n>1?'All '+n+' artists will get the same reason.':'The artist will see this reason.';
+    document.getElementById('reason-go').innerHTML='<i class="ti ti-check"></i> '+(down?'Take down':'Send back');
+    document.getElementById('reason-chips').innerHTML=axReasonChipsHtml(status,'reason-text');
+    const ta=document.getElementById('reason-text');ta.value='';
+    ov.classList.add('open');setTimeout(()=>ta.focus(),30);
+  });
+}
+function axReasonClose(val){
+  const ov=document.getElementById('reason-overlay');if(ov)ov.classList.remove('open');
+  const r=_reasonResolve;_reasonResolve=null;
+  if(_reasonFrom&&_reasonFrom.focus){try{_reasonFrom.focus();}catch(e){}}
+  _reasonFrom=null;
+  if(r)r(val);
+}
+function axReasonOk(){
+  const ta=document.getElementById('reason-text');const v=(ta.value||'').trim();
+  if(!v){toast('A reason is required for this status','err');ta.focus();return;}
+  axReasonClose(v);
+}
+// Escape closes only this box (the window behind it stays open); Ctrl/Cmd+Enter confirms from the text box.
+document.addEventListener('keydown',function(e){
+  const ov=document.getElementById('reason-overlay');if(!ov||!ov.classList.contains('open'))return;
+  if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();axReasonClose(null);}
+  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();axReasonOk();}
+},true);
+
+document.addEventListener('keydown',function(e){      // the same Ctrl/Cmd+Enter in the review panel's own reason box
+  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target&&e.target.id==='dist-reason'&&_distCur){e.preventDefault();distConfirmReason(_distCur.id);}
+});
+// Days between today (local midnight) and a release date; negative = already past; null = no date.
+function axDaysUntil(d){
+  if(!d)return null;
+  const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return null;
+  const t=new Date(+m[1],+m[2]-1,+m[3]).getTime(),n=new Date();
+  return Math.round((t-new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime())/864e5);
+}
+function axDaysSince(iso){
+  if(!iso)return null;const t=new Date(iso).getTime();if(isNaN(t))return null;
+  return Math.max(0,Math.floor((Date.now()-t)/864e5));
+}
+function axDaysText(n){return n===0?'today':n===1?'1 day':n+' days';}
+function axRelDue(r){      // 'risk' = still waiting for review and due within 3 days (or late); 'soon' = approved and due within 7 days
+  const st=r.status,d=axDaysUntil(r.release_date);if(d===null)return '';
+  if((st==='pending'||st==='review')&&d<=3)return 'risk';
+  if(st==='approved'&&d<=7)return 'soon';
+  return '';
+}
+function axWaitHtml(r){
+  const due=axRelDue(r),d=axDaysUntil(r.release_date);
+  if(due==='risk')return '<span class="ax-wait hot">'+(d<0?'Release date has passed':d===0?'Due to release today':d===1?'Due to release tomorrow':'Due to release in '+d+' days')+', not reviewed</span>';
+  if(due==='soon')return '<span class="ax-wait ok">'+(d<=0?'Goes live today':d===1?'Goes live tomorrow':'Goes live in '+d+' days')+'</span>';
+  if(r.status==='pending'||r.status==='review'){const w=axDaysSince(r.submitted_at);if(w!==null&&w>=1)return '<span class="ax-wait">Waiting '+axDaysText(w)+'</span>';}
+  return '';
+}
+let _relDue='';
+let _relOrderIds=[];
+function axSetDue(v){
+  _relDue=(_relDue===v)?'':v;
+  const s=document.getElementById('rel-status-filter');if(s)s.value='';
+  filterReleases();
+}
+function axDueChipsHtml(){
+  const list=allReleasesCache||[];let risk=0,soon=0;list.forEach(r=>{const k=axRelDue(r);if(k==='risk')risk++;else if(k==='soon')soon++;});
+  const chip=(v,label,n)=>'<button type="button" class="ax-chip due" aria-pressed="'+(_relDue===v)+'" onclick="axSetDue(\''+v+'\')">'+label+' <b>'+n+'</b></button>';
+  return chip('risk','Due soon, not reviewed',risk)+chip('soon','Going live within 7 days',soon);
+}
+// Review-panel keys: A approve (press twice, so one stray key never e-mails an artist), R send back, N next waiting release, P previous.
+let _distCur=null,_distArm=null,_distArmTimer=null;
+function axDistNext(dir){
+  const waiting=id=>{const r=adminRelease(id);return !!r&&(r.status==='pending'||r.status==='review');};
+  const ids=_relOrderIds.slice();if(!ids.length)return null;
+  const cur=_distCur?ids.indexOf(_distCur.id):-1,n=ids.length;
+  for(let k=1;k<=n;k++){
+    const i=cur<0?(dir>0?k-1:n-k):((cur+dir*k)%n+n)%n;
+    if(ids[i]!==(_distCur&&_distCur.id)&&waiting(ids[i]))return ids[i];
+  }
+  return null;
+}
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+  const ov=document.getElementById('distribution-overlay');if(!ov||!ov.classList.contains('open'))return;
+  const ro=document.getElementById('reason-overlay');if(ro&&ro.classList.contains('open'))return;
+  const t=e.target;if(t&&(/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName)||t.isContentEditable)&&e.key!=='Escape'){if(!(t.tagName==='BUTTON'&&['a','r','n','p'].indexOf(e.key.toLowerCase())>=0))return;}
+  const k=e.key.toLowerCase();if(['a','r','n','p'].indexOf(k)<0)return;
+  if(!_distCur||_distBusy)return;
+  e.preventDefault();
+  const dec=s=>document.querySelector('#dist-decision [data-dec="'+s+'"]');
+  if(k==='a'){
+    const b=dec('approved');
+    if(!b){toast('Approve is not available while this release is '+(AX_REL_LABEL[_distCur.status]||_distCur.status).toLowerCase(),'err');return;}
+    const key=_distCur.id+':approved';
+    if(_distArm===key){clearTimeout(_distArmTimer);_distArm=null;b.classList.remove('armed');distApply(_distCur.id,'approved',null);return;}
+    _distArm=key;b.classList.add('armed');toast('Press A again to approve','ok');
+    clearTimeout(_distArmTimer);_distArmTimer=setTimeout(()=>{_distArm=null;b.classList.remove('armed');},4000);
+  }else if(k==='r'){
+    _distArm=null;if(!dec('rejected')){toast('Send back is not available for this release','err');return;}
+    distDecide(_distCur.id,'rejected',true);
+  }else{
+    _distArm=null;const id=axDistNext(k==='n'?1:-1);
+    if(!id){toast('No other release is waiting in this list','err');return;}
+    openDistributionModal(id);
+  }
+});
 async function bulkStatusUpdate(status){
   const checked=Array.from(document.querySelectorAll('.rel-cb:checked')).map(c=>c.dataset.id);
   if(!checked.length){toast('Select releases first','err');return;}
@@ -15806,7 +15976,7 @@ async function bulkStatusUpdate(status){
   let reason=null;
   if(needsReason){
     const label=status==='rejected'?'rejecting':'taking down';
-    reason=prompt('Why are you '+label+' these '+checked.length+' release(s)? This will be shown to each artist.');
+    reason=await axAskReason(status,checked.length,true);
     if(reason===null)return;
     reason=reason.trim();
     if(!reason){toast('A reason is required for this status','err');return;}
@@ -15884,7 +16054,7 @@ async function updateStatus(id,status,sel,presetReason){
     if(!reason){toast('A reason is required for this status','err');return;}
   } else if(needsReason){
     const label=status==='rejected'?'rejecting':'taking down';
-    reason=prompt('Why are you '+label+' this release? This will be shown to the artist.');
+    reason=await axAskReason(status,1);
     if(reason===null){
       // Admin cancelled — revert the dropdown to whatever it was before this change
       const r=adminRelease(id);
