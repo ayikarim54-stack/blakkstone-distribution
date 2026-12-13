@@ -534,6 +534,13 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
 .au-forgot .au-link{padding:10px 4px;margin:-10px -4px}   /* the padding makes the tap area bigger without moving the text: the negative margin takes it back */
 .au-link{padding:6px 4px;margin:-6px -4px;border:0;background:none;font:inherit;font-weight:600;color:var(--au-gold2);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s}
 .au-link:hover{text-decoration-color:currentColor}
+.au-hint{margin:-8px 0 14px;font-size:14px;line-height:1.5;color:var(--au-body)}
+.au-hint[hidden]{display:none}
+.au-hint strong{color:var(--au-text);font-weight:600;word-break:break-all}
+.au-hint .au-link{margin-left:6px}
+.au-link[disabled]{color:var(--au-dim);cursor:default;text-decoration:none}
+.au-note p.au-status{min-height:1.6em;margin-top:2px}
+.au-note p.au-status.bad{color:#ff8a80}
 .au-terms{display:none;margin:10px 0 0;text-align:center;font-size:13px;line-height:18px;color:var(--au-dim)}
 .au-terms.on{display:block}
 .au-terms a{color:var(--au-gold2);font-weight:600;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px}
@@ -3511,7 +3518,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     <div class="au-form-col">
       <div class="au-card">
         <h1 class="au-title" id="auth-title">Create your account</h1>
-        <p class="au-sub" id="auth-sub">Start distributing your music globally.</p>
+        <p class="au-sub" id="auth-sub">Free to join. You only pick a plan when you submit a release.</p>
         <div id="signup-fields">
           <div class="au-row">
             <div class="au-field"><label for="fn">First name</label><input id="fn" type="text" placeholder="Kwame" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('ln').focus()"></div>
@@ -3528,6 +3535,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           </div>
         </div>
         <div class="au-field"><label for="em">Email</label><input id="em" type="email" placeholder="you@email.com" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter'){authMode==='forgot'?doAuth():document.getElementById('pw').focus()}"></div>
+        <p class="au-hint" id="em-hint" role="status" aria-live="polite" hidden></p>
         <div id="pw-field-group">
           <div class="au-field"><label for="pw">Password</label>
             <div class="au-pw">
@@ -3562,6 +3570,8 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     <p>We sent a confirmation link to <strong id="confirm-email"></strong>. Click the link to activate your account, then log in.</p>
     <button type="button" class="au-btn au-btn-gold" onclick="showAuth('login')">Go to Login</button>
     <p class="au-small">Didn't get it? Check your spam folder.</p>
+    <p class="au-small"><button type="button" class="au-link" id="confirm-resend" onclick="resendConfirmEmail()">Resend email</button></p>
+    <p class="au-small au-status" id="confirm-resend-msg" role="status" aria-live="polite"></p>
     <p class="au-small">Wrong address? <button type="button" class="au-link" onclick="showAuth('signup')">Go back</button></p>
   </div>
 </div>
@@ -6734,7 +6744,7 @@ function showAuth(mode){
   if(forgotLink) forgotLink.style.display=(mode==='login')?'block':'none';
   document.getElementById('auth-btn').textContent=isForgot?'Send reset link':(isSignup?'Create account':'Log in');
   document.getElementById('auth-title').textContent=isForgot?'Reset your password':(isSignup?'Create your account':'Welcome back');
-  document.getElementById('auth-sub').textContent=isForgot?"We'll email you a secure link to set a new password.":(isSignup?'Start distributing your music globally.':'Log in to manage your releases and royalties.');
+  document.getElementById('auth-sub').textContent=isForgot?"We'll email you a secure link to set a new password.":(isSignup?'Free to join. You only pick a plan when you submit a release.':'Log in to manage your releases and royalties.');
   document.getElementById('auth-foot').innerHTML=isForgot
     ?'Remember your password? <button type="button" class="au-link" onclick="showAuth(\'login\')">Log in</button>'
     :isSignup
@@ -6742,6 +6752,7 @@ function showAuth(mode){
       :'No account? <button type="button" class="au-link" onclick="toggleAuth()">Sign up</button>';
   refRenderAuthNote();
   if(isSignup)refSyncField();
+  emHintRender();
   showView('auth');
 }
 function toggleAuth(){showAuth(authMode==='signup'?'login':'signup');}
@@ -6753,6 +6764,74 @@ function toggleVis(id,eyeId){
   else{pw.type='password';eye.className='ti ti-eye';}
 }
 function togglePwVis(){toggleVis('pw','pw-eye');}
+
+// ── Sign-up helpers: typo catch + resend confirmation ──────────────────────
+// Only exact, known misspellings are matched, so a real address at an unusual domain is never flagged.
+const EM_TYPOS={'gamil.com':'gmail.com','gmial.com':'gmail.com','gmai.com':'gmail.com','gmail.co':'gmail.com','gmail.con':'gmail.com','gmail.cm':'gmail.com','gmail.om':'gmail.com','gnail.com':'gmail.com','gmaill.com':'gmail.com','gmil.com':'gmail.com','gmal.com':'gmail.com','gimail.com':'gmail.com','googlemail.con':'googlemail.com',
+  'hotmial.com':'hotmail.com','hotmal.com':'hotmail.com','hotmai.com':'hotmail.com','hotmail.con':'hotmail.com','hotmail.co':'hotmail.com','hotmil.com':'hotmail.com','hormail.com':'hotmail.com','hotmailcom':'hotmail.com',
+  'yaho.com':'yahoo.com','yahooo.com':'yahoo.com','yahoo.con':'yahoo.com','yahoo.cm':'yahoo.com','yhoo.com':'yahoo.com','yahou.com':'yahoo.com',
+  'outlok.com':'outlook.com','outloo.com':'outlook.com','outlook.con':'outlook.com','outllook.com':'outlook.com',
+  'iclould.com':'icloud.com','icloud.con':'icloud.com','icoud.com':'icloud.com','iclod.com':'icloud.com'};
+function emailTypoFix(v){
+  v=String(v||'').trim();const at=v.lastIndexOf('@');
+  if(at<1||at===v.length-1)return '';
+  const dom=v.slice(at+1).toLowerCase();
+  return Object.prototype.hasOwnProperty.call(EM_TYPOS,dom)?v.slice(0,at+1)+EM_TYPOS[dom]:'';
+}
+function emHintRender(){
+  const box=document.getElementById('em-hint'),inp=document.getElementById('em');
+  if(!box||!inp)return;
+  const fix=authMode==='signup'?emailTypoFix(inp.value):'';
+  box.textContent='';
+  if(!fix){box.hidden=true;return;}
+  const q=document.createElement('span');q.textContent='Did you mean ';
+  const b=document.createElement('strong');b.textContent=fix;
+  const m=document.createElement('span');m.textContent='?';
+  const btn=document.createElement('button');btn.type='button';btn.className='au-link';btn.id='em-hint-fix';btn.textContent='Use this';
+  btn.onclick=function(){inp.value=fix;box.hidden=true;box.textContent='';inp.removeAttribute('aria-invalid');};
+  box.append(q,b,m,btn);box.hidden=false;
+}
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='em')emHintRender();});
+document.addEventListener('input',e=>{
+  if(e.target&&e.target.id==='em'){const box=document.getElementById('em-hint');if(box&&!box.hidden)emHintRender();}
+});
+
+let _cfEmail='',_cfTimer=null,_cfLeft=0;
+function confirmShow(email,sentNow){
+  _cfEmail=email;
+  document.getElementById('confirm-email').textContent=email;
+  const msg=document.getElementById('confirm-resend-msg');if(msg){msg.textContent='';msg.classList.remove('bad');}
+  if(sentNow)cfCooldown(60);else cfCooldown(0);
+  showView('confirm');
+}
+function cfCooldown(sec){
+  const b=document.getElementById('confirm-resend');if(!b)return;
+  clearInterval(_cfTimer);_cfLeft=sec;
+  const paint=()=>{
+    if(_cfLeft>0){b.disabled=true;b.textContent='Resend email in '+_cfLeft+'s';}
+    else{b.disabled=false;b.textContent='Resend email';clearInterval(_cfTimer);}
+  };
+  paint();
+  if(sec>0)_cfTimer=setInterval(()=>{_cfLeft--;paint();},1000);
+}
+async function resendConfirmEmail(){
+  const b=document.getElementById('confirm-resend'),msg=document.getElementById('confirm-resend-msg');
+  if(!b||b.disabled||!_cfEmail)return;
+  b.disabled=true;b.textContent='Sending...';msg.classList.remove('bad');msg.textContent='';
+  try{
+    const {error}=await sb.auth.resend({type:'signup',email:_cfEmail,options:{emailRedirectTo:'https://blakkstonemusic.com'}});
+    if(error)throw error;
+    msg.textContent='Sent again to '+_cfEmail+'. It can take a minute to arrive.';
+    cfCooldown(60);
+  }catch(e){
+    console.error('Resend confirmation error:',e);
+    const m=String(e&&e.message||'');
+    const wait=m.match(/after (\d+) seconds?/i);
+    msg.classList.add('bad');
+    msg.textContent=wait?'Please wait '+wait[1]+' seconds, then try again.':'Could not send it. Please try again in a minute.';
+    cfCooldown(wait?Math.min(+wait[1],120):30);
+  }
+}
 async function doAuth(){
   if(authMode==='forgot')return doForgotPasswordRequest();
   const btn=document.getElementById('auth-btn');
@@ -6779,8 +6858,7 @@ async function doAuth(){
       });
       if(error)throw error;
       if(data.user&&!data.session){
-        document.getElementById('confirm-email').textContent=email;
-        showView('confirm');btn.disabled=false;btn.textContent='Create account';return;
+        confirmShow(email,true);btn.disabled=false;btn.textContent='Create account';return;
       }
       if(data.user){
         const {error:profileCreateErr}=await sb.from('profiles').upsert({id:data.user.id,email,full_name:fullName,artist_name:artistName,plan:'free'});
@@ -6791,7 +6869,10 @@ async function doAuth(){
       }
     } else {
       const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
-      if(error)throw error;
+      if(error){
+        if(/not confirmed/i.test(String(error.message||''))||error.code==='email_not_confirmed'){confirmShow(email,false);btn.disabled=false;btn.textContent='Log in';return;}
+        throw error;
+      }
       toast('Welcome back!','ok');
       await loadProfile(data.user);
     }
