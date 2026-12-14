@@ -12472,8 +12472,20 @@ async function runEmailCheck(){
     }else if(st.mailer_autoconfirm){
       put(1,{state:'ok',title:'Sign-up settings in Supabase',text:'"Confirm email" is OFF: new artists are signed in the moment they sign up, so Supabase sends them no confirmation email. Their welcome email comes from the email function (checked below).'});
     }else{
-      put(1,{state:'warn',title:'Sign-up settings in Supabase',text:'"Confirm email" is ON: every new artist must click a link that Supabase emails them before they can use the app. If artists tell you that email never arrives, the cause is almost always Supabase\'s own email sender — it is meant for testing only: it sends very few emails per hour and only to your own team\'s addresses.',
+      // Confirm email is ON. The settings alone cannot say whether the emails arrive, so look at what really happened to recent sign-ups (counts only).
+      let h=null;
+      try{const {data,error}=await sb.rpc('admin_signup_email_health');if(!error&&data&&typeof data==='object')h=data;}catch(_e){}
+      if(!alive())return;
+      const sent=h?Number(h.sent)||0:0,conf=h?Number(h.confirmed)||0:0,days=h?Number(h.days)||14:14;
+      if(h&&conf>=3){
+        const last=h.last_confirmed_at?axAgo(h.last_confirmed_at):'';
+        const waiting=sent-conf;
+        put(1,{state:'ok',title:'Sign-up settings in Supabase',text:'"Confirm email" is ON and the emails are arriving: '+conf+' of the last '+sent+' sign-ups ('+(days===14?'past 14 days':'past '+days+' days')+') clicked their confirmation link'+(last?', the latest '+last:'')+'.'+(waiting>0?' '+waiting+(waiting===1?' has':' have')+' not clicked it yet. That is normal for a few people; if someone says theirs never came, they can press "Resend email" on the confirmation screen.':'')});
+      }else{
+      const seen=(h&&sent>0)?' In the past '+days+' days, '+sent+(sent===1?' sign-up was':' sign-ups were')+' sent the link and '+conf+(conf===1?' has':' have')+' clicked it.':'';
+      put(1,{state:(h&&sent>=2&&conf===0)?'bad':'warn',title:'Sign-up settings in Supabase',text:'"Confirm email" is ON: every new artist must click a link that Supabase emails them before they can use the app.'+seen+' If artists tell you that email never arrives, the cause is almost always Supabase\'s own email sender — it is meant for testing only: it sends very few emails per hour and only to your own team\'s addresses.',
         fix:'Supabase → Authentication → Emails → SMTP Settings: turn on custom SMTP and use Resend (host smtp.resend.com, port 465, username resend, password = your Resend API key, sender noreply@blakkstonemusic.com). Or, if you do not need email confirmation, turn "Confirm email" OFF under Authentication → Sign In / Providers → Email.'});
+      }
     }
   }catch(e){
     if(!alive())return;
