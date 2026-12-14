@@ -872,6 +872,34 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:600;opacity:0;pointer-events:none;transition:opacity .2s}
 .overlay.open{opacity:1;pointer-events:all}
 /* analytics compare (b94) */
+/* ── Analytics page upgrades (b119) ── */
+.an-x-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;margin-bottom:0}
+.an-x-grid .chart-card{margin-bottom:1.25rem}
+.an-x-h{font-size:14px;font-weight:700;color:#fff;margin:0 0 .9rem;display:flex;align-items:center;gap:6px}
+.an-x-h i{color:var(--gold)}
+.an-x-sub{font-size:11px;font-weight:400;color:rgba(255,255,255,.35);margin-left:4px}
+.an-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.an-bar:last-of-type{border-bottom:0}
+.an-bar-n{font-size:13px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-bar-v{font-size:12px;color:rgba(255,255,255,.55);text-align:right;white-space:nowrap}
+.an-bar-m{grid-column:1/-1;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.an-bar-m i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.an-x-empty{font-size:13px;color:rgba(255,255,255,.35);text-align:center;padding:1.25rem .5rem;line-height:1.6}
+.an-x-more{margin-top:.6rem;background:none;border:0;color:var(--gold);font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 0;font-family:inherit}
+.an-x-more:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px}
+.an-insights-more{list-style:none;margin:-.5rem 0 1rem;padding:0;display:flex;flex-direction:column;gap:6px}
+.an-insights-more li{font-size:13px;color:rgba(255,255,255,.7);display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.an-insights-more li i{color:var(--gold);margin-top:3px;flex:none}
+.an-fun-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1rem}
+.an-fun-tiles div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:.75rem;text-align:center}
+.an-fun-tiles b{display:block;font-size:20px;font-weight:800;color:#fff}
+.an-fun-tiles span{display:block;font-size:11px;color:rgba(255,255,255,.45);margin-top:2px}
+.an-fun-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.an-fun-table th{text-align:right;font-weight:600;color:rgba(255,255,255,.4);padding:6px 0}
+.an-fun-table th:first-child,.an-fun-table td:first-child{text-align:left}
+.an-fun-table td{text-align:right;padding:8px 0;color:#fff;border-top:1px solid rgba(255,255,255,.05)}
+.an-fun-table td:first-child{max-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+@media (max-width:760px){.an-x-grid{grid-template-columns:1fr}}
 .an-insight{display:flex;align-items:flex-start;gap:10px;background:var(--gl);border:1px solid rgba(212,175,55,.25);border-radius:12px;padding:12px 14px;margin-bottom:1rem;font-size:14px;line-height:1.5;color:#fff}
 .an-insight i{color:var(--gold);font-size:18px;margin-top:1px;flex-shrink:0}
 .an-cmp-pick{display:flex;flex-wrap:wrap;gap:8px;margin:.75rem 0 1rem}
@@ -5056,6 +5084,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <!-- METRICS TAB -->
           <div id="an-v2-tab-metrics">
             <div class="an-insight" id="an-insight" style="display:none" role="status"><i class="ti ti-trending-up" aria-hidden="true"></i><span id="an-insight-text"></span></div>
+            <ul class="an-insights-more" id="an-insights-more" style="display:none" aria-label="More about your numbers"></ul>
             <div class="an-v2-stats">
               <div class="an-v2-stat">
                 <div class="an-v2-stat-icon"><i class="ti ti-wave-sine"></i></div>
@@ -5097,6 +5126,26 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               </div>
               <div class="an-v2-legend" id="an-v2-legend"></div>
             </div>
+
+            <!-- TOP STORES AND COUNTRIES (b119) -->
+            <div class="an-x-grid">
+              <section class="chart-card" id="an-top-stores-card" aria-labelledby="an-ts-h">
+                <h2 class="an-x-h" id="an-ts-h"><i class="ti ti-building-store" aria-hidden="true"></i> Top stores <span class="an-x-sub" id="an-ts-sub"></span></h2>
+                <div id="an-top-stores"></div>
+                <button type="button" class="an-x-more" onclick="setAnalyticsTab('stores')">See all stores</button>
+              </section>
+              <section class="chart-card" id="an-top-countries-card" aria-labelledby="an-tc-h">
+                <h2 class="an-x-h" id="an-tc-h"><i class="ti ti-world" aria-hidden="true"></i> Top countries</h2>
+                <div id="an-top-countries"></div>
+                <button type="button" class="an-x-more" onclick="setAnalyticsTab('countries')">See all countries</button>
+              </section>
+            </div>
+
+            <!-- SMART LINK CLICKS VS STREAMS (b119) -->
+            <section class="chart-card" id="an-funnel-card" aria-labelledby="an-fun-h">
+              <h2 class="an-x-h" id="an-fun-h"><i class="ti ti-click" aria-hidden="true"></i> From smart link to store <span class="an-x-sub">Uses the date range above</span></h2>
+              <div id="an-funnel"></div>
+            </section>
           </div>
 
           <!-- RELEASES TAB -->
@@ -10028,6 +10077,7 @@ function setAnalyticsRange(days,btn){
   updateAnalyticsStats();
   renderStoreBreakdown();
   renderAnalyticsGrowth();
+  renderAnalyticsExtras();
   if(document.getElementById('an-v2-tab-countries')?.style.display==='block')renderCountryBreakdown();
 }
 
@@ -10092,9 +10142,16 @@ async function loadAnalytics(){
   }
 
   try{
-    const {data:cd,error:ce}=await sb.from('royalty_entries_by_country').select('release_id,country,streams').eq('user_id',activeAccountId());
+    const {data:cd,error:ce}=await sb.from('royalty_entries_by_country').select('release_id,country,streams,date_end').eq('user_id',activeAccountId());
     anCountryData=ce?[]:(cd||[]);
   }catch(e){anCountryData=[];}
+  try{
+    const ids=anReleaseData.map(r=>r.id).filter(Boolean);
+    if(ids.length){
+      const {data:ev,error:evErr}=await sb.from('smartlink_events').select('release_id,event_type,store,created_at').in('release_id',ids).range(0,4999);
+      anLinkData=evErr?[]:(ev||[]);
+    }else anLinkData=[];
+  }catch(e){anLinkData=[];}
 
   renderAnalyticsChart();
   updateAnalyticsStats();
@@ -10102,6 +10159,7 @@ async function loadAnalytics(){
   renderTopReleases();
   renderReleasesTable();
   renderAnalyticsGrowth();
+  renderAnalyticsExtras();
   _analyticsLastLoaded=new Date();
   updateAnalyticsTimestamp();
   if(_analyticsTickTimer)clearInterval(_analyticsTickTimer);
@@ -10116,7 +10174,7 @@ function anWindow(){
   ps.setDate(ps.getDate()-len);
   return {cur:cutoff,prev:ps.toISOString().split('T')[0]};
 }
-const AN_STORES=[['spotify','Spotify'],['apple_music','Apple Music'],['youtube_music','YouTube Music'],['audiomack','Audiomack'],['boomplay','Boomplay'],['others','Others']];
+const AN_STORES=[['spotify','Spotify'],['apple_music','Apple Music'],['youtube_music','YouTube Music'],['audiomack','Audiomack'],['boomplay','Boomplay'],['amazon_music','Amazon Music'],['tidal','Tidal'],['deezer','Deezer'],['others','Others']];
 function anRealEntries(){return anStreamData.filter(e=>e&&e.release_id&&!e._synthetic);}
 function anReleaseNumbers(){
   const w=anWindow(),by={};
@@ -10206,6 +10264,70 @@ function anInsightText(){
 function renderAnalyticsInsight(){
   const box=document.getElementById('an-insight'),tx=document.getElementById('an-insight-text');if(!box||!tx)return;
   const t=anInsightText();box.style.display=t?'flex':'none';tx.textContent=t;
+}
+// ---- Analytics: top stores and countries, smart link funnel, extra plain-English lines (b119) ----
+let anLinkData=[];
+function anBarRows(items,total){
+  const max=Math.max(...items.map(i=>i.n),1);
+  return items.map(i=>'<div class="an-bar"><div class="an-bar-n">'+esc(i.name)+'</div><div class="an-bar-v">'+(total>0?Math.round(i.n/total*100):0)+'% · '+i.n.toLocaleString()+(i.suffix||'')+'</div><div class="an-bar-m"><i style="width:'+Math.max(3,Math.round(i.n/max*100))+'%"></i></div></div>').join('');
+}
+function anStoreRanking(){
+  const rows=getFilteredStreamData();
+  const synthetic=rows.some(e=>e&&e._synthetic);
+  const tot={};AN_STORES.forEach(([k])=>{tot[k]=rows.reduce((a,e)=>a+(Number(e[k])||0),0);});
+  const items=AN_STORES.map(([k,name])=>({name,n:tot[k]})).filter(i=>i.n>0).sort((a,b)=>b.n-a.n);
+  return {items,total:items.reduce((a,i)=>a+i.n,0),synthetic};
+}
+function anCountryRanking(){
+  const cutoff=anRangeDays?getFilteredDates():null;
+  const by={};
+  (anCountryData||[]).forEach(r=>{
+    if(!r||!r.country)return;
+    if(cutoff&&r.date_end&&String(r.date_end).slice(0,10)<cutoff)return;
+    by[r.country]=(by[r.country]||0)+(Number(r.streams)||0);
+  });
+  const items=Object.entries(by).map(([name,n])=>({name,n})).filter(i=>i.n>0).sort((a,b)=>b.n-a.n);
+  return {items,total:items.reduce((a,i)=>a+i.n,0)};
+}
+function anFunnel(){
+  const cutoff=anRangeDays?getFilteredDates():null;
+  const by={};let views=0,clicks=0;
+  (anLinkData||[]).forEach(e=>{
+    if(!e||!e.release_id)return;
+    if(cutoff&&e.created_at&&String(e.created_at).slice(0,10)<cutoff)return;
+    const r=by[e.release_id]||(by[e.release_id]={views:0,clicks:0});
+    if(e.event_type==='view'){r.views++;views++;}else if(e.event_type==='click'){r.clicks++;clicks++;}
+  });
+  const rows=Object.entries(by).map(([id,v])=>{
+    const rel=(anReleaseData||[]).find(x=>x.id===id);
+    return {id,title:(rel&&rel.title)||'Release',streams:(rel&&rel.streams)||0,views:v.views,clicks:v.clicks};
+  }).filter(r=>r.views||r.clicks).sort((a,b)=>b.clicks-a.clicks||b.views-a.views);
+  return {rows,views,clicks};
+}
+function anPct(a,b){return b>0?Math.round(a/b*100)+'%':'—';}
+function renderAnalyticsExtras(){
+  const sr=anStoreRanking(),cr=anCountryRanking(),fn=anFunnel();
+  const ts=document.getElementById('an-top-stores'),tc=document.getElementById('an-top-countries'),fu=document.getElementById('an-funnel'),sub=document.getElementById('an-ts-sub');
+  if(sub)sub.textContent=sr.synthetic&&sr.items.length?'Estimated split':'';
+  if(ts)ts.innerHTML=sr.items.length?anBarRows(sr.items.slice(0,5),sr.total):'<div class="an-x-empty">No store data for this period yet.</div>';
+  if(tc)tc.innerHTML=cr.items.length?anBarRows(cr.items.slice(0,5),cr.total):'<div class="an-x-empty">No country detail yet.<br><span style="font-size:11px;opacity:.7">It appears when a royalty report with countries is added.</span></div>';
+  if(fu){
+    if(!fn.views&&!fn.clicks)fu.innerHTML='<div class="an-x-empty">No smart link visits in this period.<br><span style="font-size:11px;opacity:.7">Share a release\'s smart link and its visits show here.</span></div>';
+    else fu.innerHTML='<div class="an-fun-tiles"><div><b>'+fn.views.toLocaleString()+'</b><span>Link visits</span></div><div><b>'+fn.clicks.toLocaleString()+'</b><span>Store taps</span></div><div><b>'+anPct(fn.clicks,fn.views)+'</b><span>Tap rate</span></div></div>'
+      +'<table class="an-fun-table"><thead><tr><th>Release</th><th>Visits</th><th>Taps</th><th>Rate</th><th>Streams</th></tr></thead><tbody>'
+      +fn.rows.slice(0,6).map(r=>'<tr><td>'+esc(r.title)+'</td><td>'+r.views.toLocaleString()+'</td><td>'+r.clicks.toLocaleString()+'</td><td>'+anPct(r.clicks,r.views)+'</td><td>'+(r.streams||0).toLocaleString()+'</td></tr>').join('')+'</tbody></table>'
+      +'<p class="an-x-sub" style="margin:.6rem 0 0">Streams are each release\'s all-time total; visits and taps follow the date range.</p>';
+  }
+  // extra plain-English lines under the main one
+  const lines=[];
+  if(sr.items.length&&!sr.synthetic)lines.push(sr.items[0].name+' brings in '+Math.round(sr.items[0].n/sr.total*100)+'% of your streams.');
+  if(cr.items.length)lines.push(cr.items[0].name+' is your top country, with '+Math.round(cr.items[0].n/cr.total*100)+'% of streams.');
+  if(fn.views>0)lines.push('Fans opened your smart links '+fn.views.toLocaleString()+' time'+(fn.views===1?'':'s')+(fn.clicks?', and '+anPct(fn.clicks,fn.views)+' went on to tap a store.':'.'));
+  const days={};getFilteredStreamData().forEach(e=>{if(e&&!e._synthetic&&e.date){days[e.date]=(days[e.date]||0)+(Number(e.total)||0);}});
+  const dk=Object.keys(days);
+  if(dk.length>=3){const best=dk.sort((a,b)=>days[b]-days[a])[0];if(days[best]>0)lines.push('Your biggest day was '+new Date(best+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', with '+days[best].toLocaleString()+' streams.');}
+  const ul=document.getElementById('an-insights-more');
+  if(ul){ul.innerHTML=lines.slice(0,4).map(l=>'<li><i class="ti ti-sparkles" aria-hidden="true"></i><span>'+esc(l)+'</span></li>').join('');ul.style.display=lines.length?'flex':'none';}
 }
 function renderAnalyticsGrowth(){renderAnalyticsInsight();renderAnalyticsCompare();}
 
@@ -10493,12 +10615,12 @@ function updateAnalyticsStats(){
   const daily = filtered.length ? Math.round(totalStreams/Math.max(1,days)) : 0;
 
   // Best store from real data
-  const storeTotals={spotify:0,apple_music:0,youtube_music:0,audiomack:0,boomplay:0,others:0};
+  const storeTotals={spotify:0,apple_music:0,youtube_music:0,audiomack:0,boomplay:0,amazon_music:0,tidal:0,deezer:0,others:0};
   filtered.forEach(e=>{
     Object.keys(storeTotals).forEach(k=>{storeTotals[k]+=(e[k]||0);});
   });
   const bestKey=Object.entries(storeTotals).sort((a,b)=>b[1]-a[1])[0];
-  const storeNameMap={spotify:'Spotify',apple_music:'Apple Music',youtube_music:'YouTube Music',audiomack:'Audiomack',boomplay:'Boomplay',others:'Others'};
+  const storeNameMap={spotify:'Spotify',apple_music:'Apple Music',youtube_music:'YouTube Music',audiomack:'Audiomack',boomplay:'Boomplay',amazon_music:'Amazon Music',tidal:'Tidal',deezer:'Deezer',others:'Others'};
   const bestName=bestKey?storeNameMap[bestKey[0]]||'Spotify':'Spotify';
   const bestCount=bestKey?bestKey[1]:0;
 
@@ -10564,6 +10686,9 @@ function renderStoreBreakdown(){
     {key:'youtube_music',name:'YouTube Music',logo:'https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/youtubemusic.svg'},
     {key:'audiomack',name:'Audiomack',logo:'https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/audiomack.svg'},
     {key:'boomplay',name:'Boomplay',logo:'https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/boomplay.svg'},
+    {key:'amazon_music',name:'Amazon Music',logo:'https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/amazonmusic.svg'},
+    {key:'tidal',name:'Tidal',logo:'https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/tidal.svg'},
+    {key:'deezer',name:'Deezer',logo:'https://cdn.jsdelivr.net/npm/simple-icons@v15/icons/deezer.svg'},
     {key:'others',name:'Others',logo:''},
   ];
   const totals={};
