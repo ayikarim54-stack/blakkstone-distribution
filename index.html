@@ -693,6 +693,38 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
 .rl{display:flex;flex-direction:column;gap:8px}
 .rr{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.875rem 1.1rem;display:flex;align-items:center;gap:.875rem;transition:all .15s;box-shadow:inset 0 1px 0 var(--rim)}
 .rr:hover{border-color:rgba(201,168,76,.4);background:#2c2c2c;transform:translateX(2px)}
+
+/* ── Releases page upgrades (b118) ── */
+.rel-view{display:inline-flex;flex:none;border:1px solid rgba(255,255,255,.1);border-radius:8px;overflow:hidden;background:var(--chip-bg)}
+.rel-view button{background:transparent;border:0;color:rgba(255,255,255,.5);padding:0 12px;font-size:17px;cursor:pointer;display:flex;align-items:center}
+.rel-view button[aria-pressed="true"]{background:rgba(212,175,55,.16);color:var(--gold)}
+.rel-view button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.rg-art{position:relative}
+.rg-copy{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.62);color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;backdrop-filter:blur(4px)}
+.rg-art .rg-copy i{font-size:16px;color:inherit}
+.rg-copy:hover{background:var(--gold);color:#0a0a0a}
+.rg-copy:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rr-copy{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:rgba(255,255,255,.7);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rr-copy:hover{background:var(--gold);color:#0a0a0a;border-color:var(--gold)}
+.rr-copy:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rd-stp-wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1rem 1rem;margin-bottom:1rem}
+.rd-stp{list-style:none;margin:0;padding:0;display:flex}
+.rd-stp li{flex:1;min-width:0;text-align:center;position:relative;padding-top:26px;font-size:12px;color:rgba(255,255,255,.4)}
+.rd-stp li::before{content:"";position:absolute;top:8px;left:-50%;width:100%;height:3px;background:rgba(255,255,255,.12)}
+.rd-stp li:first-child::before{display:none}
+.rd-stp li::after{content:"";position:absolute;top:2px;left:50%;margin-left:-8px;width:16px;height:16px;border-radius:50%;background:#2a2a35;border:2px solid rgba(255,255,255,.18);box-sizing:border-box}
+.rd-stp li.done,.rd-stp li.now{color:#fff}
+.rd-stp li.done::before,.rd-stp li.now::before{background:var(--gold)}
+.rd-stp li.done::after{background:var(--gold);border-color:var(--gold)}
+.rd-stp li.now::after{background:#0a0a0a;border-color:var(--gold);box-shadow:0 0 0 4px rgba(212,175,55,.2)}
+.rd-stp li.end::before{background:rgba(255,255,255,.12)}
+.rd-stp li.end.bad{color:#fca5a5}.rd-stp li.end.bad::after{background:#ef4444;border-color:#ef4444}
+.rd-stp li.end.gone{color:rgba(255,255,255,.7)}.rd-stp li.end.gone::after{background:#6b7280;border-color:#6b7280}
+.rd-stp b{display:block;font-weight:700;font-size:12.5px}
+.rd-stp small{display:block;font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;min-height:14px}
+.rd-stp li.now small{color:var(--gold)}
+.rd-share{display:flex;gap:8px;flex-wrap:wrap;margin-top:.625rem}
+@media (prefers-reduced-motion:reduce){.rg-copy,.rr-copy{transition:none}}
 .r-art{width:44px;height:44px;border-radius:8px;background:#333;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
 .r-art img{width:100%;height:100%;object-fit:cover;border-radius:8px}
 .r-art i{font-size:20px;color:rgba(255,255,255,.2)}
@@ -4079,6 +4111,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <option value="earnings">Highest Earning</option>
           <option value="az">A–Z</option>
         </select>
+        <div class="rel-view" role="group" aria-label="Layout">
+          <button type="button" id="rel-view-grid" aria-pressed="true" aria-label="Grid view" title="Grid view" onclick="setRelView('grid')"><i class="ti ti-layout-grid"></i></button>
+          <button type="button" id="rel-view-list" aria-pressed="false" aria-label="List view" title="List view" onclick="setRelView('list')"><i class="ti ti-list"></i></button>
+        </div>
         <div style="position:relative;display:none" id="rel-artist-filter-wrap">
           <button class="btn" id="rel-artist-filter-btn" onclick="toggleRelArtistMenu()" style="background:var(--chip-bg);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.1);border-radius:8px;font-size:13px;padding:9px 16px;flex-shrink:0">
             <i class="ti ti-user"></i> Artist
@@ -4103,6 +4139,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <a onclick="closeReleaseModal()" style="display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.5);font-size:14px;cursor:pointer;text-decoration:none"><i class="ti ti-chevron-left"></i> Back to Catalog</a>
         </div>
         <div id="rel-modal-reason-banner" style="display:none;padding:1rem 1.25rem;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:12px;margin-bottom:1.5rem"></div>
+        <div id="rel-modal-stepper"></div>
         <div id="rel-modal-history-section" style="margin-bottom:1rem"></div>
 
         <!-- HERO -->
@@ -8491,7 +8528,7 @@ function releaseGridCard(r){
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
   const reasonHint=needsAttention?'<div class="rg-attn"><i class="ti ti-alert-circle"></i> Tap to see why</div>':'';
   const dt=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-  return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span></div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(r.artist)+'</div><div class="rg-foot">'+(dt?'<span><i class="ti ti-calendar"></i> '+esc(dt)+'</span>':'')+'<span><i class="ti ti-chart-bar"></i> '+(r.streams||0).toLocaleString()+' streams</span></div>'+relProgress(r)+'</div>'+reasonHint+'</div>';
+  return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span>'+relCopyBtn(r,'rg-copy')+'</div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(r.artist)+'</div><div class="rg-foot">'+(dt?'<span><i class="ti ti-calendar"></i> '+esc(dt)+'</span>':'')+'<span><i class="ti ti-chart-bar"></i> '+(r.streams||0).toLocaleString()+' streams</span></div>'+relProgress(r)+'</div>'+reasonHint+'</div>';
 }
 // Where a submitted release is on its way to the stores: Submitted → In review → Approved → Live. Shown on in-progress releases only
 // (the same four steps as the Overview's next-release tracker).
@@ -8516,7 +8553,7 @@ function releaseRow(r){
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
   const reasonHint=needsAttention?'<div style="font-size:11px;color:#f87171;margin-top:2px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-circle" style="font-size:12px"></i> Tap for details</div>':'';
   const streamsDisplay='<div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:700;color:#fff">'+(r.streams||0).toLocaleString()+'</div><div style="font-size:10px;color:rgba(255,255,255,.3)">streams</div></div>';
-  return '<div class="rr" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="r-art">'+art+'</div><div class="r-info"><div class="r-title">'+esc(r.title)+'</div><div class="r-meta">'+esc(r.artist)+' · '+esc(r.genre||'')+' · '+d+'</div>'+relProgress(r)+reasonHint+'</div>'+streamsDisplay+'<span class="badge '+bc+'">'+bl+'</span><i class="ti ti-chevron-right" style="color:rgba(255,255,255,.2);font-size:16px;flex-shrink:0"></i></div>';
+  return '<div class="rr" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="r-art">'+art+'</div><div class="r-info"><div class="r-title">'+esc(r.title)+'</div><div class="r-meta">'+esc(r.artist)+' · '+esc(r.genre||'')+' · '+d+'</div>'+relProgress(r)+reasonHint+'</div>'+streamsDisplay+'<span class="badge '+bc+'">'+bl+'</span>'+relCopyBtn(r,'rr-copy')+'<i class="ti ti-chevron-right" style="color:rgba(255,255,255,.2);font-size:16px;flex-shrink:0"></i></div>';
 }
 async function resumeDraftFromMusic(draftId){
   goPage('submit',null);
@@ -8550,7 +8587,18 @@ async function deleteDraftFromMusic(draftId){
   }
   filterReleasesCombined();
 }
-let relFilterState={status:'all',search:'',genre:'',artist:'',sort:'newest',page:1};
+let relFilterState={status:'all',search:'',genre:'',artist:'',sort:'newest',page:1,view:(function(){try{return localStorage.getItem('bs_rel_view')==='list'?'list':'grid';}catch(e){return 'grid';}})()};
+function setRelView(v){
+  relFilterState.view=v==='list'?'list':'grid';
+  try{localStorage.setItem('bs_rel_view',relFilterState.view);}catch(e){}
+  syncRelViewButtons();
+  filterReleasesCombined();
+}
+function syncRelViewButtons(){
+  const g=document.getElementById('rel-view-grid'),l=document.getElementById('rel-view-list');
+  if(g)g.setAttribute('aria-pressed',relFilterState.view==='grid'?'true':'false');
+  if(l)l.setAttribute('aria-pressed',relFilterState.view==='list'?'true':'false');
+}
 const REL_PAGE_SIZE=20;
 function setRelSort(sort){
   relFilterState.sort=sort;
@@ -8698,7 +8746,8 @@ function filterReleasesCombined(){
   if(relFilterState.page<1)relFilterState.page=1;
   const pageItems=filtered.slice((relFilterState.page-1)*REL_PAGE_SIZE,relFilterState.page*REL_PAGE_SIZE);
   const displayItems=draftItems.length&&relFilterState.page===1?[...draftItems,...pageItems]:pageItems;
-  document.getElementById('all-releases').innerHTML=displayItems.length?'<div class="releases-grid">'+displayItems.map(r=>releaseGridCard(r)).join('')+'</div>':'<div class="empty"><i class="ti ti-music-off"></i><p>No results.</p></div>';
+  syncRelViewButtons();
+  document.getElementById('all-releases').innerHTML=displayItems.length?(relFilterState.view==='list'?'<div class="rl">'+displayItems.map(r=>releaseRow(r)).join('')+'</div>':'<div class="releases-grid">'+displayItems.map(r=>releaseGridCard(r)).join('')+'</div>'):'<div class="empty"><i class="ti ti-music-off"></i><p>No results.</p></div>';
   renderRelPagination(filtered.length,totalPages);
 }
 function renderRelPagination(totalCount,totalPages){
@@ -9517,6 +9566,7 @@ function openReleaseModal(r,updateUrl){
       reasonBanner.style.display='none';reasonBanner.innerHTML='';
     }
   }
+  renderRelStepper(r,null);
   loadReleaseStatusHistory(r.id);
   set('rel-modal-streams',(r.streams||0).toLocaleString());set('rel-modal-earnings','$'+(r.earnings||0).toFixed(2));
   set('rel-modal-date',r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'—');
@@ -9764,6 +9814,7 @@ function renderSmartLinkStatus(r){
   } else {
     el.innerHTML=ownLinkRow+'<div style="font-size:11px;color:#fbbf24;display:flex;align-items:center;gap:5px"><i class="ti ti-hourglass"></i> Platform links are still being set up — the page above will fill in as they\'re added.</div>';
   }
+  el.insertAdjacentHTML('beforeend',relShareRowHtml(r));
   el.insertAdjacentHTML('beforeend','<button type="button" class="btn adm-btn-sec btn-sm" style="margin-top:.625rem" onclick="openShareCard(\''+esc(r.id)+'\')"><i class="ti ti-share-3"></i> Make a share card</button>');
 }
 // ---- Share card (b93): a branded image of the release with a QR code to its smart link, for posts and stories ----
@@ -13511,6 +13562,57 @@ function toggleArtistAuditLog(){
   body.style.display=opening?'block':'none';
   if(chevron){chevron.style.transform=opening?'rotate(90deg)':'rotate(0deg)';const tb=chevron.closest('button');if(tb)tb.setAttribute('aria-expanded',opening?'true':'false');}
 }
+// ── Releases page upgrades (b118) ──
+// A one-tap "copy my smart link" on a release that has one (approved or live).
+function relCopyBtn(r,cls){
+  if(!r||r.isDraft||!['approved','live'].includes(r.status))return '';
+  return '<button type="button" class="'+cls+'" aria-label="Copy smart link for '+esc(r.title||'this release')+'" title="Copy smart link" onclick="event.stopPropagation();copyReleaseLink(\''+esc(r.id)+'\')"><i class="ti ti-link"></i></button>';
+}
+async function copyReleaseLink(id){
+  const r=_releaseMap[id];if(!r)return;
+  const url=shareCardLink(r);
+  try{await navigator.clipboard.writeText(url);toast('Smart link copied','ok');}
+  catch(e){
+    try{const ta=document.createElement('textarea');ta.value=url;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();toast(ok?'Smart link copied':'Could not copy the link',ok?'ok':'err');}
+    catch(e2){toast('Could not copy the link','err');}
+  }
+}
+function relShareText(r){return (r.status==='live'?'Listen to ':'Coming soon: ')+'"'+(r.title||'')+'"'+(r.artist?' by '+r.artist:'');}
+async function relShare(kind,id){
+  const r=_releaseMap[id];if(!r)return;
+  const url=shareCardLink(r),text=relShareText(r);
+  if(kind==='native'){try{await navigator.share({title:r.title||'',text,url});}catch(e){}return;}
+  const href=kind==='whatsapp'?'https://wa.me/?text='+encodeURIComponent(text+' '+url)
+    :'https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url);
+  window.open(href,'_blank','noopener');
+}
+function relShareRowHtml(r){
+  const id=esc(r.id);
+  return '<div class="rd-share"><button type="button" class="btn adm-btn-sec btn-sm" id="rel-share-wa" onclick="relShare(\'whatsapp\',\''+id+'\')"><i class="ti ti-brand-whatsapp"></i> WhatsApp</button>'
+    +'<button type="button" class="btn adm-btn-sec btn-sm" id="rel-share-x" onclick="relShare(\'x\',\''+id+'\')"><i class="ti ti-brand-x"></i> X</button>'
+    +((typeof navigator.share==='function')?'<button type="button" class="btn adm-btn-sec btn-sm" id="rel-share-native" onclick="relShare(\'native\',\''+id+'\')"><i class="ti ti-share"></i> More</button>':'')+'</div>';
+}
+// The release's journey as a line of four steps (Submitted, In review, Approved, Live), each with the day it was reached.
+function renderRelStepper(r,entries){
+  const box=document.getElementById('rel-modal-stepper');if(!box)return;
+  if(!r||!r.status){box.innerHTML='';return;}
+  const steps=[['pending','Submitted'],['review','In review'],['approved','Approved'],['live','Live']];
+  const idx={pending:0,review:1,approved:2,live:3};
+  const first={};
+  (entries||[]).forEach(e=>{if(e&&e.new_status&&e.changed_at&&first[e.new_status]===undefined)first[e.new_status]=e.changed_at;});
+  if(!first.pending&&r.submitted_at)first.pending=r.submitted_at;
+  const ended=r.status==='rejected'||r.status==='takendown';
+  let reached=idx[r.status];
+  if(ended){reached=0;(entries||[]).forEach(e=>{if(idx[e.new_status]!==undefined)reached=Math.max(reached,idx[e.new_status]);});}
+  const fmt=v=>{if(!v)return '';const d=new Date(v);return isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});};
+  let html=steps.map(([k,label],i)=>{
+    if(ended&&i>reached)return '';
+    const cls=i<reached||(i===reached&&(ended||r.status==='live'))?'done':(i===reached?'now':'');
+    return '<li class="'+cls+'"'+(cls==='now'?' aria-current="step"':'')+'><b>'+label+'</b><small>'+esc(fmt(first[k])||(cls==='now'?'Now':''))+'</small></li>';
+  }).join('');
+  if(ended)html+='<li class="end '+(r.status==='rejected'?'bad':'gone')+'" aria-current="step"><b>'+(r.status==='rejected'?'Rejected':'Taken down')+'</b><small>'+esc(fmt(first[r.status])||'')+'</small></li>';
+  box.innerHTML='<div class="rd-stp-wrap"><ol class="rd-stp" aria-label="Release progress">'+html+'</ol></div>';
+}
 // ── RELEASE STATUS TIMELINE (visible to the release's own artist + admin) ──
 async function loadReleaseStatusHistory(releaseId){
   const container=document.getElementById('rel-modal-history-section');if(!container)return;
@@ -13518,6 +13620,7 @@ async function loadReleaseStatusHistory(releaseId){
   try{
     const {data,error}=await sb.from('release_status_history').select('*').eq('release_id',releaseId).order('changed_at',{ascending:true});
     if(error)throw error;
+    renderRelStepper(_releaseMap[releaseId],data||[]);
     renderReleaseStatusHistory(data||[]);
   }catch(e){
     console.error('Load status history error:',e);
