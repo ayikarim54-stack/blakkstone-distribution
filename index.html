@@ -3115,6 +3115,51 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .rs-soon{font-size:10px;font-weight:700;color:var(--gold);background:var(--gl);border:1px solid rgba(212,175,55,.22);padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.3px}
 .rs-cp p{font-size:12.5px;color:rgba(255,255,255,.48);line-height:1.65;margin:.4rem 0 .35rem}
 .rs-cp-n{font-size:12px;color:rgba(255,255,255,.35)}
+
+/* ── Royalties page upgrades (b117) ── */
+.rs-prog{margin-top:14px}
+.rs-prog-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.rs-prog-bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--gold);transition:width .5s ease}
+.rs-prog.ready .rs-prog-bar i{background:#34d399}
+.rs-prog-t{font-size:12.5px;color:rgba(255,255,255,.6);margin-top:7px}
+.rs-prog.ready .rs-prog-t{color:#34d399;font-weight:600}
+.rs-trend{margin-bottom:16px}
+.rs-trend-facts{display:flex;gap:6px 22px;flex-wrap:wrap;font-size:12.5px;color:rgba(255,255,255,.5);margin:-.2rem 0 1rem}
+.rs-trend-facts b{color:#fff;font-weight:700}
+.rs-up{color:#34d399;font-weight:700}.rs-down{color:#f87171;font-weight:700}
+.rs-bars{display:flex;align-items:flex-end;gap:6px;height:170px}
+.rs-bar{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.rs-bar i{display:block;width:100%;max-width:46px;border-radius:6px 6px 2px 2px;background:rgba(212,175,55,.35);min-height:3px}
+.rs-bar.best i{background:var(--gold)}
+.rs-bar em{font-style:normal;font-size:10.5px;font-weight:700;color:#fff;margin-bottom:4px;white-space:nowrap}
+.rs-bar span{font-size:10.5px;color:rgba(255,255,255,.42);margin-top:6px;white-space:nowrap}
+.rs-top-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.rs-top-row:last-child{border-bottom:0}
+.rs-top-rank{width:20px;text-align:center;font-size:12px;font-weight:800;color:var(--gold);flex:none}
+.rs-top-art{width:34px;height:34px;border-radius:7px;object-fit:cover;background:#1a1a22;flex:none;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.25)}
+.rs-top-main{flex:1;min-width:0}
+.rs-top-name{font-size:13px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-top-meter{height:4px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:5px;overflow:hidden}
+.rs-top-meter i{display:block;height:100%;background:var(--gold);border-radius:99px}
+.rs-top-amt{flex:none;text-align:right;font-size:13px;font-weight:700;color:#fff}
+.rs-top-amt small{display:block;font-size:10.5px;font-weight:500;color:rgba(255,255,255,.4)}
+.rs-stm{border:1px solid rgba(255,255,255,.08);border-radius:12px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+.rs-stm summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+.rs-stm summary::-webkit-details-marker{display:none}
+.rs-stm summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;border-radius:12px}
+.rs-stm-main{flex:1;min-width:0}
+.rs-stm-month{font-size:14px;font-weight:700;color:#fff}
+.rs-stm-sub{font-size:12px;color:rgba(255,255,255,.45);margin-top:2px}
+.rs-stm-amt{font-size:16px;font-weight:800;color:var(--gold);flex:none}
+.rs-stm .ti-chevron-down{color:rgba(255,255,255,.4);transition:transform .15s;flex:none}
+.rs-stm[open] .ti-chevron-down{transform:rotate(180deg)}
+.rs-stm-body{padding:0 16px 14px;border-top:1px solid rgba(255,255,255,.06)}
+.rs-stm-body table{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}
+.rs-stm-body th{text-align:left;font-weight:600;color:rgba(255,255,255,.4);padding:5px 0}
+.rs-stm-body td{padding:6px 0;color:#fff;border-top:1px solid rgba(255,255,255,.05)}
+.rs-stm-body th:last-child,.rs-stm-body td:last-child,.rs-stm-body th:nth-child(2),.rs-stm-body td:nth-child(2){text-align:right}
+.rs-stm-stores{font-size:12px;color:rgba(255,255,255,.5);margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){.rs-prog-bar i,.rs-stm .ti-chevron-down{transition:none}}
 @media(max-width:900px){
   .roy-hero-grid{grid-template-columns:1fr 1fr}
   .rs-lead{grid-column:1/-1}
@@ -4697,6 +4742,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 </div>
                 <button type="button" class="btn btn-gold" id="rs-withdraw" onclick="switchRoyTab('payouts',document.getElementById('rtab-payouts'))"><i class="ti ti-wallet"></i> Withdraw</button>
               </div>
+              <div class="rs-prog" id="rs-prog"><div class="rs-prog-bar" role="progressbar" aria-label="Progress to the minimum withdrawal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="rs-prog-bar"><i id="rs-prog-fill"></i></div><div class="rs-prog-t" id="rs-prog-t"></div></div>
             </div>
             <div class="roy-hero-card roy-hero-gross">
               <div class="roy-hero-icon"><i class="ti ti-trending-up"></i></div>
@@ -4719,6 +4765,12 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <!-- INFO NOTE -->
           <p class="rs-note"><i class="ti ti-info-circle" aria-hidden="true"></i><span>Stores pay out royalties with a minimum delay of two months. Figures shown are estimates until confirmed by DSPs.</span></p>
 
+          <!-- EARNINGS OVER TIME -->
+          <section class="rs-card rs-trend" id="rs-trend" aria-labelledby="rs-trend-h">
+            <h2 class="rs-h" id="rs-trend-h"><i class="ti ti-chart-bar" aria-hidden="true"></i> Earnings over time</h2>
+            <div id="rs-trend-body"></div>
+          </section>
+
           <div class="rs-cols">
             <!-- RELEASE BREAKDOWN TABLE -->
             <section class="rs-card rs-releases">
@@ -4731,6 +4783,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               </div>
             </section>
             <div class="rs-side">
+              <section class="rs-card" id="rs-top-card">
+                <h2 class="rs-h"><i class="ti ti-trophy" aria-hidden="true"></i> Top earning releases</h2>
+                <div id="rs-top"></div>
+              </section>
               <section class="rs-card">
                 <h2 class="rs-h"><i class="ti ti-award" aria-hidden="true" style="color:#fbbf24"></i> Best Stores</h2>
                 <div id="best-stores"></div>
@@ -10532,6 +10588,117 @@ async function loadSharedShares(){
   box.style.display='block';
 }
 
+// ── Royalties page upgrades (b117) ──
+const ROY_MIN_PAYOUT=15;
+function royEntryTotal(e){
+  const t=Number(e&&e.total);
+  if(t>0)return t;
+  return ROY_STORES.reduce((a,s)=>a+(Number(e&&e[s.key])||0),0);
+}
+function royMonthKey(e){return String((e&&e.date_start)||'').slice(0,7);}
+function royMonthLabel(key,long){
+  const m=/^(\d{4})-(\d{2})$/.exec(key||'');if(!m)return key||'';
+  return new Date(Number(m[1]),Number(m[2])-1,1).toLocaleDateString('en-GB',long?{month:'long',year:'numeric'}:{month:'short',year:'2-digit'});
+}
+function royMoney(n){return '$'+(Number(n)||0).toFixed(2);}
+// How close the balance is to the smallest amount that can be withdrawn.
+function renderPayoutProgress(available){
+  const box=document.getElementById('rs-prog'),fill=document.getElementById('rs-prog-fill'),t=document.getElementById('rs-prog-t'),bar=document.getElementById('rs-prog-bar');
+  if(!box||!fill||!t)return;
+  const a=Math.max(0,Number(available)||0),ready=a>=ROY_MIN_PAYOUT,pct=Math.min(100,Math.round(a/ROY_MIN_PAYOUT*100));
+  box.classList.toggle('ready',ready);
+  fill.style.width=pct+'%';
+  if(bar)bar.setAttribute('aria-valuenow',String(pct));
+  t.textContent=ready?'You can withdraw now. The minimum is '+royMoney(ROY_MIN_PAYOUT)+'.'
+    :(a>0?royMoney(ROY_MIN_PAYOUT-a)+' more to reach the '+royMoney(ROY_MIN_PAYOUT)+' minimum withdrawal'
+          :'Withdrawals start at '+royMoney(ROY_MIN_PAYOUT));
+}
+// Month-by-month bars, the best month, and how the latest month compares with the one before.
+function renderRoyTrend(entries){
+  const body=document.getElementById('rs-trend-body');if(!body)return;
+  const by={};
+  (entries||[]).forEach(e=>{const k=royMonthKey(e);if(/^\d{4}-\d{2}$/.test(k))by[k]=(by[k]||0)+royEntryTotal(e);});
+  const keys=Object.keys(by).sort();
+  if(!keys.length){body.innerHTML='<div style="font-size:13px;color:rgba(255,255,255,.35);text-align:center;padding:1.25rem 0;line-height:1.6">Your monthly earnings will chart here after your first royalty report.</div>';return;}
+  // every month from the first to the latest, so a quiet month shows as a gap and not as a missing bar; at most the latest 12
+  const months=[];let [y,m]=keys[0].split('-').map(Number);const [ly,lm]=keys[keys.length-1].split('-').map(Number);
+  while(y<ly||(y===ly&&m<=lm)){months.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++;}}
+  const shown=months.slice(-12);
+  const vals=shown.map(k=>by[k]||0),max=Math.max(...vals,0.01);
+  let best=0;vals.forEach((v,i)=>{if(v>vals[best])best=i;});
+  const last=vals.length-1,prev=last>0?vals[last-1]:null;
+  let change='';
+  if(prev!==null&&prev>0){const d=Math.round((vals[last]-prev)/prev*100);change=d===0?'<span>no change vs '+esc(royMonthLabel(shown[last-1],false))+'</span>':'<span class="'+(d>0?'rs-up':'rs-down')+'">'+(d>0?'up ':'down ')+Math.abs(d)+'%</span> vs '+esc(royMonthLabel(shown[last-1],false));}
+  const facts='<div class="rs-trend-facts"><div>Best month: <b>'+esc(royMonthLabel(shown[best],true))+'</b> · '+royMoney(vals[best])+'</div>'
+    +'<div>Latest: <b>'+esc(royMonthLabel(shown[last],true))+'</b> · '+royMoney(vals[last])+(change?' · '+change:'')+'</div></div>';
+  const bars=shown.map((k,i)=>'<div class="rs-bar'+(i===best?' best':'')+'" title="'+esc(royMonthLabel(k,true))+': '+royMoney(vals[i])+'">'
+    +(i===best||i===last?'<em>'+royMoney(vals[i])+'</em>':'')
+    +'<i style="height:'+Math.max(2,Math.round(vals[i]/max*100*0.78))+'%"></i><span>'+esc(royMonthLabel(k,false))+'</span></div>').join('');
+  body.innerHTML=facts+'<div class="rs-bars" role="img" aria-label="Monthly earnings, '+esc(royMonthLabel(shown[0],true))+' to '+esc(royMonthLabel(shown[last],true))+'. Best month '+esc(royMonthLabel(shown[best],true))+', '+royMoney(vals[best])+'.">'+bars+'</div>';
+}
+// Releases ranked by what they have earned, each with its share of the total.
+function renderTopEarners(rels,gross){
+  const el=document.getElementById('rs-top');if(!el)return;
+  const top=(rels||[]).filter(r=>(Number(r.earnings)||0)>0).sort((a,b)=>(b.earnings||0)-(a.earnings||0)).slice(0,5);
+  if(!top.length){el.innerHTML='<div style="font-size:13px;color:rgba(255,255,255,.3);text-align:center;padding:1rem;line-height:1.6">No earnings yet.<br><span style="font-size:11px;opacity:.7">Your top releases will rank here.</span></div>';return;}
+  const max=Number(top[0].earnings)||1;
+  el.innerHTML=top.map((r,i)=>{
+    const e=Number(r.earnings)||0,share=gross>0?Math.round(e/gross*100):0;
+    const art=r.artwork_url?'<img class="rs-top-art" src="'+esc(r.artwork_url)+'" alt="">':'<span class="rs-top-art"><i class="ti ti-music" aria-hidden="true"></i></span>';
+    return '<div class="rs-top-row"><div class="rs-top-rank">'+(i+1)+'</div>'+art+'<div class="rs-top-main"><div class="rs-top-name">'+esc(r.title||'Untitled')+'</div><div class="rs-top-meter"><i style="width:'+Math.max(3,Math.round(e/max*100))+'%"></i></div></div><div class="rs-top-amt">'+royMoney(e)+'<small>'+share+'% of total</small></div></div>';
+  }).join('');
+}
+// Monthly statements, built from the royalty reports: one card per month, opening to the releases and stores behind the figure.
+let _royStatements={},_royReportsEmptyHtml=null;
+async function loadRoyaltyStatements(){
+  const list=document.getElementById('roy-reports-list');if(!list)return;
+  if(_royReportsEmptyHtml===null)_royReportsEmptyHtml=list.innerHTML;
+  try{
+    const [{data:ent,error:eErr},{data:rels}]=await Promise.all([
+      sb.from('royalty_entries').select('release_id,date_start,date_end,total,streams,'+ROY_STORES.map(s=>s.key).join(',')).eq('user_id',activeAccountId()),
+      sb.from('releases').select('id,title').eq('user_id',activeAccountId())
+    ]);
+    if(eErr)throw eErr;
+    const titles={};(rels||[]).forEach(r=>{titles[r.id]=r.title;});
+    const months={};
+    (ent||[]).forEach(e=>{
+      const k=royMonthKey(e);if(!/^\d{4}-\d{2}$/.test(k))return;
+      const mo=months[k]||(months[k]={key:k,total:0,streams:0,stores:{},releases:{}});
+      const t=royEntryTotal(e);mo.total+=t;mo.streams+=Number(e.streams)||0;
+      ROY_STORES.forEach(s=>{mo.stores[s.key]=(mo.stores[s.key]||0)+(Number(e[s.key])||0);});
+      const rid=e.release_id||'_';const rr=mo.releases[rid]||(mo.releases[rid]={title:titles[rid]||'Other earnings',streams:0,total:0});
+      rr.streams+=Number(e.streams)||0;rr.total+=t;
+    });
+    _royStatements=months;
+    const keys=Object.keys(months).sort().reverse();
+    if(!keys.length){list.innerHTML=_royReportsEmptyHtml;return;}
+    list.innerHTML=keys.map(k=>{
+      const mo=months[k];
+      const topStore=ROY_STORES.filter(s=>mo.stores[s.key]>0).sort((a,b)=>mo.stores[b.key]-mo.stores[a.key])[0];
+      const rows=Object.values(mo.releases).sort((a,b)=>b.total-a.total).map(r=>'<tr><td>'+esc(r.title)+'</td><td>'+r.streams.toLocaleString()+'</td><td>'+royMoney(r.total)+'</td></tr>').join('');
+      const stores=ROY_STORES.filter(s=>mo.stores[s.key]>0).sort((a,b)=>mo.stores[b.key]-mo.stores[a.key]).map(s=>esc(s.name)+' '+royMoney(mo.stores[s.key])).join(' · ');
+      return '<details class="rs-stm" data-month="'+esc(k)+'"><summary><div class="rs-stm-main"><div class="rs-stm-month">'+esc(royMonthLabel(k,true))+'</div><div class="rs-stm-sub">'+(mo.streams?mo.streams.toLocaleString()+' streams':'Streams not reported')+(topStore?' · top store '+esc(topStore.name):'')+'</div></div><div class="rs-stm-amt">'+royMoney(mo.total)+'</div><i class="ti ti-chevron-down" aria-hidden="true"></i></summary>'
+        +'<div class="rs-stm-body"><table><thead><tr><th>Release</th><th>Streams</th><th>Earned</th></tr></thead><tbody>'+rows+'</tbody></table>'
+        +(stores?'<p class="rs-stm-stores">'+stores+'</p>':'')
+        +'<button type="button" class="btn adm-btn-sec btn-sm" onclick="downloadStatement(\''+esc(k)+'\')"><i class="ti ti-download"></i> Download this statement (CSV)</button></div></details>';
+    }).join('');
+  }catch(e){
+    console.error('Statements load error:',e);
+    list.innerHTML=_royReportsEmptyHtml;
+  }
+}
+function downloadStatement(key){
+  const mo=_royStatements[key];if(!mo){toast('Could not find that statement','err');return;}
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[['Statement',royMonthLabel(key,true)].map(q).join(','),['Release','Streams','Earnings (USD)'].map(q).join(',')];
+  Object.values(mo.releases).sort((a,b)=>b.total-a.total).forEach(r=>lines.push([r.title,r.streams,r.total.toFixed(2)].map(q).join(',')));
+  lines.push(['Total',mo.streams,mo.total.toFixed(2)].map(q).join(','));
+  lines.push('');lines.push(['Store','Earnings (USD)'].map(q).join(','));
+  ROY_STORES.filter(s=>mo.stores[s.key]>0).sort((a,b)=>mo.stores[b.key]-mo.stores[a.key]).forEach(s=>lines.push([s.name,mo.stores[s.key].toFixed(2)].map(q).join(',')));
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='blakkstone-statement-'+key+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('Statement downloaded','ok');
+}
 async function loadRoyalties(){
   loadSharedShares();
   const [{data:relData},{data:payoutData},refEarnR]=await Promise.all([
@@ -10548,6 +10715,8 @@ async function loadRoyalties(){
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
   set('r-gross','$'+gross.toFixed(2));
   set('r-payout','$'+available.toFixed(2));
+  renderPayoutProgress(available);
+  renderTopEarners(allRel,gross);
   try{
     const {data:lastEntry,error:leErr}=await sb.from('royalty_entries')
       .select('date_start,date_end').eq('user_id',activeAccountId())
@@ -10609,6 +10778,11 @@ async function loadRoyalties(){
         :bestEmpty;
     }catch(e){console.error('Best stores fetch error:',e);bestEl.innerHTML=bestEmpty;}
   }
+  try{
+    const {data:trendData,error:trErr}=await sb.from('royalty_entries').select('date_start,total,'+ROY_STORES.map(s=>s.key).join(',')).eq('user_id',activeAccountId());
+    if(trErr)throw trErr;
+    renderRoyTrend(trendData||[]);
+  }catch(e){console.error('Earnings trend error:',e);renderRoyTrend([]);}
   const tbody=document.getElementById('royalty-tbody');
   if(tbody){
     if(!allRel.length){tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,.3);padding:2rem">No releases yet.</td></tr>';return;}
@@ -15539,7 +15713,7 @@ function switchRoyTab(tab,el){
     history.replaceState({page:'royalties',sub:tab},'',pagePath('royalties',tab==='sales'?null:tab));
   }
   if(tab==='payouts') loadPayout();
-  if(tab==='reports') populateSummaryYearSelect();
+  if(tab==='reports'){populateSummaryYearSelect();loadRoyaltyStatements();}
   finishPageProgress();
 }
 
