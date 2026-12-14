@@ -2485,6 +2485,12 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .wz-tracks{margin-top:1rem;display:flex;flex-direction:column;gap:.5rem}
 .wz-tracks:empty{display:none}
 .track-item{display:flex;align-items:center;gap:.7rem;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.6rem .8rem;box-shadow:inset 0 1px 0 var(--rim)}
+.track-item.has-q{flex-wrap:wrap}
+.track-q{flex:1 1 100%;display:grid;gap:.3rem;padding:.15rem .1rem .1rem;font-size:.78rem;line-height:1.45}
+.track-q>div{display:flex;gap:.45rem;align-items:flex-start}
+.track-q i{flex:none;margin-top:.12rem}
+.tq-problem{color:#fbbf24}
+.tq-note{color:rgba(255,255,255,.62)}
 .track-num{width:28px;height:28px;border-radius:8px;background:rgba(212,175,55,.14);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--gold);flex-shrink:0}
 .track-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .track-size{font-size:12px;color:rgba(255,255,255,.4);flex-shrink:0;font-variant-numeric:tabular-nums}
@@ -14125,6 +14131,139 @@ async function audioDamage(file,ext){
   }catch(e){}
   return '';
 }
+// ── AUDIO QUALITY (upload): reads the file's own settings and, for WAV, listens to every sample in small pieces.
+// It only ever WARNS (never blocks): the artist decides. The warnings also reach the admin in the release's notes.
+async function audioFacts(file,ext){
+  const rd=async(o,n)=>new Uint8Array(await file.slice(o,Math.min(o+n,file.size)).arrayBuffer());
+  let b=await rd(0,65536);
+  const tag=(o,n)=>String.fromCharCode(...b.slice(o,o+n));
+  if(b.length<12)return null;
+  let dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
+  if(tag(0,4)==='RIFF'&&tag(8,4)==='WAVE'){
+    let o=12,f=null;
+    while(o+8<=b.length){
+      const id=tag(o,4),sz=dv.getUint32(o+4,true);
+      if(id==='fmt '&&o+8+16<=b.length){
+        let t=dv.getUint16(o+8,true);
+        if(t===0xFFFE&&sz>=40&&o+8+26<=b.length)t=dv.getUint16(o+8+24,true);
+        f={fmt:'wav',tag:t,float:t===3,ch:dv.getUint16(o+10,true),rate:dv.getUint32(o+12,true),bits:dv.getUint16(o+22,true)};
+      }else if(id==='data'&&f){
+        const off=o+8;let len=sz;if(!len||len===0xFFFFFFFF||off+len>file.size)len=file.size-off;
+        f.dataOff=off;f.dataLen=len;break;
+      }
+      o+=8+sz+(sz&1);
+    }
+    return f;
+  }
+  if(tag(0,4)==='fLaC'&&b.length>=26){
+    return {fmt:'flac',rate:(b[18]<<12)|(b[19]<<4)|(b[20]>>4),ch:((b[20]>>1)&7)+1,bits:(((b[20]&1)<<4)|(b[21]>>4))+1};
+  }
+  if(tag(0,4)==='FORM'&&(tag(8,4)==='AIFF'||tag(8,4)==='AIFC')){
+    let o=12;
+    while(o+8<=b.length){
+      const id=tag(o,4),sz=dv.getUint32(o+4,false);
+      if(id==='COMM'&&o+26<=b.length){
+        const exp=dv.getUint16(o+16,false)&0x7FFF,hi=dv.getUint32(o+18,false);
+        return {fmt:'aiff',ch:dv.getUint16(o+8,false),bits:dv.getUint16(o+14,false),rate:Math.round(hi*Math.pow(2,exp-16383-31))};
+      }
+      o+=8+sz+(sz&1);
+    }
+    return null;
+  }
+  if(ext==='mp3'||tag(0,3)==='ID3'||(b[0]===0xFF&&(b[1]&0xE0)===0xE0)){
+    if(tag(0,3)==='ID3'){
+      let off=10+(((b[6]&127)<<21)|((b[7]&127)<<14)|((b[8]&127)<<7)|(b[9]&127));
+      if(b[5]&16)off+=10;
+      b=await rd(off,8192);
+    }
+    for(let i=0;i+4<=b.length;i++){
+      if(b[i]===0xFF&&(b[i+1]&0xE0)===0xE0){
+        const ver=(b[i+1]>>3)&3,layer=(b[i+1]>>1)&3,ri=(b[i+2]>>2)&3;
+        if(ver===1||layer!==1||ri===3)continue;
+        const rates=ver===3?[44100,48000,32000]:ver===2?[22050,24000,16000]:[11025,12000,8000];
+        return {fmt:'mp3',rate:rates[ri],ch:(b[i+3]>>6)===3?1:2};
+      }
+    }
+  }
+  return null;
+}
+// Listens to a PCM WAV a megabyte at a time: loudest point, places where the peaks are flattened, and silence at the start and end.
+async function audioScan(t,facts){
+  const f=facts,file=t.file;
+  if(!f||f.fmt!=='wav'||!f.dataOff||!f.ch||!f.rate)return null;
+  const bits=f.bits,isF=f.float&&bits===32,isI=f.tag===1&&(bits===8||bits===16||bits===24||bits===32);
+  if(!isF&&!isI)return null;
+  if(file.size>600*1048576)return null;
+  const bps=bits/8,frame=f.ch*bps,CH=f.ch;
+  const full=isF?1:(bits===8?128:Math.pow(2,bits-1));
+  const clipThr=full*0.9995,wf=Math.max(1,Math.round(f.rate*0.1));
+  const step=Math.max(frame,Math.floor(1048576/frame)*frame),end=f.dataOff+Math.min(f.dataLen,file.size-f.dataOff);
+  const run=new Int32Array(CH),runSign=new Int8Array(CH),win=[];
+  let peak=0,events=0,wmax=0,wcount=0,frames=0;
+  for(let o=f.dataOff;o<end;o+=step){
+    if(typeof wizTracks!=='undefined'&&!wizTracks.includes(t))return null;
+    const raw=await file.slice(o,Math.min(o+step,end)).arrayBuffer();
+    const n=Math.floor(raw.byteLength/frame);if(!n)break;
+    const cnt=n*CH;let arr;
+    if(isF)arr=new Float32Array(raw.slice(0,cnt*4));
+    else if(bits===16)arr=new Int16Array(raw.slice(0,cnt*2));
+    else if(bits===32)arr=new Int32Array(raw.slice(0,cnt*4));
+    else if(bits===8){const u=new Uint8Array(raw,0,cnt);arr=new Int16Array(cnt);for(let i=0;i<cnt;i++)arr[i]=u[i]-128;}
+    else{const u=new Uint8Array(raw,0,cnt*3);arr=new Int32Array(cnt);for(let i=0,j=0;i<cnt;i++,j+=3)arr[i]=((u[j]|(u[j+1]<<8)|(u[j+2]<<16))<<8)>>8;}
+    for(let fr=0;fr<n;fr++){
+      for(let c=0;c<CH;c++){
+        let v=arr[fr*CH+c];const sg=v<0?-1:1;if(v<0)v=-v;
+        if(v>peak)peak=v;if(v>wmax)wmax=v;
+        // a flat top = at least 3 samples in a row stuck at the maximum on the same side (positive or negative)
+        if(v>=clipThr){if(runSign[c]===sg)run[c]++;else{runSign[c]=sg;run[c]=1;}if(run[c]===3)events++;}else{run[c]=0;runSign[c]=0;}
+      }
+      if(++wcount===wf){win.push(wmax);wmax=0;wcount=0;}
+    }
+    frames+=n;
+  }
+  if(wcount>0)win.push(wmax);
+  if(!frames)return null;
+  const quiet=w=>w/full<0.001;
+  let lead=0;while(lead<win.length&&quiet(win[lead]))lead++;
+  let trail=0;while(trail<win.length-lead&&quiet(win[win.length-1-trail]))trail++;
+  return {peak:peak/full,events,lead:lead*0.1,trail:trail*0.1,silent:peak/full<0.001,seconds:frames/f.rate};
+}
+function audioWarnings(t){
+  const f=t.qfacts,sc=t.qscan,w=[],khz=r=>+(r/1000).toFixed(2);
+  const add=(lvl,text,short)=>w.push({lvl,text,short});
+  if(f){
+    if(f.fmt==='wav'&&f.tag!==1&&f.tag!==3)add('problem','This WAV file uses a special compressed format. Stores need a standard WAV. Export it again as a normal 16-bit or 24-bit WAV.','non-standard WAV format');
+    if(f.rate&&f.rate<44100)add('problem','The sample rate is '+khz(f.rate)+' kHz. Stores need at least 44.1 kHz. Export it again at 44.1 kHz or 48 kHz.','sample rate '+khz(f.rate)+' kHz');
+    if(f.bits&&f.bits<16&&f.fmt!=='mp3')add('problem','This file is only '+f.bits+'-bit, which is too low for stores. Export it again as 16-bit or 24-bit.',f.bits+'-bit');
+    if(f.ch===1)add('note','This is a mono file (one channel), so it plays the same in both ears. That is fine if you meant it. Most releases are stereo.','mono');
+    if(f.fmt==='mp3'&&t.duration>0&&t.size>0){
+      const kbps=Math.round(t.size*8/t.duration/1000);
+      if(kbps<192)add('problem','This MP3 is only about '+kbps+' kbps. Stores may reject it. Upload the WAV master if you have it.','MP3 about '+kbps+' kbps');
+    }
+  }
+  if(sc){
+    if(sc.silent)add('problem','This file has no sound in it (it is silent). Check you chose the right file.','no sound');
+    else{
+      if(sc.peak<0.1)add('note','This file is very quiet (its loudest point is about '+Math.round(20*Math.log10(sc.peak))+' dB). Check the volume of your export.','very quiet');
+      if(sc.events>=20)add('note','This may be clipped (distorted): the loudest parts are flattened in about '+sc.events+' places. Lower the volume a little and export again. Peaks around -1 dB are safe.','may be clipped');
+      if(sc.lead>=3)add('note','The track starts with '+Math.round(sc.lead)+' seconds of silence.','starts with '+Math.round(sc.lead)+' s of silence');
+      if(sc.trail>=10)add('note','The track ends with '+Math.round(sc.trail)+' seconds of silence.','ends with '+Math.round(sc.trail)+' s of silence');
+    }
+  }
+  return w;
+}
+function audioRefresh(t){
+  t.quality=audioWarnings(t);
+  if(typeof wizTracks!=='undefined'&&wizTracks.includes(t))renderTrackList();
+}
+async function audioQualityStart(t){
+  try{
+    const ext=(t.file.name.split('.').pop()||'').toLowerCase();
+    t.qfacts=await audioFacts(t.file,ext);
+    audioRefresh(t);
+    if(t.qfacts&&t.qfacts.fmt==='wav'){t.qscan=await audioScan(t,t.qfacts);if(t.qscan)audioRefresh(t);}
+  }catch(e){console.error('Audio quality check skipped:',e);}
+}
 // Checks each chosen file in the order it was chosen, then adds the good ones. Keeps the track order the artist picked.
 async function addTracksChecked(files){
   for(const f of files){
@@ -14154,6 +14293,7 @@ async function addTrack(file){
   const track={id,file,name:file.name.replace(/\.[^.]+$/,''),size:file.size,uploading:true,url:null,duration:null};
   wizTracks.push(track);
   renderTrackList();renderTracklistDetails();
+  audioQualityStart(track);
   // Read duration client-side (no upload needed for this) — used later for the tracklist display
   try{
     const probe=new Audio();
@@ -14162,6 +14302,7 @@ async function addTrack(file){
       const t=wizTracks.find(t=>t.id===id);
       if(t&&isFinite(probe.duration)){
         t.duration=Math.round(probe.duration);
+        if(t.qfacts)t.quality=audioWarnings(t);
         if(t.duration<30)toast('"'+t.name+'" is only '+t.duration+'s long — double check this is the right file.','err');
       }
       URL.revokeObjectURL(probe.src);
@@ -14233,7 +14374,9 @@ function renderTrackList(){
       +'<button type="button" onclick="event.stopPropagation();moveTrackUp('+a+')" '+(isFirst?'disabled ':'')+'aria-label="Move up" title="Move up"><i class="ti ti-chevron-up"></i></button>'
       +'<button type="button" onclick="event.stopPropagation();moveTrackDown('+a+')" '+(isLast?'disabled ':'')+'aria-label="Move down" title="Move down"><i class="ti ti-chevron-down"></i></button>'
     +'</div>';
-    return '<div class="track-item" id="trk-'+esc(t.id)+'">'+reorder+playBtn+'<div class="track-num">'+(i+1)+'</div><div class="track-name" title="'+esc(t.name)+'">'+esc(t.name)+'</div><div class="wz-tstat">'+statusIcon+'</div>'+(dur?'<div class="track-size track-dur">'+dur+'</div>':'')+'<div class="track-size track-mb">'+((t.size||0)/1024/1024).toFixed(1)+'MB</div><button type="button" class="track-remove" onclick="removeTrack('+a+')" aria-label="Remove track" title="Remove track">×</button></div>';
+    const qw=t.quality||[];
+    const qHtml=qw.length?'<div class="track-q" role="group" aria-label="Audio warnings for this track">'+qw.map(x=>'<div class="tq-'+x.lvl+'"><i class="ti '+(x.lvl==='problem'?'ti-alert-triangle':'ti-info-circle')+'" aria-hidden="true"></i><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'';
+    return '<div class="track-item'+(qw.length?' has-q':'')+'" id="trk-'+esc(t.id)+'">'+reorder+playBtn+'<div class="track-num">'+(i+1)+'</div><div class="track-name" title="'+esc(t.name)+'">'+esc(t.name)+'</div><div class="wz-tstat">'+statusIcon+'</div>'+(dur?'<div class="track-size track-dur">'+dur+'</div>':'')+'<div class="track-size track-mb">'+((t.size||0)/1024/1024).toFixed(1)+'MB</div><button type="button" class="track-remove" onclick="removeTrack('+a+')" aria-label="Remove track" title="Remove track">×</button>'+qHtml+'</div>';
   }).join('');
   wzRefreshErrors(1);
 }
@@ -15055,6 +15198,7 @@ async function submitRelease(){
       artistType==='various'?'Compilation / Various Artists':'',
       ...relCreditLines,
       ...trackMetaLines,
+      ...wizTracks.map((t,i)=>{const w=audioWarnings(t);return w.length?'Audio check, track '+(i+1)+' ('+t.name+'): '+w.map(x=>x.short).join('; '):'';}).filter(Boolean),
       wizToggleState['explicit']==='yes'?'EXPLICIT CONTENT':'',
       // The artist's own free-form "Admin Notes" field — explicitly labeled
       // as being for admin to read, correctly saved into the draft, but
