@@ -8694,6 +8694,14 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 // sees the attribute, so an escaped quote turns back into a real one. This instead emits
 // a complete, correctly JS-escaped string literal (JSON) and then HTML-escapes that for
 // the attribute, so the handler receives exactly the original text, whatever it contains.
+// b128: the audio bucket is private. Stored audio_url values stay as they were; this turns one into a short-lived signed link.
+async function audioSigned(url,secs){
+  const m=String(url||'').match(/\/storage\/v1\/object\/(?:public|sign)\/audio\/([^?]+)/);
+  if(!m)return url;
+  const {data,error}=await sb.storage.from('audio').createSignedUrl(decodeURIComponent(m[1]),secs||3600);
+  if(error||!data||!data.signedUrl)throw new Error('Could not open this audio file ('+((error&&error.message)||'no access')+')');
+  return data.signedUrl;
+}
 function jsArg(v){return esc(JSON.stringify(v==null?'':String(v)));}
 // Links built from anything a user can type or store (social links, attachments, smart
 // links) must not be able to carry a javascript:/data: URL — only plain web/mail/tel links
@@ -9932,7 +9940,7 @@ async function downloadTrack(trackKey){
   _downloadingRelTrackId=trackKey;
   renderTracklistRows();
   try{
-    const res=await fetch(track.audio_url);
+    const res=await fetch(await audioSigned(track.audio_url));
     if(!res.ok)throw new Error('Could not fetch file (HTTP '+res.status+')');
     const blob=await res.blob();
     const extMatch=track.audio_url.split('?')[0].match(/\.([a-zA-Z0-9]+)$/);
@@ -9960,8 +9968,7 @@ function previewReleaseTrack(trackKey){
     renderTracklistRows();
     return;
   }
-  audio.src=track.audio_url;
-  audio.play().then(()=>{
+  audioSigned(track.audio_url).then(u=>{audio.src=u;return audio.play();}).then(()=>{
     _previewingRelTrackId=trackKey;
     renderTracklistRows();
   }).catch(()=>{
@@ -13291,7 +13298,7 @@ async function downloadDistributionFile(url,filename,btnEl){
   const originalHtml=btnEl?btnEl.innerHTML:null;
   if(btnEl){btnEl.disabled=true;btnEl.innerHTML='<span class="loader" style="width:12px;height:12px"></span>';}
   try{
-    const res=await fetch(url);
+    const res=await fetch(await audioSigned(url));
     if(!res.ok)throw new Error('Could not fetch file (HTTP '+res.status+')');
     const blob=await res.blob();
     const blobUrl=URL.createObjectURL(blob);
@@ -13402,7 +13409,7 @@ async function axDownloadPackage(btnEl){
       const t=tracks[i];
       if(!t.audio_url){missing.push(t.title||'Track '+(i+1));continue;}
       step('Audio '+(i+1)+' of '+tracks.length);
-      const res=await fetch(t.audio_url);
+      const res=await fetch(await audioSigned(t.audio_url));
       if(!res.ok)throw new Error('Could not fetch "'+(t.title||'track '+(i+1))+'" (HTTP '+res.status+')');
       const blob=await res.blob();
       const cl=+res.headers.get('content-length');
@@ -13439,7 +13446,8 @@ async function axDownloadPackage(btnEl){
   _axPkgBusy=false;
   if(btnEl){btnEl.disabled=false;btnEl.innerHTML=html0;}
 }
-function copyTrackUrlForSupport(url){
+async function copyTrackUrlForSupport(url){
+  try{url=await audioSigned(url,7*24*3600);}catch(e){toast(e.message||'Could not create the link','err');return;}
   navigator.clipboard.writeText(url).then(()=>toast('Link copied!','ok')).catch(()=>toast('Could not copy — your browser may be blocking clipboard access','err'));
 }
 // ── RELEASE DECISION (inside the release panel) ───────────────────────────────────────────────────────────
@@ -15311,8 +15319,7 @@ function previewTrack(id){
   }
   const url=track.file?URL.createObjectURL(track.file):track.url;
   if(!url){toast('Audio isn\'t available to preview yet','err');return;}
-  audio.src=url;
-  audio.play().then(()=>{
+  Promise.resolve(track.file?url:audioSigned(url)).then(u=>{audio.src=u;return audio.play();}).then(()=>{
     _previewingTrackId=id;
     renderTrackList();
   }).catch(()=>{
