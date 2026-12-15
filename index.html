@@ -2648,6 +2648,8 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .track-q>div{display:flex;gap:.45rem;align-items:flex-start}
 .track-q i{flex:none;margin-top:.12rem}
 .tq-problem{color:#fbbf24}
+.tq-copy{color:#f87171;font-weight:600}
+.tq-ok{color:#34d399}
 .tq-note{color:rgba(255,255,255,.62)}
 .track-num{width:28px;height:28px;border-radius:8px;background:rgba(212,175,55,.14);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--gold);flex-shrink:0}
 .track-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -14972,6 +14974,7 @@ async function addTrack(file){
       if(t){t.url=urlData.publicUrl;t.storagePath=path;t.uploading=false;}
       renderTrackList();
       saveDraftSilent();
+      if(t)wzRunCopyrightCheck(id,urlData.publicUrl);
     } else {
       const t=wizTracks.find(t=>t.id===id);if(t) t.uploading=false;
       renderTrackList();
@@ -15013,6 +15016,33 @@ function wzSetTrackProgress(id,pct){
   const bar=row.querySelector('.trk-bar'),i=bar&&bar.querySelector('i'),lab=row.querySelector('.trk-pct');
   if(i)i.style.width=pct+'%';if(bar)bar.setAttribute('aria-valuenow',String(pct));if(lab)lab.textContent=pct+'%';
 }
+// ── Upload step: copyright check while the artist uploads (b124) ──
+// The check runs on the server after the file is saved. It only warns: the artist can always continue, and the admin sees the same result.
+function wzCcNotice(t){
+  const c=t&&t.cc;if(!c)return null;
+  if(c.state==='checking')return {lvl:'info',icon:'ti-radar',text:'Checking for copyrighted music…'};
+  if(c.state==='clear')return {lvl:'ok',icon:'ti-circle-check',text:'No copyrighted music found.'};
+  if(c.state==='match'){
+    const m=(c.matches||[])[0];if(!m)return null;
+    const more=(c.matches.length>1)?' (and '+(c.matches.length-1)+' more)':'';
+    const what='“'+(m.title||'a known song')+'”'+(m.artist?' by '+m.artist:'');
+    return {lvl:'copy',icon:'ti-copyright',text:m.likely_own
+      ?'This sounds like '+what+more+', which may be your own earlier release. If you own it, you can continue.'
+      :'This sounds like '+what+more+'. Stores reject or remove music you do not have the rights to. If you own it or have a licence, you can continue. If not, replace this track.'};
+  }
+  return null;
+}
+async function wzRunCopyrightCheck(id,url){
+  const t0=wizTracks.find(x=>x.id===id);if(!t0)return;
+  t0.cc={state:'checking'};renderTrackList();
+  let out=null;
+  try{const r=await sb.functions.invoke('copyright-check',{body:{preview:true,audio_url:url,artist:(typeof getSelectedPrimaryArtist==='function'?getSelectedPrimaryArtist():'')||''}});out=(r&&r.data)||null;}catch(e){out=null;}
+  const t=wizTracks.find(x=>x.id===id);if(!t||t.url!==url)return;   // removed or replaced while checking
+  if(out&&out.ok&&(out.status==='match'||out.status==='clear'))t.cc={state:out.status,matches:Array.isArray(out.matches)?out.matches:[]};
+  else delete t.cc;                                                    // anything else stays quiet: the admin check still runs after submit
+  renderTrackList();
+  try{if(wizStep===5)wzRenderReady();}catch(e){}
+}
 function removeTrack(id){
   const track=wizTracks.find(t=>t.id===id);
   // Delete from Supabase Storage if it was uploaded
@@ -15049,8 +15079,9 @@ function renderTrackList(){
       +'<button type="button" onclick="event.stopPropagation();moveTrackUp('+a+')" '+(isFirst?'disabled ':'')+'aria-label="Move up" title="Move up"><i class="ti ti-chevron-up"></i></button>'
       +'<button type="button" onclick="event.stopPropagation();moveTrackDown('+a+')" '+(isLast?'disabled ':'')+'aria-label="Move down" title="Move down"><i class="ti ti-chevron-down"></i></button>'
     +'</div>';
-    const qw=t.quality||[];
-    const qHtml=qw.length?'<div class="track-q" role="group" aria-label="Audio warnings for this track">'+qw.map(x=>'<div class="tq-'+x.lvl+'"><i class="ti '+(x.lvl==='problem'?'ti-alert-triangle':'ti-info-circle')+'" aria-hidden="true"></i><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'';
+    const ccn=wzCcNotice(t);
+    const qw=(t.quality||[]).concat(ccn?[ccn]:[]);
+    const qHtml=qw.length?'<div class="track-q" role="group" aria-label="Audio warnings for this track">'+qw.map(x=>'<div class="tq-'+x.lvl+'"><i class="ti '+(x.icon||(x.lvl==='problem'?'ti-alert-triangle':'ti-info-circle'))+'" aria-hidden="true"></i><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'';
     return '<div class="track-item'+(qw.length?' has-q':'')+'" id="trk-'+esc(t.id)+'">'+reorder+playBtn+'<div class="track-num">'+(i+1)+'</div><div class="track-name" title="'+esc(t.name)+'">'+esc(t.name)+'</div><div class="wz-tstat">'+statusIcon+'</div>'+(dur?'<div class="track-size track-dur">'+dur+'</div>':'')+'<div class="track-size track-mb">'+((t.size||0)/1024/1024).toFixed(1)+'MB</div><button type="button" class="track-remove" onclick="removeTrack('+a+')" aria-label="Remove track" title="Remove track">×</button>'+qHtml+(t.uploading?'<div class="trk-bar" role="progressbar" aria-label="Uploading '+esc(t.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+(t.progress|0)+'"><i style="width:'+(t.progress|0)+'%"></i></div>':'')+'</div>';
   }).join('')+(()=>{const n=wizTracks.filter(t=>t.uploading).length;return n?'<div class="wz-up-note" role="status"><i class="ti ti-cloud-upload" aria-hidden="true"></i><span>Uploading '+n+' file'+(n===1?'':'s')+'. Keep this page open until each track shows a green tick. On a slow connection this can take a few minutes.</span></div>':'';})();
   wzRefreshErrors(1);
@@ -15714,6 +15745,7 @@ function wzReadiness(){
   if(!wizTracks.length)items.push({st:'no',label:'Audio',note:'Add at least one track',step:1,errs:e1});
   else if(e1.length)items.push({st:'no',label:'Audio',note:e1[0].label,step:1,errs:e1});
   else if(upl)items.push({st:'no',label:'Audio',note:'Still uploading '+upl+' track'+(upl===1?'':'s')+'. Wait for the green tick.',step:1,errs:[]});
+  else if(wizTracks.some(t=>t.cc&&t.cc.state==='match')){const n=wizTracks.filter(t=>t.cc&&t.cc.state==='match').length;items.push({st:'warn',label:'Audio',note:n+' track'+(n===1?' sounds':'s sound')+' like existing music. Check Step 1. You can still submit.',step:1,errs:[]});}
   else if(probs)items.push({st:'warn',label:'Audio',note:probs+' track'+(probs===1?' has':'s have')+' a quality warning. You can still submit, but check Step 1.',step:1,errs:[]});
   else items.push({st:'ok',label:'Audio',note:wizTracks.length+' track'+(wizTracks.length===1?'':'s')+' saved',step:1,errs:[]});
   const cover=!!(wizData.artFile||wizData.artUrl);
