@@ -872,6 +872,19 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:600;opacity:0;pointer-events:none;transition:opacity .2s}
 .overlay.open{opacity:1;pointer-events:all}
 /* analytics compare (b94) */
+/* ── Admin: copyright check card (b123) ── */
+.cc-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--ax-line)}
+.cc-row:first-child{border-top:0}
+.cc-row>i{font-size:18px;flex:none;margin-top:1px}
+.cc-row.clear>i{color:#34d399}.cc-row.match>i{color:#fbbf24}.cc-row.error>i,.cc-row.none>i{color:rgba(255,255,255,.45)}
+.cc-t{flex:1;min-width:0;font-size:14px;color:#fff}
+.cc-t small{display:block;font-size:12.5px;color:rgba(255,255,255,.6);margin-top:2px;overflow-wrap:anywhere}
+.cc-m{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.22);font-size:13px;color:#fff;overflow-wrap:anywhere}
+.cc-m small{color:rgba(255,255,255,.6)}
+.cc-own{color:#93c5fd}
+.cc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.cc-msg{font-size:13px;color:rgba(255,255,255,.65)}
+:is(#page-admin,.axm) .ax-ib.warn{color:#fbbf24;border-color:rgba(251,191,36,.4)}
 /* ── Submit page upgrades (b122) ── */
 .track-item{position:relative}
 .trk-pct{font-size:11px;font-weight:700;color:var(--gold);min-width:32px;text-align:right}
@@ -13385,6 +13398,77 @@ async function distApply(id,status,reason){
     await openDistributionModal(id);   // redraw the panel with the new status
   }finally{_distBusy=false;}
 }
+// ── Copyright check (b123) ──
+let _ccFlagged=new Set(),_ccTimer=null;
+function requestCopyrightCheck(releaseId,force){
+  try{return sb.functions.invoke('copyright-check',{body:{release_id:releaseId,force:!!force}}).then(r=>(r&&r.data)||null).catch(()=>null);}catch(e){return Promise.resolve(null);}
+}
+function ccFmtAt(t){return t?String(t).replace(/^00:/,''):'';}
+function ccRender(box,rows,tracks,msg){
+  const byUrl={};(rows||[]).forEach(r=>{byUrl[r.audio_url]=r;});
+  const items=(tracks&&tracks.length?tracks:[]).map(t=>({title:t.title||('Track '+t.track_number),url:t.audio_url,row:byUrl[t.audio_url]}));
+  if(!items.length&&rows&&rows.length)rows.forEach(r=>items.push({title:r.track_title||'Track',url:r.audio_url,row:r}));
+  const unchecked=items.filter(i=>i.url&&!i.row).length;
+  const html=items.map(i=>{
+    const r=i.row;
+    if(!r)return '<div class="cc-row none"><i class="ti ti-clock-question" aria-hidden="true"></i><div class="cc-t">'+esc(i.title)+'<small>Not checked yet</small></div></div>';
+    if(r.status==='clear')return '<div class="cc-row clear"><i class="ti ti-circle-check" aria-hidden="true"></i><div class="cc-t">'+esc(i.title)+'<small>No match found</small></div></div>';
+    if(r.status==='match'){
+      const ms=(Array.isArray(r.matches)?r.matches:[]).map(m=>'<div class="cc-m"><b>'+esc(m.title||'Unknown title')+'</b> by '+esc(m.artist||'unknown artist')
+        +'<br><small>'+(m.score!=null?'Match score '+esc(m.score)+'. ':'')+(m.at?'Heard at '+esc(ccFmtAt(m.at))+'. ':'')+(m.album?'Album: '+esc(m.album)+'. ':'')+'</small>'
+        +(m.likely_own?'<br><small class="cc-own">Same artist name as this release, so this may be their own earlier release.</small>':'')
+        +(m.link&&/^https?:\/\//i.test(m.link)?'<br><a href="'+esc(m.link)+'" target="_blank" rel="noopener" style="color:var(--gold)">Open the match</a>':'')+'</div>').join('');
+      return '<div class="cc-row match"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div class="cc-t">'+esc(i.title)+'<small>Possible match. A person must decide.</small>'+ms+'</div></div>';
+    }
+    return '<div class="cc-row error"><i class="ti ti-alert-circle" aria-hidden="true"></i><div class="cc-t">'+esc(i.title)+'<small>'+(r.status==='skipped'?'Skipped':'Could not be checked')+(r.detail?': '+esc(r.detail):'')+'</small></div></div>';
+  }).join('')||'<div class="cc-msg">There are no audio files to check.</div>';
+  const any=(rows||[]).length>0;
+  box.innerHTML=html+'<div class="cc-actions"><button type="button" class="ax-btn sm'+(any?'':' primary')+'" onclick="runCopyrightCheck(\''+box.dataset.rid+'\','+(any&&!unchecked?'true':'false')+')"><i class="ti ti-radar"></i> '+(any&&!unchecked?'Check again':'Run check')+'</button>'+(msg?'<span class="cc-msg">'+esc(msg)+'</span>':'')+'</div>'
+    +'<p class="cc-msg" style="margin:8px 0 0">Songs that are already on the stores can be recognised. Unreleased beats and beats from beat-store sites often cannot, so this is a help, not a guarantee.</p>';
+}
+async function loadCopyrightCheck(releaseId,msg){
+  const box=document.getElementById('cc-box');if(!box)return null;
+  box.dataset.rid=releaseId;
+  try{
+    const {data,error}=await sb.from('release_copyright_checks').select('audio_url,track_title,status,matches,detail,checked_at').eq('release_id',releaseId).order('checked_at',{ascending:true});
+    if(error)throw error;
+    const pk=(window._distPkg&&window._distPkg.release&&window._distPkg.release.id===releaseId)?window._distPkg:null;
+    let trk=pk?pk.tracks:[];
+    if(pk&&!trk.length&&pk.release.audio_url)trk=[{title:pk.release.title,audio_url:pk.release.audio_url,track_number:1}];
+    ccRender(box,data||[],trk,msg);
+    return data||[];
+  }catch(e){
+    console.error('loadCopyrightCheck:',e);
+    box.innerHTML='<div class="cc-msg">Could not load the check results.</div>';return null;
+  }
+}
+async function runCopyrightCheck(releaseId,force){
+  if(!isAdmin())return;
+  const box=document.getElementById('cc-box');if(!box)return;
+  if(_ccTimer){clearInterval(_ccTimer);_ccTimer=null;}
+  const started=Date.now()-2000;
+  box.querySelectorAll('.cc-actions button').forEach(b=>b.disabled=true);
+  const out=await requestCopyrightCheck(releaseId,force);
+  if(out&&out.status==='not_configured'){
+    await loadCopyrightCheck(releaseId,'The AudD key has not been added yet. Add AUDD_API_TOKEN in Supabase: Edge Functions, then Secrets.');return;
+  }
+  if(!out||out.ok===false||out.error){await loadCopyrightCheck(releaseId,'Could not start the check. Try again in a moment.');return;}
+  if(out.status==='already_checked'||out.status==='nothing_to_check'){await loadCopyrightCheck(releaseId,out.status==='already_checked'?'Everything here was already checked.':'No audio files to check.');return;}
+  const want=out.tracks||1;let tries=0;
+  await loadCopyrightCheck(releaseId,'Checking '+want+' track'+(want===1?'':'s')+'. This can take a minute or two.');
+  box.querySelectorAll('.cc-actions button').forEach(b=>b.disabled=true);
+  _ccTimer=setInterval(async()=>{
+    tries++;
+    if(!document.getElementById('cc-box')||document.getElementById('cc-box').dataset.rid!==releaseId){clearInterval(_ccTimer);_ccTimer=null;return;}
+    const rows=await sb.from('release_copyright_checks').select('checked_at').eq('release_id',releaseId).gte('checked_at',new Date(started).toISOString());
+    const n=(rows&&rows.data)?rows.data.length:0;
+    if(n>=want||tries>=36){
+      clearInterval(_ccTimer);_ccTimer=null;
+      const rs=await loadCopyrightCheck(releaseId,n>=want?'Check finished.':'Still working. Reopen this panel in a few minutes.');
+      if(rs&&rs.some(r=>r.status==='match'))_ccFlagged.add(releaseId);
+    }
+  },5000);
+}
 async function openDistributionModal(releaseId){
   const overlay=document.getElementById('distribution-overlay');
   const body=document.getElementById('distribution-modal-body');
@@ -13468,9 +13552,11 @@ async function openDistributionModal(releaseId){
       +((release.ai_use&&release.ai_use!=='none')?note('info','ti-robot','<b>AI use disclosed: '+(release.ai_use==='full'?'Fully AI-generated':'Partially AI-assisted')+'</b>'):'')
       +sec('ti-barcode','UPC <span class="axm-priv">once assigned by ONErpm</span>','<input id="dist-upc-input" class="ax-in mono" style="max-width:300px" placeholder="UPC (e.g. 197xxxxxxxxx)" value="'+esc(release.upc||'')+'" aria-label="UPC">')
       +(noteLines.length?sec('ti-file-description','Credits & details','<div class="axm-credits">'+noteLines.map(l=>{const i=l.indexOf(': ');return '<div>'+(i>0&&i<28?'<span class="k">'+esc(l.slice(0,i+1))+'</span> '+esc(l.slice(i+2)):esc(l))+'</div>';}).join('')+'</div>'):'')
+      +sec('ti-shield-check','Copyright check <span class="axm-priv">flags only, never blocks</span>','<div id="cc-box"><span class="loader"></span></div>')
       +sec('ti-music','Tracks <span class="axm-n">'+(tracks?.length||(release.audio_url?1:0))+'</span>',tracksHtml)
       +splitsHtml
       +'<div class="axm-sticky"><span>Saves the UPC and every ISRC on this page.</span><button type="button" class="ax-btn primary" id="dist-save-codes-btn" onclick="saveDistributionCodes(\''+releaseId+'\',this)"><i class="ti ti-device-floppy"></i> Save codes</button></div>';
+    loadCopyrightCheck(releaseId);
   }catch(e){
     console.error('Distribution modal load error:',e);
     body.innerHTML=axEmpty('ti-alert-circle','Could not load this release\'s distribution info.','err');
@@ -15945,6 +16031,8 @@ async function submitRelease(){
     notifyArtistEmail('release_confirmation',{title,artist,isFirstEver:isFirstEverRelease,artworkUrl:artPublicUrl||undefined},user?.email);
     // tell collaborators who were given an email on the split sheet (the server checks the release is yours and sends the emails)
     if(insertedRelease?.id&&splitsData&&splitsData.some(x=>x.email))sendSplitInvites(insertedRelease.id);
+    // background copyright check: the artist sees nothing, the admin sees a flag if something matches
+    if(insertedRelease?.id)requestCopyrightCheck(insertedRelease.id);
     // Clear only THIS draft on success — not every draft this artist has
     // saved. Previously this wiped the entire local storage key outright,
     // which would silently destroy any other unrelated, still-unfinished
@@ -16828,6 +16916,7 @@ async function loadAdminReleases(){
   if(!releases||!releases.length){tbody.innerHTML=axMsgRow(9,'No releases yet.');return;}
   const profMap={};(profiles||[]).forEach(p=>{profMap[p.id]=p;});
   const data=releases.map(r=>({...r,profiles:profMap[r.user_id]||null}));
+  try{const {data:fl}=await sb.from('release_copyright_checks').select('release_id').eq('status','match');_ccFlagged=new Set((fl||[]).map(x=>x.release_id));}catch(e){_ccFlagged=new Set();}
   allReleasesCache=data;filterReleases();
 }
 function renderAdminReleases(data){
@@ -16849,6 +16938,7 @@ function renderAdminReleases(data){
       +'<td class="r" data-l="Earnings ($)"><input type="number" class="ax-in ax-num" value="'+(r.earnings||0)+'" min="0" step="0.01" aria-label="Earnings for '+ttl+'" onchange="updateField(\''+r.id+'\',\'earnings\',this.value)"></td>'
       +'<td class="ax-c-act r"><div class="ax-acts">'
         +'<button type="button" class="ax-ib" title="Open this artist" aria-label="Open this artist" onclick="openArtistModal(\''+r.user_id+'\','+jsArg(pName)+')"><i class="ti ti-eye"></i></button>'
+        +(_ccFlagged.has(r.id)?'<button type="button" class="ax-ib warn" title="Possible copyright match: open to see details" aria-label="Possible copyright match" onclick="openDistributionModal(\''+r.id+'\')"><i class="ti ti-alert-triangle"></i></button>':'')
         +'<button type="button" class="ax-ib gold" title="Distribution package (tracks, credits, everything needed for ONErpm)" aria-label="Distribution package" onclick="openDistributionModal(\''+r.id+'\')"><i class="ti ti-package"></i></button>'
         +'<button type="button" class="ax-ib" title="Set smart link (e.g. ONErpm)" aria-label="Set smart link" onclick="quickSetSmartLink(\''+r.id+'\')"><i class="ti ti-link"></i></button>'
         +'<button type="button" class="ax-ib danger" title="Delete this release" aria-label="Delete this release" onclick="deleteRelease(\''+r.id+'\')"><i class="ti ti-trash"></i></button>'
