@@ -1,0 +1,18 @@
+{
+  "name": "Blakkstone Music Distribution",
+  "short_name": "Blakkstone",
+  "description": "Distribute your music to Spotify, Apple Music, Boomplay and 150+ stores. Track streams and earnings.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08080C",
+  "theme_color": "#08080C",
+  "categories": ["music", "business"],
+  "icons": [
+    { "src": "/favicon-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

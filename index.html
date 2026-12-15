@@ -50,6 +50,16 @@
 <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png"/>
 <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"/>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Blakkstone"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<script>
+/* The service worker only shows a friendly offline page. It never stores the app, so new versions appear at once.
+   It has its own script tag on purpose, so nothing else on the page can stop it from registering. */
+window.addEventListener('load',function(){try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}});
+</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://rzfnocgqcompyddlzdjy.supabase.co" crossorigin/>
@@ -4094,6 +4104,9 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <p class="ov2-fine">Nothing live or in review yet. Your drafts and submissions will be listed here.</p>
           </section>
         </div>
+
+        <!-- INSTALL THE APP (phones and computers that can add it to the home screen). Outside the hidden part, so new artists see it too. -->
+        <section id="ov-install" class="ov2-card ov2-ref" style="display:none"></section>
 
         <!-- EVERYTHING BELOW IS HIDDEN WHILE THE ACCOUNT HAS NO RELEASES AT ALL -->
         <div class="ov2-pop">
@@ -9087,6 +9100,7 @@ async function loadReleases(){
   renderOverviewStats();
   renderUpcomingReleaseBanner();
   renderOverviewReferral();
+  renderInstallCard();
   renderOverviewPlan();
   updateOnboarding();
   _cachedDraftsForMusicTab=await loadAllDrafts();
@@ -9094,6 +9108,39 @@ async function loadReleases(){
   loadOverviewTrend();
   loadOverviewTopReleases();
 }
+// ── Install the app (b127) ──
+// Chrome on Android (and most desktop browsers) offer a real install prompt; iPhone and iPad do not, so we show the two taps instead.
+let _pwaEvt=null;
+function pwaStandalone(){try{return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}catch(e){return false;}}
+function pwaIOS(){try{const ua=navigator.userAgent||'';return /iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);}catch(e){return false;}}
+function pwaHideKey(){return 'blk_pwa_hidden_'+(user&&user.id||'');}
+function pwaHidden(){try{return localStorage.getItem(pwaHideKey())==='1';}catch(e){return false;}}
+function pwaDismiss(){try{localStorage.setItem(pwaHideKey(),'1');}catch(e){}renderInstallCard();}
+function renderInstallCard(){
+  const w=document.getElementById('ov-install');if(!w)return;
+  const hide=()=>{w.style.display='none';w.innerHTML='';w.removeAttribute('aria-labelledby');};
+  try{
+    if(!user||isAdmin()||activeAccountId()!==user.id||pwaStandalone()||pwaHidden()){hide();return;}
+    const canPrompt=!!_pwaEvt,ios=pwaIOS();
+    if(!canPrompt&&!ios){hide();return;}
+    w.setAttribute('aria-labelledby','ov-inst-h');w.style.display='block';
+    w.innerHTML='<div class="ov2-ref-top"><div><h2 id="ov-inst-h">Add Blakkstone to your home screen</h2>'
+      +'<p>Open it like an app, with your own icon and no app store.'+(canPrompt?'':' On iPhone: tap the Share button in Safari, then tap <b>Add to Home Screen</b>.')+'</p></div>'
+      +'<button type="button" class="ov2-ref-x" onclick="pwaDismiss()" aria-label="Hide this">×</button></div>'
+      +(canPrompt?'<div class="ov2-ref-row"><button type="button" class="ax-btn primary" id="pwa-install-btn" onclick="pwaInstall()"><i class="ti ti-download"></i> Install app</button></div>':'');
+  }catch(e){hide();}
+}
+async function pwaInstall(){
+  const ev=_pwaEvt;if(!ev)return;
+  try{
+    ev.prompt();const c=await ev.userChoice;
+    _pwaEvt=null;
+    if(c&&c.outcome==='accepted'){try{localStorage.setItem(pwaHideKey(),'1');}catch(e){}}
+  }catch(e){_pwaEvt=null;}
+  renderInstallCard();
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_pwaEvt=e;try{renderInstallCard();}catch(_){}});
+window.addEventListener('appinstalled',()=>{_pwaEvt=null;try{renderInstallCard();}catch(_){}});
 // ── Refer & earn nudge on the Overview (referral partners only) ──
 // Shown once the partner has a release live: that is the moment they have something to point other artists to.
 // One quiet question to the server (the same one the Royalties card uses); anyone who is not a partner sees nothing.
