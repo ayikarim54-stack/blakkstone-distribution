@@ -2648,6 +2648,19 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .track-q>div{display:flex;gap:.45rem;align-items:flex-start}
 .track-q i{flex:none;margin-top:.12rem}
 .tq-problem{color:#fbbf24}
+.fr-card{padding:1rem 1.25rem;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.35);border-radius:12px;margin-bottom:1.5rem}
+.fr-card h4{margin:0 0 .5rem;font-size:13px;font-weight:700;color:#fbbf24;display:flex;gap:6px;align-items:center}
+.fr-item{padding:.7rem 0;border-top:1px solid rgba(255,255,255,.08)}
+.fr-item:first-of-type{border-top:0}
+.fr-t{font-size:14px;font-weight:600;color:#fff}
+.fr-why{font-size:13px;color:rgba(255,255,255,.75);line-height:1.55;margin:.2rem 0 .6rem}
+.fr-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:.5rem}
+.fr-bar i{display:block;height:100%;width:0;background:var(--gold)}
+.fr-note{font-size:12px;color:rgba(255,255,255,.55);margin-top:.4rem}
+.cc-ask{margin-top:.5rem;display:grid;gap:.4rem}
+.cc-ask textarea{width:100%;min-height:70px;background:#0b0b10;color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:.5rem;font:inherit;font-size:13px}
+.cc-req{font-size:12px;margin-top:.4rem;color:#fbbf24}
+.cc-req.done{color:#34d399}
 .tq-copy{color:#f87171;font-weight:600}
 .tq-ok{color:#34d399}
 .tq-note{color:rgba(255,255,255,.62)}
@@ -4235,6 +4248,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <a onclick="closeReleaseModal()" style="display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.5);font-size:14px;cursor:pointer;text-decoration:none"><i class="ti ti-chevron-left"></i> Back to Catalog</a>
         </div>
         <div id="rel-modal-reason-banner" style="display:none;padding:1rem 1.25rem;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:12px;margin-bottom:1.5rem"></div>
+        <div id="rel-modal-filereq" style="display:none"></div>
         <div id="rel-modal-stepper"></div>
         <div id="rel-modal-history-section" style="margin-bottom:1rem"></div>
 
@@ -8658,7 +8672,7 @@ function releaseGridCard(r){
   const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art">':'<i class="ti ti-music"></i>';
   _releaseMap[r.id]=r;
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
-  const reasonHint=needsAttention?'<div class="rg-attn"><i class="ti ti-alert-circle"></i> Tap to see why</div>':'';
+  const reasonHint=needsAttention?'<div class="rg-attn"><i class="ti ti-alert-circle"></i> Tap to see why</div>':(relNeedsFile(r)?'<div class="rg-attn"><i class="ti ti-alert-circle"></i> New audio file needed</div>':'');
   const dt=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
   return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span>'+relCopyBtn(r,'rg-copy')+'</div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(r.artist)+'</div><div class="rg-foot">'+(dt?'<span><i class="ti ti-calendar"></i> '+esc(dt)+'</span>':'')+'<span><i class="ti ti-chart-bar"></i> '+(r.streams||0).toLocaleString()+' streams</span></div>'+relProgress(r)+'</div>'+reasonHint+'</div>';
 }
@@ -8683,7 +8697,7 @@ function releaseRow(r){
   const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art">':'<i class="ti ti-music"></i>';
   _releaseMap[r.id]=r;
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
-  const reasonHint=needsAttention?'<div style="font-size:11px;color:#f87171;margin-top:2px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-circle" style="font-size:12px"></i> Tap for details</div>':'';
+  const reasonHint=needsAttention?'<div style="font-size:11px;color:#f87171;margin-top:2px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-circle" style="font-size:12px"></i> Tap for details</div>':(relNeedsFile(r)?'<div style="font-size:11px;color:#fbbf24;margin-top:2px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-circle" style="font-size:12px"></i> New audio file needed</div>':'');
   const streamsDisplay='<div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:700;color:#fff">'+(r.streams||0).toLocaleString()+'</div><div style="font-size:10px;color:rgba(255,255,255,.3)">streams</div></div>';
   return '<div class="rr" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="r-art">'+art+'</div><div class="r-info"><div class="r-title">'+esc(r.title)+'</div><div class="r-meta">'+esc(r.artist)+' · '+esc(r.genre||'')+' · '+d+'</div>'+relProgress(r)+reasonHint+'</div>'+streamsDisplay+'<span class="badge '+bc+'">'+bl+'</span>'+relCopyBtn(r,'rr-copy')+'<i class="ti ti-chevron-right" style="color:rgba(255,255,255,.2);font-size:16px;flex-shrink:0"></i></div>';
 }
@@ -9022,6 +9036,7 @@ async function loadReleases(){
   if(error){toast('Error loading releases','err');return;}
   allRelData=data||[];
   const releases=allRelData;
+  await loadOpenFileRequests(releases);
   const banner=document.getElementById('announcement-banner');
   const bannerText=document.getElementById('announcement-text');
   const bannerAction=document.getElementById('announcement-action');
@@ -9698,6 +9713,7 @@ function openReleaseModal(r,updateUrl){
       reasonBanner.style.display='none';reasonBanner.innerHTML='';
     }
   }
+  renderFileRequests(r);
   renderRelStepper(r,null);
   loadReleaseStatusHistory(r.id);
   set('rel-modal-streams',(r.streams||0).toLocaleString());set('rel-modal-earnings','$'+(r.earnings||0).toFixed(2));
@@ -13400,6 +13416,70 @@ async function distApply(id,status,reason){
     await openDistributionModal(id);   // redraw the panel with the new status
   }finally{_distBusy=false;}
 }
+// ── "Please upload a new file" requests (b125) ──
+// The admin can ask for a replacement audio file for one track. The artist sees it on the release and uploads the new file there.
+let _openFileReqs={};
+async function loadOpenFileRequests(releases){
+  try{
+    const ids=(releases||[]).map(r=>r.id).filter(Boolean);
+    if(!ids.length||isAdmin()){_openFileReqs={};return;}
+    const {data,error}=await sb.from('track_file_requests').select('id,release_id,track_id,track_title,reason,created_at').eq('status','open').in('release_id',ids);
+    if(error)throw error;
+    const m={};(data||[]).forEach(q=>{(m[q.release_id]=m[q.release_id]||[]).push(q);});
+    _openFileReqs=m;
+  }catch(e){console.error('loadOpenFileRequests:',e);_openFileReqs={};}
+}
+function relNeedsFile(r){return !!(r&&_openFileReqs[r.id]&&_openFileReqs[r.id].length);}
+function renderFileRequests(r){
+  const box=document.getElementById('rel-modal-filereq');if(!box)return;
+  const list=(r&&_openFileReqs[r.id])||[];
+  if(!list.length){box.style.display='none';box.innerHTML='';return;}
+  const canUp=!isTeamViewerOnly();
+  box.style.display='block';
+  box.innerHTML='<div class="fr-card" role="group" aria-label="New audio file needed"><h4><i class="ti ti-alert-circle" aria-hidden="true"></i> We need a new audio file</h4>'
+    +list.map(q=>'<div class="fr-item" id="fr-'+esc(q.id)+'"><div class="fr-t">'+esc(q.track_title||'Track')+'</div><div class="fr-why">'+esc(q.reason||'')+'</div>'
+      +(canUp?'<button type="button" class="ax-btn sm primary" id="fr-btn-'+esc(q.id)+'" onclick="document.getElementById(\'fr-in-'+esc(q.id)+'\').click()"><i class="ti ti-upload"></i> Upload new file</button>'
+        +'<input type="file" id="fr-in-'+esc(q.id)+'" accept=".wav,.flac,.aiff,.mp3,audio/wav,audio/x-wav,audio/flac,audio/aiff,audio/mpeg,audio/mp3" style="display:none" onchange="fileReqPick(\''+esc(q.id)+'\',this)">'
+        :'<div class="fr-note">Ask the account owner or a manager to upload the new file.</div>')
+      +'<div class="fr-bar" id="fr-bar-'+esc(q.id)+'" style="display:none" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="fr-note" id="fr-msg-'+esc(q.id)+'">WAV, FLAC, AIFF or MP3. Keep this page open while it uploads.</div></div>').join('')+'</div>';
+}
+let _frBusy=false;
+async function fileReqPick(reqId,input){
+  const file=input&&input.files&&input.files[0];if(input)input.value='';
+  if(!file||_frBusy)return;
+  const msg=document.getElementById('fr-msg-'+reqId),bar=document.getElementById('fr-bar-'+reqId),btn=document.getElementById('fr-btn-'+reqId);
+  const say=(t,bad)=>{if(msg){msg.textContent=t;msg.style.color=bad?'#f87171':'';}};
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  if(!['wav','flac','aiff','aif','mp3'].includes(ext)){say('Please choose a WAV, FLAC, AIFF or MP3 file.',true);return;}
+  if(file.size<20000){say('That file is empty or far too small. Please choose the real audio file.',true);return;}
+  const q=Object.values(_openFileReqs).flat().find(x=>x.id===reqId);if(!q){say('This request is no longer open. Refresh the page.',true);return;}
+  _frBusy=true;if(btn)btn.disabled=true;if(bar)bar.style.display='block';say('Uploading… 0%');
+  const setPct=n=>{const i=bar&&bar.querySelector('i');if(i)i.style.width=n+'%';if(bar)bar.setAttribute('aria-valuenow',String(n));say('Uploading… '+n+'%');};
+  try{
+    const dmg=await audioDamage(file,ext);
+    if(dmg){say('This file cannot be used: '+dmg+'.',true);return;}
+    const path=activeAccountId()+'/drafts/'+crypto.randomUUID()+'.'+ext;
+    let up=await wzUploadWithProgress('audio',path,file,setPct);
+    if(up===null)up=await sb.storage.from('audio').upload(path,file,{contentType:audioContentType(file),upsert:true});
+    if(up&&up.error){say('Upload failed: '+(up.error.message||'please try again.'),true);return;}
+    const {data:urlData}=sb.storage.from('audio').getPublicUrl(path);
+    say('Saving…');
+    const {data,error}=await sb.functions.invoke('track-file-request',{body:{action:'fulfil',request_id:reqId,audio_url:urlData.publicUrl}});
+    if(error||!data||data.ok===false||data.error){
+      const why=(data&&data.error)||(data&&data.status==='not_open'?'This request was already closed.':'')||'Please try again.';
+      say('Could not switch the file. '+why,true);return;
+    }
+    toast('New file sent. Thank you!','ok');
+    const rid=q.release_id;
+    _openFileReqs[rid]=(_openFileReqs[rid]||[]).filter(x=>x.id!==reqId);
+    if(!_openFileReqs[rid].length)delete _openFileReqs[rid];
+    try{requestCopyrightCheck(rid,false);}catch(e){}
+    const rel=_releaseMap[rid];renderFileRequests(rel);
+    try{filterReleasesCombined();}catch(e){}
+  }catch(e){
+    console.error('fileReqPick:',e);say('Something went wrong. Please try again.',true);
+  }finally{_frBusy=false;if(btn)btn.disabled=false;}
+}
 // ── Copyright check (b123) ──
 let _ccFlagged=new Set(),_ccTimer=null;
 function requestCopyrightCheck(releaseId,force){
@@ -13408,10 +13488,10 @@ function requestCopyrightCheck(releaseId,force){
 function ccFmtAt(t){return t?String(t).replace(/^00:/,''):'';}
 function ccRender(box,rows,tracks,msg){
   const byUrl={};(rows||[]).forEach(r=>{byUrl[r.audio_url]=r;});
-  const items=(tracks&&tracks.length?tracks:[]).map(t=>({title:t.title||('Track '+t.track_number),url:t.audio_url,row:byUrl[t.audio_url]}));
+  const items=(tracks&&tracks.length?tracks:[]).map(t=>({id:t.id,title:t.title||('Track '+t.track_number),url:t.audio_url,row:byUrl[t.audio_url]}));
   if(!items.length&&rows&&rows.length)rows.forEach(r=>items.push({title:r.track_title||'Track',url:r.audio_url,row:r}));
   const unchecked=items.filter(i=>i.url&&!i.row).length;
-  const html=items.map(i=>{
+  const rowHtml=i=>{
     const r=i.row;
     if(!r)return '<div class="cc-row none"><i class="ti ti-clock-question" aria-hidden="true"></i><div class="cc-t">'+esc(i.title)+'<small>Not checked yet</small></div></div>';
     if(r.status==='clear')return '<div class="cc-row clear"><i class="ti ti-circle-check" aria-hidden="true"></i><div class="cc-t">'+esc(i.title)+'<small>No match found</small></div></div>';
@@ -13423,10 +13503,56 @@ function ccRender(box,rows,tracks,msg){
       return '<div class="cc-row match"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div class="cc-t">'+esc(i.title)+'<small>Possible match. A person must decide.</small>'+ms+'</div></div>';
     }
     return '<div class="cc-row error"><i class="ti ti-alert-circle" aria-hidden="true"></i><div class="cc-t">'+esc(i.title)+'<small>'+(r.status==='skipped'?'Skipped':'Could not be checked')+(r.detail?': '+esc(r.detail):'')+'</small></div></div>';
-  }).join('')||'<div class="cc-msg">There are no audio files to check.</div>';
+  };
+  const html=items.map((i,ix)=>{const h=rowHtml(i);const ex=ccReqHtml(i,ix,box.dataset.rid);return ex?h.replace(/<\/div><\/div>$/,ex+'</div></div>'):h;}).join('')||'<div class="cc-msg">There are no audio files to check.</div>';
   const any=(rows||[]).length>0;
   box.innerHTML=html+'<div class="cc-actions"><button type="button" class="ax-btn sm'+(any?'':' primary')+'" onclick="runCopyrightCheck(\''+box.dataset.rid+'\','+(any&&!unchecked?'true':'false')+')"><i class="ti ti-radar"></i> '+(any&&!unchecked?'Check again':'Run check')+'</button>'+(msg?'<span class="cc-msg">'+esc(msg)+'</span>':'')+'</div>'
     +'<p class="cc-msg" style="margin:8px 0 0">Songs that are already on the stores can be recognised. Unreleased beats and beats from beat-store sites often cannot, so this is a help, not a guarantee.</p>';
+}
+// ── Ask the artist for a new file (b125) ──
+function ccReqKey(i){return i.id||'release';}
+function ccReqHtml(i,ix,releaseId){
+  if(!i.url)return '';
+  const reqs=(window._ccReqs||[]).filter(q=>(q.track_id||'release')===ccReqKey(i));
+  const open=reqs.find(q=>q.status==='open');
+  const fmt=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+  if(open)return '<div class="cc-req">Waiting for the artist since '+esc(fmt(open.created_at))+(open.emailed?' (emailed)':' (email could not be sent)')+'. <a href="#" onclick="ccCancelReq(\''+esc(open.id)+'\',\''+esc(releaseId)+'\');return false" style="color:var(--gold)">Cancel request</a></div>';
+  const done=reqs.find(q=>q.status==='fulfilled');
+  const st=window._distPkg&&window._distPkg.release&&window._distPkg.release.status;
+  const can=['pending','review','approved','rejected'].includes(st);
+  let h='';
+  if(done)h+='<div class="cc-req done">The artist uploaded a new file on '+esc(fmt(done.fulfilled_at))+'.</div>';
+  if(!can)return h;
+  const row=i.row,m=row&&row.status==='match'&&Array.isArray(row.matches)&&row.matches[0];
+  const def=m?('This track sounds like “'+(m.title||'a known song')+'”'+(m.artist?' by '+m.artist:'')+'. Please upload a version you own the rights to, or one you have a licence for.'):'';
+  return h+'<div class="cc-req" style="color:inherit"><a href="#" onclick="ccAskOpen('+ix+');return false" style="color:var(--gold)"><i class="ti ti-mail-forward"></i> Ask the artist for a new file</a></div>'
+    +'<div class="cc-ask" id="cc-ask-'+ix+'" style="display:none"><textarea id="cc-ask-t-'+ix+'" maxlength="500" placeholder="Tell the artist why a new file is needed" aria-label="Why a new file is needed">'+esc(def)+'</textarea>'
+    +'<div><button type="button" class="ax-btn sm primary" id="cc-ask-b-'+ix+'" onclick="ccAskSend('+ix+',\''+esc(releaseId)+'\',\''+esc(i.id||'')+'\')"><i class="ti ti-send"></i> Email the artist</button> <button type="button" class="ax-btn sm" onclick="ccAskOpen('+ix+')">Close</button></div>'
+    +'<small class="cc-msg">This sends an email to the artist. The release is not rejected and nothing else changes.</small></div>';
+}
+function ccAskOpen(ix){const el=document.getElementById('cc-ask-'+ix);if(!el)return;const show=el.style.display==='none';el.style.display=show?'grid':'none';if(show)document.getElementById('cc-ask-t-'+ix)?.focus();}
+async function ccAskSend(ix,releaseId,trackId){
+  if(!isAdmin())return;
+  const t=document.getElementById('cc-ask-t-'+ix),b=document.getElementById('cc-ask-b-'+ix);if(!t||!b)return;
+  const reason=(t.value||'').trim();
+  if(reason.length<3){toast('Say why a new file is needed','err');t.focus();return;}
+  b.disabled=true;
+  try{
+    const {data,error}=await sb.functions.invoke('track-file-request',{body:{action:'create',release_id:releaseId,track_id:trackId||null,reason}});
+    if(error||!data||data.error){toast('Could not send the request: '+((data&&data.error)||'try again in a moment'),'err');b.disabled=false;return;}
+    if(data.status==='already_open'){toast('There is already an open request for this track','err');}
+    else if(data.emailed)toast('Request sent. The artist has been emailed.','ok');
+    else toast('Request saved, but the email could not be sent. The artist will still see it in the app.','err',9000);
+    logAudit(releaseId,(window._distPkg&&window._distPkg.release&&window._distPkg.release.user_id)||null,'file_request','', 'New audio file requested — '+reason);
+    await loadCopyrightCheck(releaseId);
+  }catch(e){console.error('ccAskSend:',e);toast('Could not send the request','err');b.disabled=false;}
+}
+async function ccCancelReq(reqId,releaseId){
+  if(!isAdmin())return;
+  if(!confirm('Cancel this request? The artist will no longer see it.'))return;
+  const {data,error}=await sb.functions.invoke('track-file-request',{body:{action:'cancel',request_id:reqId}});
+  if(error||!data||data.ok===false){toast('Could not cancel. It may already be closed.','err');}else toast('Request cancelled','ok');
+  await loadCopyrightCheck(releaseId);
 }
 async function loadCopyrightCheck(releaseId,msg){
   const box=document.getElementById('cc-box');if(!box)return null;
@@ -13434,6 +13560,7 @@ async function loadCopyrightCheck(releaseId,msg){
   try{
     const {data,error}=await sb.from('release_copyright_checks').select('audio_url,track_title,status,matches,detail,checked_at').eq('release_id',releaseId).order('checked_at',{ascending:true});
     if(error)throw error;
+    try{const rq=await sb.from('track_file_requests').select('*').eq('release_id',releaseId).order('created_at',{ascending:false});window._ccReqs=(rq&&rq.data)||[];}catch(e){window._ccReqs=[];}
     const pk=(window._distPkg&&window._distPkg.release&&window._distPkg.release.id===releaseId)?window._distPkg:null;
     let trk=pk?pk.tracks:[];
     if(pk&&!trk.length&&pk.release.audio_url)trk=[{title:pk.release.title,audio_url:pk.release.audio_url,track_number:1}];
@@ -16563,7 +16690,7 @@ async function loadAdminActivityLog(){
     const profileMap={};(profiles||[]).forEach(p=>{profileMap[p.id]=p;});
     const releaseMap={};(releases||[]).forEach(r=>{releaseMap[r.id]=r;});
     const fieldLabels={
-      release_status:'Release status changed',store_links:'Store links changed',release_deleted:'Release deleted',
+      release_status:'Release status changed',store_links:'Store links changed',file_request:'New audio file requested',release_deleted:'Release deleted',
       payout_status:'Payout status changed',payout_deleted:'Payout deleted',
       plan:'Plan changed',streams:'Streams edited',earnings:'Earnings edited',
       message_deleted:'Message deleted',conversation_deleted:'Conversation deleted',
