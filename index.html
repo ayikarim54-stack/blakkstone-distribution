@@ -872,6 +872,30 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:600;opacity:0;pointer-events:none;transition:opacity .2s}
 .overlay.open{opacity:1;pointer-events:all}
 /* analytics compare (b94) */
+/* ── Admin: Store links (b120) ── */
+.sl-adm-list{display:flex;flex-direction:column;gap:10px}
+.sl-adm-row{background:var(--ax-card);border:1px solid var(--ax-line);border-radius:var(--ax-r);overflow:hidden}
+.sl-adm-row>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px}
+.sl-adm-row>summary::-webkit-details-marker{display:none}
+.sl-adm-row>summary:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.sl-adm-art{width:48px;height:48px;border-radius:8px;object-fit:cover;background:rgba(255,255,255,.06);flex:none;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.3)}
+.sl-adm-t{flex:1;min-width:0}
+.sl-adm-t b{display:block;color:#fff;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-adm-t span{display:block;color:rgba(255,255,255,.5);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-adm-pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;flex:none}
+.sl-adm-pill.ok{background:rgba(16,185,129,.15);color:#34d399}
+.sl-adm-pill.none{background:rgba(255,255,255,.07);color:rgba(255,255,255,.55)}
+.sl-adm-pill.ext{background:rgba(212,175,55,.15);color:var(--gold)}
+.sl-adm-body{padding:4px 14px 16px;border-top:1px solid var(--ax-line)}
+.sl-adm-f{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 10px;align-items:center;margin-top:10px}
+.sl-adm-f label{font-size:13px;color:rgba(255,255,255,.75);font-weight:600;display:flex;align-items:center;gap:8px}
+.sl-adm-f label i{width:18px;text-align:center;color:var(--gold)}
+.sl-adm-hint{grid-column:2;font-size:12px;min-height:0;color:#fbbf24}
+.sl-adm-hint.bad{color:#f87171}
+.sl-adm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.sl-adm-ext{margin-top:16px;padding-top:12px;border-top:1px dashed var(--ax-line)}
+.sl-adm-ext p{font-size:12px;color:rgba(255,255,255,.45);margin:0 0 6px}
+@media (max-width:560px){.sl-adm-f{grid-template-columns:1fr}.sl-adm-hint{grid-column:1}}
 /* ── Analytics page upgrades (b119) ── */
 .an-x-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;margin-bottom:0}
 .an-x-grid .chart-card{margin-bottom:1.25rem}
@@ -5487,6 +5511,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <div class="ax-grp">
               <div class="ax-grp-t">Review</div>
               <button type="button" class="atab" id="atab-releases" onclick="switchAdminTab('releases',this)"><i class="ti ti-music"></i> Releases <span class="ax-count" id="ax-n-releases" data-tone="warn" style="display:none"></span></button>
+              <button type="button" class="atab" id="atab-storelinks" onclick="switchAdminTab('storelinks',this)"><i class="ti ti-link"></i> Store links <span class="ax-count" id="ax-n-storelinks" data-tone="warn" style="display:none"></span></button>
               <button type="button" class="atab" id="atab-messages" onclick="switchAdminTab('messages',this)"><i class="ti ti-message"></i> Messages <span class="ax-count" id="msg-alert" data-tone="info" style="display:none"></span></button>
               <button type="button" class="atab" id="atab-notif" onclick="switchAdminTab('notifications',this)"><i class="ti ti-bell"></i> Alerts <span class="ax-count" id="notif-badge-admin" data-tone="bad" style="display:none"></span></button>
             </div>
@@ -6067,6 +6092,19 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           </div>
 
           <!-- ── ACTIVITY LOG ── -->
+          <!-- ── STORE LINKS (b120) ── -->
+          <div class="admin-section" id="admin-storelinks">
+            <div class="ax-bar">
+              <p class="ax-p" style="flex:1;margin:0">Paste each release's store links here once it is out. Fans see them as buttons on the release's smart link.</p>
+              <button type="button" class="ax-btn" onclick="loadStoreLinks()"><i class="ti ti-refresh"></i> Reload</button>
+            </div>
+            <div class="ax-bar" style="gap:10px;flex-wrap:wrap">
+              <div class="ax-chips" id="sl-chips" role="group" aria-label="Filter releases"></div>
+              <input id="sl-search" class="ax-in" type="search" placeholder="Search by title or artist" aria-label="Search releases" style="flex:1 1 220px;max-width:340px" oninput="renderStoreLinks()">
+            </div>
+            <div id="sl-list" class="sl-adm-list"></div>
+          </div>
+
           <div class="admin-section" id="admin-activitylog">
             <div class="ax-bar">
               <p class="ax-p" style="flex:1;margin:0">A running record of admin actions: status changes, deletions, payouts, plan changes and broadcasts.</p>
@@ -8276,7 +8314,7 @@ function enterDashboard(){
       if(target)switchRoyTab(pathSub,target);
     }
     if(page==='admin'){
-      const adminTabs=['dashboard','releases','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog'];
+      const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog'];
       if(adminTabs.includes(pathSub)){
         const target=findAdminTabEl(pathSub);
         if(target)switchAdminTab(pathSub,target);
@@ -8446,7 +8484,7 @@ window.addEventListener('popstate',function(e){
   if(page==='upgrade')refreshProfileAndUpgradePage();
   if(page==='admin'){
     loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();
-    const adminTabs=['dashboard','releases','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog'];
+    const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog'];
     if(adminTabs.includes(sub)){
       const target=findAdminTabEl(sub);
       if(target)switchAdminTab(sub,target);
@@ -15833,6 +15871,7 @@ const AX_TABS={
   messages:['Messages','Conversations with artists, and a way to write to one.'],
   broadcast:['Broadcast','Send one announcement to many artists at once.'],
   notifications:['Alerts','Requests and items that are waiting for you.'],
+  storelinks:['Store links','Add each release\'s store links by hand. Fans see them on its smart link.'],
   activitylog:['Activity log','A record of what admins changed, and when.']
 };
 const AX_REL_LABEL={pending:'Pending',review:'In review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken down'};
@@ -15945,6 +15984,120 @@ function switchRoyTab(tab,el){
   finishPageProgress();
 }
 
+// ── ADMIN: STORE LINKS (b120) ──
+let _slRows=[],_slFilter='needs';
+const SL_HOSTS={
+  'Spotify':/(^|\.)spotify\.com$|(^|\.)spotify\.link$|(^|\.)spoti\.fi$/,
+  'Apple Music':/(^|\.)apple\.com$|(^|\.)apple$/,
+  'YouTube Music':/(^|\.)youtube\.com$|(^|\.)youtu\.be$/,
+  'Audiomack':/(^|\.)audiomack\.com$|(^|\.)audiomk\.com$/,
+  'Boomplay':/(^|\.)boomplay\.com$|(^|\.)boomplaymusic\.com$/,
+  'Amazon Music':/(^|\.)amazon\.[a-z.]+$|(^|\.)amzn\.[a-z]+$/,
+  'Tidal':/(^|\.)tidal\.com$/,
+  'Deezer':/(^|\.)deezer\.com$|(^|\.)deezer\.page\.link$|(^|\.)dzr\.page\.link$/
+};
+// '' = fine or empty, 'bad' = cannot be saved, otherwise a soft warning that still saves
+function slCheckUrl(store,val){
+  const v=String(val||'').trim();if(!v)return {level:'',msg:''};
+  if(!/^https:\/\//i.test(v)&&!/^http:\/\//i.test(v))return {level:'bad',msg:'Start the link with https://'};
+  let host='';try{host=new URL(v).hostname.toLowerCase();}catch(e){return {level:'bad',msg:'This is not a complete link'};}
+  if(/\s/.test(v))return {level:'bad',msg:'The link has a space in it'};
+  const re=SL_HOSTS[store];
+  if(re&&!re.test(host))return {level:'warn',msg:'This does not look like a '+store+' link. It will still save.'};
+  return {level:'',msg:''};
+}
+function slLinkCount(r){const l=r.platform_links||{};return DSP_STORES.filter(s=>s.logo&&safeUrl(l[s.name])).length;}
+function slStoreTotal(){return DSP_STORES.filter(s=>s.logo).length;}
+async function loadStoreLinks(){
+  const box=document.getElementById('sl-list');if(!box)return;
+  box.innerHTML='<div class="ax-empty"><span class="loader"></span></div>';
+  try{
+    const {data,error}=await sb.from('releases').select('id,user_id,title,artist,status,artwork_url,platform_links,external_smart_link_url,release_date').in('status',['live','approved']).order('release_date',{ascending:false});
+    if(error)throw error;
+    _slRows=(data||[]).slice().sort((a,b)=>String(b.release_date||'').localeCompare(String(a.release_date||'')));
+    renderStoreLinks();
+  }catch(e){
+    console.error('loadStoreLinks:',e);
+    box.innerHTML='<div class="ax-empty">Could not load releases: '+esc(e.message||'please try again.')+'</div>';
+  }
+}
+function slNeeds(r){return r.status==='live'&&!r.external_smart_link_url&&slLinkCount(r)===0;}
+function slSetFilter(f){_slFilter=f;renderStoreLinks();}
+function renderStoreLinks(){
+  const box=document.getElementById('sl-list');if(!box)return;
+  const q=(document.getElementById('sl-search')?.value||'').trim().toLowerCase();
+  const needs=_slRows.filter(slNeeds).length;
+  const done=_slRows.filter(r=>r.external_smart_link_url||slLinkCount(r)>0).length;
+  const chip=(k,l,n)=>'<button type="button" class="ax-chip" aria-pressed="'+(_slFilter===k)+'" onclick="slSetFilter(\''+k+'\')">'+esc(l)+' <b>'+n+'</b></button>';
+  const ch=document.getElementById('sl-chips');
+  if(ch)ch.innerHTML=chip('needs','Needs links',needs)+chip('done','Has links',done)+chip('all','All',_slRows.length);
+  const badge=document.getElementById('ax-n-storelinks');
+  if(badge){badge.textContent=needs;badge.style.display=needs?'':'none';}
+  // keep rows open when the list is redrawn
+  const open=new Set(Array.from(box.querySelectorAll('details[open]')).map(d=>d.dataset.id));
+  let rows=_slRows.filter(r=>_slFilter==='needs'?slNeeds(r):_slFilter==='done'?(r.external_smart_link_url||slLinkCount(r)>0):true);
+  if(q)rows=rows.filter(r=>((r.title||'')+' '+(r.artist||'')).toLowerCase().includes(q));
+  if(!rows.length){
+    box.innerHTML='<div class="ax-empty">'+(q?'No releases match your search.':_slFilter==='needs'?'Every live release has store links. Nice work.':'No releases here yet.')+'</div>';return;
+  }
+  box.innerHTML=rows.map(r=>{
+    const n=slLinkCount(r),tot=slStoreTotal();
+    const pill=r.external_smart_link_url?'<span class="sl-adm-pill ext">ONErpm link set</span>':n?'<span class="sl-adm-pill ok">'+n+' of '+tot+' stores</span>':'<span class="sl-adm-pill none">No links yet</span>';
+    const art=r.artwork_url?'<img class="sl-adm-art" src="'+esc(r.artwork_url)+'" alt="" loading="lazy">':'<span class="sl-adm-art"><i class="ti ti-music"></i></span>';
+    const links=r.platform_links||{};
+    const fields=DSP_STORES.filter(s=>s.logo).map(s=>{
+      const id='sl-in-'+r.id+'-'+s.name.replace(/\W/g,'');
+      return '<div class="sl-adm-f"><label for="'+id+'"><i class="ti '+({'Spotify':'ti-brand-spotify','Apple Music':'ti-brand-apple','YouTube Music':'ti-brand-youtube','Amazon Music':'ti-brand-amazon'}[s.name]||'ti-music')+'" aria-hidden="true"></i>'+esc(s.name)+'</label>'
+        +'<input id="'+id+'" class="ax-in" type="url" inputmode="url" autocomplete="off" data-store="'+esc(s.name)+'" value="'+esc(links[s.name]||'')+'" placeholder="Paste the '+esc(s.name)+' link" oninput="slInputCheck(this)"><div class="sl-adm-hint" aria-live="polite"></div></div>';
+    }).join('');
+    const warnLive=r.status!=='live'?'<p class="ax-p" style="margin:10px 0 0;color:#fbbf24">This release is not live yet. Fans only see these buttons once it is marked Live.</p>':'';
+    return '<details class="sl-adm-row" data-id="'+esc(r.id)+'"'+(open.has(r.id)?' open':'')+'><summary>'+art+'<div class="sl-adm-t"><b>'+esc(r.title||'Untitled')+'</b><span>'+esc(r.artist||'')+' · '+esc(AX_REL_LABEL[r.status]||r.status)+'</span></div>'+pill+'<i class="ti ti-chevron-down" aria-hidden="true"></i></summary>'
+      +'<div class="sl-adm-body">'+warnLive+fields
+      +'<div class="sl-adm-ext"><p>Have a ready-made smart link (for example from ONErpm)? Paste it here and fans go straight there. The store boxes above are then not used.</p>'
+      +'<div class="sl-adm-f" style="margin-top:0"><label for="sl-ext-'+esc(r.id)+'"><i class="ti ti-external-link" aria-hidden="true"></i>ONErpm link</label><input id="sl-ext-'+esc(r.id)+'" class="ax-in" type="url" inputmode="url" autocomplete="off" data-ext="1" value="'+esc(r.external_smart_link_url||'')+'" placeholder="https://onerpm.link/..." oninput="slInputCheck(this)"><div class="sl-adm-hint" aria-live="polite"></div></div></div>'
+      +'<div class="sl-adm-actions"><button type="button" class="ax-btn primary" onclick="saveStoreLinks(\''+esc(r.id)+'\',this)"><i class="ti ti-device-floppy"></i> Save links</button>'
+      +'<button type="button" class="ax-btn" onclick="slCopy(\''+esc(r.id)+'\')"><i class="ti ti-copy"></i> Copy smart link</button>'
+      +'<a class="ax-btn" href="'+esc(shareCardLink(r))+'" target="_blank" rel="noopener"><i class="ti ti-eye"></i> Open smart link</a></div></div></details>';
+  }).join('');
+}
+function slInputCheck(inp){
+  const hint=inp.parentElement.querySelector('.sl-adm-hint');
+  const c=slCheckUrl(inp.dataset.ext?'':inp.dataset.store,inp.value);
+  if(hint){hint.textContent=c.msg;hint.className='sl-adm-hint'+(c.level==='bad'?' bad':'');}
+}
+function slCopy(id){
+  const r=_slRows.find(x=>x.id===id);if(!r)return;
+  navigator.clipboard.writeText(shareCardLink(r)).then(()=>toast('Smart link copied','ok')).catch(()=>toast('Could not copy. Open the smart link and copy it from the address bar.','err'));
+}
+async function saveStoreLinks(id,btn){
+  if(!isAdmin())return;
+  const r=_slRows.find(x=>x.id===id);if(!r)return;
+  const row=document.querySelector('#sl-list details[data-id="'+id+'"]');if(!row)return;
+  const links={...(r.platform_links||{})};
+  let bad=null;
+  row.querySelectorAll('input[data-store]').forEach(inp=>{
+    const v=inp.value.trim();slInputCheck(inp);
+    if(v&&slCheckUrl(inp.dataset.store,v).level==='bad'&&!bad)bad=inp;
+    if(v)links[inp.dataset.store]=v;else delete links[inp.dataset.store];
+  });
+  const extInp=row.querySelector('input[data-ext]');const ext=(extInp?.value||'').trim();
+  if(extInp){slInputCheck(extInp);if(ext&&slCheckUrl('',ext).level==='bad'&&!bad)bad=extInp;}
+  if(bad){toast('Fix the link marked in red first','err');bad.focus();return;}
+  if(btn)btn.disabled=true;
+  try{
+    const {error}=await sb.from('releases').update({platform_links:links,external_smart_link_url:ext||null}).eq('id',id);
+    if(error)throw error;
+    const oldN=slLinkCount(r);
+    r.platform_links=links;r.external_smart_link_url=ext||null;
+    [_releaseMap[id],(typeof allReleasesCache!=='undefined'?allReleasesCache:[]).find(x=>x.id===id)].forEach(o=>{if(o){o.platform_links=links;o.external_smart_link_url=ext||null;}});
+    sb.from('admin_audit_log').insert({target_user_id:r.user_id,field:'store_links',old_value:String(oldN)+' stores',new_value:String(slLinkCount(r))+' stores'+(ext?' + ONErpm link':''),changed_by:user?.email||'Admin'}).then(({error:e2})=>{if(e2)console.error('Audit log insert error (the change itself succeeded):',e2);});
+    toast('Store links saved','ok');
+    renderStoreLinks();
+  }catch(e){
+    console.error('saveStoreLinks:',e);toast('Could not save: '+(e.message||'please try again.'),'err');
+    if(btn)btn.disabled=false;
+  }
+}
 function switchAdminTab(tab,el){
   startPageProgress();
   document.querySelectorAll('.admin-section').forEach(s=>s.classList.remove('active'));
@@ -15977,6 +16130,7 @@ function switchAdminTab(tab,el){
   if(tab==='streams'){initAdminStreams();loadAdminStreamsRecent();}
   if(tab==='royalties'){initAdminRoyalties();}
   if(tab==='activitylog')loadAdminActivityLog();
+  if(tab==='storelinks')loadStoreLinks();
   finishPageProgress();
 }
 // The release-is-live email carries the artist's referral link, but only for a referral partner, and only for their first live release.
@@ -16166,7 +16320,7 @@ async function loadAdminActivityLog(){
     const profileMap={};(profiles||[]).forEach(p=>{profileMap[p.id]=p;});
     const releaseMap={};(releases||[]).forEach(r=>{releaseMap[r.id]=r;});
     const fieldLabels={
-      release_status:'Release status changed',release_deleted:'Release deleted',
+      release_status:'Release status changed',store_links:'Store links changed',release_deleted:'Release deleted',
       payout_status:'Payout status changed',payout_deleted:'Payout deleted',
       plan:'Plan changed',streams:'Streams edited',earnings:'Earnings edited',
       message_deleted:'Message deleted',conversation_deleted:'Conversation deleted',
