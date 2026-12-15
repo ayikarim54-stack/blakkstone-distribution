@@ -872,6 +872,35 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:600;opacity:0;pointer-events:none;transition:opacity .2s}
 .overlay.open{opacity:1;pointer-events:all}
 /* analytics compare (b94) */
+/* ── Submit page upgrades (b122) ── */
+.track-item{position:relative}
+.trk-pct{font-size:11px;font-weight:700;color:var(--gold);min-width:32px;text-align:right}
+.trk-bar{position:absolute;left:14px;right:14px;bottom:0;height:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.trk-bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .2s linear}
+.wz-up-note{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;color:#fbbf24;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);border-radius:12px;padding:.6rem .8rem;margin-top:.6rem}
+.wz-up-note i{margin-top:2px;flex:none}
+.wz-ready{margin-bottom:1rem}
+.wz-ready-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:.6rem}
+.wz-ready-h h3{margin:0;font-size:15px}
+.wz-ready-sum{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.wz-ready-sum.ok{background:rgba(16,185,129,.15);color:#34d399}
+.wz-ready-sum.no{background:rgba(239,68,68,.14);color:#f87171}
+.wz-ready ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.wz-ready li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;color:#fff;min-width:0}
+.wz-ready li:first-child{border-top:0}
+.wz-ready li>i{flex:none;font-size:18px}
+.wz-ready li.ok>i{color:#34d399}.wz-ready li.no>i{color:#f87171}.wz-ready li.warn>i{color:#fbbf24}
+.wz-ready .wz-rd-t{flex:1;min-width:0}
+.wz-ready .wz-rd-t small{display:block;color:rgba(255,255,255,.5);font-size:12px;overflow-wrap:anywhere}
+.wz-ready li button{flex:none;appearance:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--gold);background:none;border:1px solid rgba(212,175,55,.4);border-radius:999px;padding:6px 12px;min-height:34px;cursor:pointer}
+.wz-ready li button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wz-look{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+.wz-look figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.wz-look figcaption{font-size:11.5px;color:rgba(255,255,255,.5)}
+.wz-look .lk-img{background:#1a1a22 center/cover no-repeat;border-radius:6px;border:1px solid rgba(255,255,255,.08)}
+.wz-look .lk-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border-radius:8px;padding:6px 12px 6px 6px;max-width:100%}
+.wz-look .lk-row b{display:block;font-size:13px;color:#fff;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wz-look .lk-row span{display:block;font-size:11.5px;color:rgba(255,255,255,.55);max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ── Admin: Store links (b120) ── */
 .sl-adm-list{display:flex;flex-direction:column;gap:10px}
 .sl-adm-row{background:var(--ax-card);border:1px solid var(--ax-line);border-radius:var(--ax-r);overflow:hidden}
@@ -4618,6 +4647,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <h2 id="wz-h-5" tabindex="-1">Review your release</h2>
             <p>Check everything below. You can edit any section before you submit.</p>
           </div>
+          <div class="wz-card wz-ready" id="wz-ready" aria-live="polite"></div>
           <div id="review-content"></div>
 
           <!-- SPLIT-SHEET MECHANICS -->
@@ -14847,7 +14877,8 @@ async function addTrack(file){
   try{
     const ext=file.name.split('.').pop();
     const path=activeAccountId()+'/drafts/'+id+'.'+ext;
-    const {error}=await sb.storage.from('audio').upload(path,file,{upsert:true,contentType:audioContentType(file)});
+    const upRes=await wzUploadWithProgress('audio',path,file,pct=>wzSetTrackProgress(id,pct));
+    const {error}=upRes||await sb.storage.from('audio').upload(path,file,{upsert:true,contentType:audioContentType(file)});
     if(!error){
       const {data:urlData}=sb.storage.from('audio').getPublicUrl(path);
       // Update the track with its permanent URL
@@ -14865,6 +14896,36 @@ async function addTrack(file){
     renderTrackList();
     toast('"'+file.name+'" didn\'t save to the cloud — it\'ll need to be re-added if you leave this device before submitting. Try removing and re-adding it now.','err');
   }
+}
+// ── Submit page: audio upload with a percentage (b122) ──
+// The normal storage call has no progress. This sends the very same request (same URL, same form, same headers) through XMLHttpRequest so the page can show a percentage.
+// Resolves to {error} like the normal call, or to null when the browser cannot do it or the network fails, and the caller then uses the normal call.
+async function wzUploadWithProgress(bucket,path,file,onProgress){
+  let token='';
+  try{const {data}=await sb.auth.getSession();token=(data&&data.session&&data.session.access_token)||'';}catch(e){}
+  if(!token||typeof XMLHttpRequest==='undefined'||typeof FormData==='undefined')return null;
+  return new Promise(resolve=>{
+    try{
+      const fd=new FormData();fd.append('cacheControl','3600');fd.append('',file);
+      const xhr=new XMLHttpRequest();
+      xhr.open('POST',SB_URL+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'));
+      xhr.setRequestHeader('Authorization','Bearer '+token);xhr.setRequestHeader('apikey',SB_KEY);xhr.setRequestHeader('x-upsert','true');
+      if(xhr.upload)xhr.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(Math.min(99,Math.round(e.loaded/e.total*100)));};
+      xhr.onload=()=>{
+        if(xhr.status>=200&&xhr.status<300){if(onProgress)onProgress(100);resolve({error:null});return;}
+        let msg='';try{msg=(JSON.parse(xhr.responseText)||{}).message||'';}catch(e){}
+        resolve({error:{message:msg||('Upload failed ('+xhr.status+')'),statusCode:xhr.status}});
+      };
+      xhr.onerror=()=>resolve(null);xhr.ontimeout=()=>resolve(null);xhr.onabort=()=>resolve(null);
+      xhr.send(fd);
+    }catch(e){resolve(null);}
+  });
+}
+function wzSetTrackProgress(id,pct){
+  const t=wizTracks.find(x=>x.id===id);if(t)t.progress=pct;
+  const row=document.getElementById('trk-'+id);if(!row)return;
+  const bar=row.querySelector('.trk-bar'),i=bar&&bar.querySelector('i'),lab=row.querySelector('.trk-pct');
+  if(i)i.style.width=pct+'%';if(bar)bar.setAttribute('aria-valuenow',String(pct));if(lab)lab.textContent=pct+'%';
 }
 function removeTrack(id){
   const track=wizTracks.find(t=>t.id===id);
@@ -14889,7 +14950,7 @@ function renderTrackList(){
   const dz=document.getElementById('audio-drop-zone');if(dz)dz.classList.toggle('has-tracks',wizTracks.length>0);
   el.innerHTML=wizTracks.map((t,i)=>{
     const statusIcon=t.uploading
-      ?'<span class="loader" title="Uploading…"></span>'
+      ?'<span class="trk-pct" aria-hidden="true">'+(t.progress|0)+'%</span>'
       :t.url?'<i class="ti ti-cloud-check" style="color:#34d399" title="Saved to cloud"></i>'
       :'<i class="ti ti-file-music" style="color:rgba(255,255,255,.3)" title="Not saved to the cloud yet"></i>';
     const isPlaying=_previewingTrackId===t.id;
@@ -14904,8 +14965,8 @@ function renderTrackList(){
     +'</div>';
     const qw=t.quality||[];
     const qHtml=qw.length?'<div class="track-q" role="group" aria-label="Audio warnings for this track">'+qw.map(x=>'<div class="tq-'+x.lvl+'"><i class="ti '+(x.lvl==='problem'?'ti-alert-triangle':'ti-info-circle')+'" aria-hidden="true"></i><span>'+esc(x.text)+'</span></div>').join('')+'</div>':'';
-    return '<div class="track-item'+(qw.length?' has-q':'')+'" id="trk-'+esc(t.id)+'">'+reorder+playBtn+'<div class="track-num">'+(i+1)+'</div><div class="track-name" title="'+esc(t.name)+'">'+esc(t.name)+'</div><div class="wz-tstat">'+statusIcon+'</div>'+(dur?'<div class="track-size track-dur">'+dur+'</div>':'')+'<div class="track-size track-mb">'+((t.size||0)/1024/1024).toFixed(1)+'MB</div><button type="button" class="track-remove" onclick="removeTrack('+a+')" aria-label="Remove track" title="Remove track">×</button>'+qHtml+'</div>';
-  }).join('');
+    return '<div class="track-item'+(qw.length?' has-q':'')+'" id="trk-'+esc(t.id)+'">'+reorder+playBtn+'<div class="track-num">'+(i+1)+'</div><div class="track-name" title="'+esc(t.name)+'">'+esc(t.name)+'</div><div class="wz-tstat">'+statusIcon+'</div>'+(dur?'<div class="track-size track-dur">'+dur+'</div>':'')+'<div class="track-size track-mb">'+((t.size||0)/1024/1024).toFixed(1)+'MB</div><button type="button" class="track-remove" onclick="removeTrack('+a+')" aria-label="Remove track" title="Remove track">×</button>'+qHtml+(t.uploading?'<div class="trk-bar" role="progressbar" aria-label="Uploading '+esc(t.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+(t.progress|0)+'"><i style="width:'+(t.progress|0)+'%"></i></div>':'')+'</div>';
+  }).join('')+(()=>{const n=wizTracks.filter(t=>t.uploading).length;return n?'<div class="wz-up-note" role="status"><i class="ti ti-cloud-upload" aria-hidden="true"></i><span>Uploading '+n+' file'+(n===1?'':'s')+'. Keep this page open until each track shows a green tick. On a slow connection this can take a few minutes.</span></div>':'';})();
   wzRefreshErrors(1);
 }
 function moveTrackUp(id){
@@ -15558,6 +15619,67 @@ function wzRvRow(label,text){return '<div class="review-row"><span class="review
 function wzRvSec(title,step,body){
   return '<section class="wz-card"><div class="wz-rv-h"><h3>'+esc(title)+'</h3><button type="button" class="wz-edit" onclick="wzEdit('+step+')" aria-label="Edit '+esc(title.toLowerCase())+'"><i class="ti ti-pencil" aria-hidden="true"></i> Edit</button></div>'+body+'</section>';
 }
+// ── Submit page: ready-to-submit checklist and small-size cover preview (b122) ──
+function wzReadiness(){
+  const items=[];
+  const e1=validateStep(1),e2=validateStep(2),e3=validateStep(3),e4=validateStep(4);
+  const upl=wizTracks.filter(t=>t.uploading).length;
+  const probs=wizTracks.filter(t=>(t.quality||[]).some(q=>q.lvl==='problem')).length;
+  if(!wizTracks.length)items.push({st:'no',label:'Audio',note:'Add at least one track',step:1,errs:e1});
+  else if(e1.length)items.push({st:'no',label:'Audio',note:e1[0].label,step:1,errs:e1});
+  else if(upl)items.push({st:'no',label:'Audio',note:'Still uploading '+upl+' track'+(upl===1?'':'s')+'. Wait for the green tick.',step:1,errs:[]});
+  else if(probs)items.push({st:'warn',label:'Audio',note:probs+' track'+(probs===1?' has':'s have')+' a quality warning. You can still submit, but check Step 1.',step:1,errs:[]});
+  else items.push({st:'ok',label:'Audio',note:wizTracks.length+' track'+(wizTracks.length===1?'':'s')+' saved',step:1,errs:[]});
+  const cover=!!(wizData.artFile||wizData.artUrl);
+  items.push(cover?{st:'ok',label:'Cover art',note:'Added',step:2,errs:[]}:{st:'no',label:'Cover art',note:'Add a square cover, 3000×3000 px or larger',step:2,errs:e2.filter(x=>x.fieldId==='art-input')});
+  const d2=e2.filter(x=>x.fieldId!=='art-input');
+  items.push(d2.length?{st:'no',label:'Release details',note:d2[0].label+(d2.length>1?' (+'+(d2.length-1)+' more)':''),step:2,errs:d2}:{st:'ok',label:'Release details',note:'Title, artist, genre and rights filled in',step:2,errs:[]});
+  items.push(e3.length?{st:'no',label:'Release plan',note:e3[0].label+(e3.length>1?' (+'+(e3.length-1)+' more)':''),step:3,errs:e3}:{st:'ok',label:'Release plan',note:'Date and options set',step:3,errs:[]});
+  items.push(e4.length?{st:'no',label:'Stores',note:e4[0].label,step:4,errs:e4}:{st:'ok',label:'Stores',note:wizStores.length+' selected',step:4,errs:[]});
+  let split={st:'ok',label:'Royalty split',note:'All earnings go to you',step:5};
+  try{
+    if(splitRows&&splitRows.length>1){
+      const tot=splitRows.reduce((a,r)=>a+r.bp,0);
+      if(tot!==10000)split={st:'no',label:'Royalty split',note:'Shares add up to '+(tot/100).toFixed(2)+'%. They must total 100%.',step:5,flag:'split'};
+      else if(splitRows.some(r=>r.id!=='primary'&&r.bp>0&&!(r.name&&r.name.trim())))split={st:'no',label:'Royalty split',note:'Add a name for every contributor with a share',step:5,flag:'split'};
+      else split={st:'ok',label:'Royalty split',note:'Shared between '+splitRows.length+' people, totals 100%',step:5};
+    }
+  }catch(e){}
+  items.push(split);
+  const terms=!!document.getElementById('r-terms')?.checked;
+  items.push(terms?{st:'ok',label:'Terms',note:'Agreed',step:5,errs:[]}:{st:'no',label:'Terms',note:'Tick the box at the bottom of this page',step:5,flag:'terms'});
+  return items;
+}
+let _wzReadyItems=[];
+function wzRenderReady(){
+  const box=document.getElementById('wz-ready');if(!box)return;
+  const items=_wzReadyItems=wzReadiness();
+  const bad=items.filter(i=>i.st==='no').length;
+  box.innerHTML='<div class="wz-ready-h"><h3>Ready to submit?</h3><span class="wz-ready-sum '+(bad?'no':'ok')+'">'+(bad?bad+' thing'+(bad===1?'':'s')+' to fix':'All set')+'</span></div><ul>'
+    +items.map((i,n)=>'<li class="'+i.st+'"><i class="ti '+(i.st==='ok'?'ti-circle-check':i.st==='warn'?'ti-alert-triangle':'ti-circle-x')+'" aria-hidden="true"></i><div class="wz-rd-t">'+esc(i.label)+'<small>'+esc(i.note)+'</small></div>'
+      +(i.st==='no'?'<button type="button" onclick="wzReadyFix('+n+')">'+(i.flag==='terms'?'Go there':'Fix')+'</button>':'')+'</li>').join('')+'</ul>';
+}
+function wzReadyFix(n){
+  const it=_wzReadyItems[n];if(!it)return;
+  if(it.flag==='terms'){wzFlagTerms();return;}
+  if(it.flag==='split'){wzFlagSplit();return;}
+  goWizard(it.step);
+  if(it.errs&&it.errs.length)wizShowErrors(it.step,it.errs);
+}
+// the checklist follows what the artist changes on the review page (terms box, split rows)
+document.addEventListener('change',e=>{if(e.target&&e.target.closest&&e.target.closest('#wpanel-5'))setTimeout(wzRenderReady,0);});
+document.addEventListener('input',e=>{if(e.target&&e.target.closest&&e.target.closest('#wpanel-5'))setTimeout(wzRenderReady,0);});
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#wz-split-card'))setTimeout(wzRenderReady,60);});
+function wzLookHtml(art,title,artist){
+  if(!art)return '';
+  const bg=(px)=>'width:'+px+'px;height:'+px+'px;background-image:url(&quot;'+esc(art)+'&quot;)';
+  return '<div class="wz-card"><div class="wz-rv-h"><h3>How your cover will look</h3></div><p class="wz-hint wz-hint-top">Stores show your cover small. Check that the title is still easy to read at these sizes.</p>'
+    +'<div class="wz-look">'
+    +'<figure><div class="lk-img" style="'+bg(160)+'" role="img" aria-label="Cover at phone size"></div><figcaption>Phone, release page</figcaption></figure>'
+    +'<figure><div class="lk-row"><div class="lk-img" style="'+bg(56)+'" role="img" aria-label="Cover in a list"></div><div><b>'+esc(title)+'</b><span>'+esc(artist)+'</span></div></div><figcaption>In a playlist or search list</figcaption></figure>'
+    +'<figure><div class="lk-img" style="'+bg(40)+'" role="img" aria-label="Cover as a tiny thumbnail"></div><figcaption>Tiny thumbnail</figcaption></figure>'
+    +'</div></div>';
+}
 function buildReview(){
   const el=document.getElementById('review-content');if(!el)return;
   wzSyncSplitPrimary();
@@ -15610,7 +15732,8 @@ function buildReview(){
   const stores=wzRvRow('Stores',nStores===ALL_STORES.length?'All '+nStores+' stores':nStores+' of '+ALL_STORES.length+' stores')
     +(nStores&&nStores<ALL_STORES.length?wzRvRow('Selected',ALL_STORES.filter(s=>wizStores.includes(s.name)).map(s=>s.name).join(', ')):'');
 
-  el.innerHTML=hero+wzRvSec('Release',2,rel)+wzRvSec('Rights',2,rights)+wzRvSec('Tracks',2,tracks||'<div class="wz-hint">No tracks added.</div>')+wzRvSec('Schedule & options',3,sched)+wzRvSec('Stores',4,stores);
+  el.innerHTML=hero+wzLookHtml(art,title,artist)+wzRvSec('Release',2,rel)+wzRvSec('Rights',2,rights)+wzRvSec('Tracks',2,tracks||'<div class="wz-hint">No tracks added.</div>')+wzRvSec('Schedule & options',3,sched)+wzRvSec('Stores',4,stores);
+  wzRenderReady();
 }
 async function submitRelease(){
   if(isTeamViewerOnly()){toast('Team members can only view this account, not submit releases','err');return;}
