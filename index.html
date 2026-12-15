@@ -3369,6 +3369,12 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .fp-row small{display:block;font-size:12px;color:rgba(255,255,255,.5);overflow-wrap:anywhere}
 .fp-more{margin:10px 0 0;font-size:12.5px;color:rgba(255,255,255,.5)}
 @media(max-width:700px){.fp-row{grid-template-columns:1fr}}
+.ad-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:0 0 12px}
+.ad-bar i{display:block;height:100%;width:0;background:#34d399}
+.ad-bar.warn i{background:#fbbf24}.ad-bar.bad i{background:#f87171}
+.ad-form{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:6px}
+.ad-form label{font-size:12px;color:rgba(255,255,255,.6)}
+.ad-form input{width:110px}
 .ur-msg{margin-top:10px;font-size:13px;color:#34d399;min-height:1em}.ur-msg.bad{color:#f87171}
 .ur-res{margin-top:-4px}.ur-last{margin:0 0 14px;font-size:13px;color:rgba(255,255,255,.6)}.ur-last.bad{color:#fbbf24}
 @media(max-width:560px){.ur-stats{grid-template-columns:1fr}}
@@ -5719,6 +5725,26 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <p class="fp-sum" id="fp-sum">Loading…</p>
               <ul class="fp-list" id="fp-list" aria-label="Payments that did not complete"></ul>
               <p class="fp-more" id="fp-more"></p>
+            </section>
+            <section class="ax-card ax-gap ur-card" id="ad-card" aria-labelledby="ad-t" style="margin-top:18px">
+              <div class="ax-card-h">
+                <h2 class="ax-card-t" id="ad-t"><i class="ti ti-radar"></i> Copyright check (AudD)</h2>
+                <label class="ur-switch" for="ad-toggle"><input type="checkbox" id="ad-toggle" onchange="auddToggle(this)" disabled><span class="ur-track" aria-hidden="true"></span><span id="ad-state">Loading…</span></label>
+              </div>
+              <p class="ur-lead">Each song uses one AudD request when it is checked. The switch only controls the check while artists upload. Checks you start yourself from a release still run. The numbers are an estimate: type in what AudD's own dashboard shows to correct them.</p>
+              <div class="ur-stats">
+                <div><b id="ad-used">—</b><span>requests used</span></div>
+                <div><b id="ad-left">—</b><span>left of <span id="ad-quota-t">—</span></span></div>
+                <div><b id="ad-week">—</b><span>used in the last 7 days</span></div>
+              </div>
+              <div class="ad-bar" id="ad-bar" role="progressbar" aria-label="Share of the AudD allowance used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+              <p class="ur-last" id="ad-note"></p>
+              <div class="ad-form">
+                <label for="ad-in-used">Used, as AudD shows it</label><input id="ad-in-used" class="ax-in" type="number" min="0" step="1" inputmode="numeric">
+                <label for="ad-in-quota">Allowance</label><input id="ad-in-quota" class="ax-in" type="number" min="0" step="1" inputmode="numeric">
+                <button type="button" class="ax-btn sm primary" id="ad-save" onclick="auddSave()">Save numbers</button>
+              </div>
+              <div class="ur-msg" id="ad-msg" role="status"></div>
             </section>
             <div class="ax-note ax-gap" style="margin-top:18px">
               <span class="t"><i class="ti ti-stethoscope"></i> Check that sign-up emails arrive and that “Log in as this artist” works.</span>
@@ -16690,7 +16716,7 @@ async function loadAdminActivityLog(){
     const profileMap={};(profiles||[]).forEach(p=>{profileMap[p.id]=p;});
     const releaseMap={};(releases||[]).forEach(r=>{releaseMap[r.id]=r;});
     const fieldLabels={
-      release_status:'Release status changed',store_links:'Store links changed',file_request:'New audio file requested',release_deleted:'Release deleted',
+      release_status:'Release status changed',store_links:'Store links changed',file_request:'New audio file requested',audd_settings:'Copyright check numbers changed',release_deleted:'Release deleted',
       payout_status:'Payout status changed',payout_deleted:'Payout deleted',
       plan:'Plan changed',streams:'Streams edited',earnings:'Earnings edited',
       message_deleted:'Message deleted',conversation_deleted:'Conversation deleted',
@@ -16903,6 +16929,60 @@ async function rrPreview(step,auto){
     rrMsg('Preview sent to '+r.data.sentTo+'. Check your inbox.');
   }catch(e){rrMsg('Could not send the preview.',true);}
 }
+// ── Copyright check usage card (Admin > Dashboard, b126) ──
+function auddMsg(t,bad){const m=document.getElementById('ad-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
+function auddRender(d){
+  const q=Number(d.quota)||0,used=Number(d.used)||0,left=Math.max(0,q-used),pct=q>0?Math.min(100,Math.round(used/q*100)):100;
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  set('ad-used',used.toLocaleString());set('ad-left',left.toLocaleString());set('ad-quota-t',q.toLocaleString());set('ad-week',(Number(d.week)||0).toLocaleString());
+  const bar=document.getElementById('ad-bar');
+  if(bar){bar.setAttribute('aria-valuenow',String(pct));bar.className='ad-bar'+(left===0?' bad':(left<=Math.max(10,Math.round(q*0.1))?' warn':''));const i=bar.querySelector('i');if(i)i.style.width=pct+'%';}
+  const tg=document.getElementById('ad-toggle'),st=document.getElementById('ad-state');
+  if(tg){tg.disabled=false;tg.checked=!!d.enabled;}if(st)st.textContent=d.enabled?'Checking uploads':'Not checking uploads';
+  const note=document.getElementById('ad-note');
+  if(note){
+    note.classList.remove('bad');
+    if(left===0){note.classList.add('bad');note.textContent='The allowance is used up. Artists are no longer checked while they upload. Add the real numbers from AudD, or move to a paid plan and raise the allowance here.';}
+    else if(left<=Math.max(10,Math.round(q*0.1))){note.classList.add('bad');note.textContent='Running low: about '+left+' requests left. Each uploaded song uses one.';}
+    else note.textContent='About '+left+' songs can still be checked. Counted since '+new Date(d.synced_at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' on top of the number you typed in.';
+  }
+  const iu=document.getElementById('ad-in-used'),iq=document.getElementById('ad-in-quota');
+  if(iu&&document.activeElement!==iu)iu.value=used;if(iq&&document.activeElement!==iq)iq.value=q;
+}
+let auddBusy=false,auddAt=0;
+async function loadAuddUsage(force){
+  const tg=document.getElementById('ad-toggle');if(!tg||auddBusy||!isAdmin())return;
+  if(!force&&Date.now()-auddAt<15000)return;
+  auddBusy=true;auddAt=Date.now();
+  try{
+    const {data,error}=await sb.rpc('audd_usage_summary');
+    if(error||!data){tg.disabled=true;document.getElementById('ad-state').textContent='Not available';auddMsg('Could not load the numbers. Reload this page to try again.',true);return;}
+    auddRender(data);auddMsg('');
+  }catch(e){auddMsg('Could not load the numbers.',true);}
+  finally{auddBusy=false;}
+}
+async function auddToggle(el){
+  const want=el.checked;el.disabled=true;
+  try{
+    const {data,error}=await sb.rpc('audd_set_upload_checks',{p_enabled:want});
+    if(error||!data)throw error||new Error('no data');
+    auddRender(data);auddMsg(want?'Uploads are checked again.':'Uploads are no longer checked. Checks you start from a release still work.');
+    toast(want?'Upload checks are on':'Upload checks are off','success');
+  }catch(e){el.checked=!want;el.disabled=false;auddMsg('Could not change the switch. Nothing was saved.',true);}
+}
+async function auddSave(){
+  const iu=document.getElementById('ad-in-used'),iq=document.getElementById('ad-in-quota'),btn=document.getElementById('ad-save');if(!iu||!iq||!btn)return;
+  const used=Math.floor(Number(iu.value)),quota=Math.floor(Number(iq.value));
+  if(iu.value===''||iq.value===''||!isFinite(used)||!isFinite(quota)||used<0||quota<0){auddMsg('Type whole numbers, 0 or more, in both boxes.',true);return;}
+  btn.disabled=true;
+  try{
+    const en=document.getElementById('ad-toggle');
+    const {data,error}=await sb.rpc('audd_save_settings',{p_quota:quota,p_used:used,p_enabled:en?en.checked:true});
+    if(error||!data)throw error||new Error('no data');
+    auddRender(data);auddMsg('Saved. Counting continues from these numbers.');logAudit(null,null,'audd_settings','','Used '+used+' of '+quota);
+  }catch(e){auddMsg('Could not save. Nothing was changed.',true);}
+  finally{btn.disabled=false;}
+}
 // ── Payment follow-up card (Admin > Overview) ──
 function pfMsg(t,bad){const m=document.getElementById('pf-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
 let pfBusy=false,pfAt=0;
@@ -17031,6 +17111,7 @@ async function loadAdminDashboard(){
   loadUpgradeReminders();
   loadRenewalReminders();
   loadPaymentFollowup();
+  loadAuddUsage();
   loadFailedPayments();
   try{
     const [{data:profiles},{data:releases},{data:subs}]=await Promise.all([
