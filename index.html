@@ -3875,6 +3875,23 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 </div>
 
 <!-- ══════════════ SMART LINK (PUBLIC, NO LOGIN) ══════════════ -->
+<!-- ══════════════ TWO-STEP LOGIN CODE ══════════════ -->
+<div class="view" id="mfa">
+  <div class="au-note au-note-form">
+    <div class="au-note-icon"><i class="ti ti-shield-lock" aria-hidden="true"></i></div>
+    <h1>Two-step login</h1>
+    <p>Open your authenticator app and enter the 6-digit code for Blakkstone.</p>
+    <div class="au-fields">
+      <div class="au-field"><label for="mfa-code">6-digit code</label>
+        <input id="mfa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" enterkeyhint="go" onkeydown="if(event.key==='Enter')mfaVerify()">
+      </div>
+      <button type="button" class="au-btn au-btn-gold" id="mfa-btn" onclick="mfaVerify()">Verify</button>
+      <p class="au-small au-status" id="mfa-msg" role="alert" aria-live="assertive"></p>
+      <p class="au-small"><button type="button" class="au-link" onclick="mfaCancel()">Sign out and use a different account</button></p>
+    </div>
+  </div>
+</div>
+
 <div class="view" id="smartlink" style="background:var(--black);align-items:center;justify-content:center;padding:3rem 1rem;overflow-y:auto">
   <div style="max-width:420px;width:100%;text-align:center" id="smartlink-content">
     <div style="padding:4rem 0"><span class="loader" style="width:24px;height:24px"></span></div>
@@ -5411,6 +5428,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         </section>
         <section class="pc" id="pf-security">
         <div class="slabel"><i class="ti ti-shield-lock"></i> Security</div>
+        <div id="pf-mfa" style="display:none"></div>
         <div class="pf-sec-row"><span>Last sign-in</span><b id="pf-lastsignin">—</b></div>
         <div class="pf-sec-row"><span>Signed in as</span><b id="pf-signedinas">—</b></div>
         <p style="font-size:12px;color:rgba(255,255,255,.4);margin:.75rem 0">Lost a phone or used a shared computer? Sign out everywhere else. You stay signed in here.</p>
@@ -7469,6 +7487,7 @@ function refRenderDash(){
 
 let user=null,profile=null;
 async function loadProfile(u){
+  if(await mfaGate(u))return;   // b130: an account with two-step login must enter its code first
   user=u;
   let {data}=await sb.from('profiles').select('*').eq('id',u.id).single();
   if(!data){
@@ -20832,7 +20851,7 @@ function ppFill(){
   const viewer=typeof isTeamViewerOnly==='function'&&isTeamViewerOnly();
   ['pp-bio',...PP_FIELDS.map(k=>'pp-'+k)].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=viewer;});
   const b=document.getElementById('pp-save');if(b)b.style.display=viewer?'none':'';
-  try{renderProfileChecklist();pfFillSecurity();}catch(e){}
+  try{renderProfileChecklist();pfFillSecurity();mfaRenderStatus();}catch(e){}
 }
 // A handle ("@name"), a link, or a link without https:// are fine; anything else with a colon (javascript:, data:, ...) is not.
 function ppCleanSocial(v){
@@ -20873,6 +20892,133 @@ async function savePublicPageDetails(){
     toast('Could not save: '+(/column|schema cache/i.test(e.message||'')?'run public_page_details.sql in Supabase first':(e.message||'please try again')),'err');
   }
   btn.disabled=false;btn.innerHTML='<i class="ti ti-device-floppy"></i> Save page details';
+}
+// ── TWO-STEP LOGIN (b130): authenticator-app codes. Admin turns it on in Profile > Security; any account that has it must enter the code to sign in. ──
+let _mfaUser=null;
+async function mfaGate(u){
+  try{
+    const {data,error}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(error||!data)return false;
+    if(data.nextLevel==='aal2'&&data.currentLevel!=='aal2'){mfaShow(u);return true;}
+  }catch(e){console.error('Two-step check failed:',e);}
+  return false;
+}
+function mfaShow(u){
+  _mfaUser=u;
+  const v=document.getElementById('mfa');
+  if(v&&v.classList.contains('active'))return;   // already asking: do not wipe what is being typed
+  const i=document.getElementById('mfa-code'),m=document.getElementById('mfa-msg');if(i)i.value='';if(m)m.textContent='';
+  showView('mfa');
+  setTimeout(()=>{try{document.getElementById('mfa-code').focus();}catch(e){}},50);
+}
+async function mfaVerify(){
+  const btn=document.getElementById('mfa-btn'),inp=document.getElementById('mfa-code'),msg=document.getElementById('mfa-msg');
+  if(!btn||btn.disabled)return;
+  const code=(inp.value||'').replace(/\s/g,'');
+  if(!/^\d{6}$/.test(code)){msg.textContent='Enter the 6-digit code from your authenticator app.';inp.focus();return;}
+  btn.disabled=true;msg.textContent='';btn.innerHTML='<span class="loader"></span> Checking...';
+  try{
+    const {data:f,error:fe}=await sb.auth.mfa.listFactors();
+    if(fe)throw fe;
+    const fac=(f&&f.totp||[])[0];
+    if(!fac)throw new Error('No authenticator is set up for this account.');
+    const {data:ch,error:ce}=await sb.auth.mfa.challenge({factorId:fac.id});
+    if(ce)throw ce;
+    const {error:ve}=await sb.auth.mfa.verify({factorId:fac.id,challengeId:ch.id,code});
+    if(ve){msg.textContent="That code didn't work. Wait for a new code in your app and try again.";inp.value='';inp.focus();btn.disabled=false;btn.textContent='Verify';return;}
+    const u=_mfaUser;
+    await loadProfile(u);
+  }catch(e){
+    console.error('Two-step verify error:',e);
+    msg.textContent='Could not check the code: '+(e.message||'please try again.');
+  }
+  btn.disabled=false;btn.textContent='Verify';
+}
+async function mfaCancel(){try{await sb.auth.signOut();}catch(e){}user=null;profile=null;_mfaUser=null;showView('landing');}
+let _mfaOffArm=false,_mfaOffTimer=null;
+async function mfaRenderStatus(){
+  const box=document.getElementById('pf-mfa');if(!box)return;
+  if(!user||!isAdmin()||teamContext){box.style.display='none';return;}
+  box.style.display='block';
+  try{
+    const {data,error}=await sb.auth.mfa.listFactors();
+    if(error)throw error;
+    const on=(data&&data.totp||[]).length>0;
+    box.innerHTML=on
+      ?'<div class="pf-sec-row"><span>Two-step login</span><b style="color:#86efac">On</b></div><p style="font-size:12px;color:rgba(255,255,255,.4);margin:.75rem 0">You enter a code from your authenticator app every time you sign in.</p><button class="btn" id="mfa-off-btn" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.1)" onclick="mfaTurnOff()"><i class="ti ti-shield-off"></i> Turn off two-step login</button>'
+      :'<div class="pf-sec-row"><span>Two-step login</span><b>Off</b></div><p style="font-size:12px;color:rgba(255,255,255,.4);margin:.75rem 0">Add a second lock to your admin account with a free authenticator app (Google Authenticator, Microsoft Authenticator, Authy).</p><button class="btn btn-gold" id="mfa-setup-btn" onclick="mfaSetup()"><i class="ti ti-shield-plus"></i> Set up two-step login</button>';
+  }catch(e){
+    console.error('Two-step status error:',e);
+    box.innerHTML='<div class="pf-sec-row"><span>Two-step login</span><b>Unavailable</b></div><p style="font-size:12px;color:rgba(255,255,255,.4);margin:.5rem 0">'+esc(e.message||'Could not check.')+'</p>';
+  }
+}
+let _mfaEnrol=null;
+async function mfaSetup(){
+  const box=document.getElementById('pf-mfa'),btn=document.getElementById('mfa-setup-btn');if(!box)return;
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="loader"></span> Preparing...';}
+  try{
+    // an earlier, unfinished set-up would block a new one: clear it first
+    const {data:all}=await sb.auth.mfa.listFactors();
+    for(const f of (all&&all.all||[]))if(f.status!=='verified')await sb.auth.mfa.unenroll({factorId:f.id});
+    const {data,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'Blakkstone admin '+Date.now()});
+    if(error)throw error;
+    _mfaEnrol={id:data.id};
+    box.innerHTML='<p style="font-size:13px;color:#fff;font-weight:600;margin:0 0 .5rem">1. Scan this code with your authenticator app</p>'
+      +'<div style="background:#fff;border-radius:12px;padding:10px;display:inline-block"><img id="mfa-qr" alt="Authenticator QR code" style="width:180px;height:180px;display:block"></div>'
+      +'<p style="font-size:12px;color:rgba(255,255,255,.45);margin:.75rem 0 .25rem">Cannot scan? Type this key into the app instead:</p><code id="mfa-secret" style="display:block;word-break:break-all;font-size:12px;color:#D4A843;margin-bottom:.9rem"></code>'
+      +'<p style="font-size:13px;color:#fff;font-weight:600;margin:0 0 .5rem">2. Enter the 6-digit code the app shows</p>'
+      +'<div class="fg"><input id="mfa-enrol-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" onkeydown="if(event.key===\'Enter\')mfaConfirmSetup()"></div>'
+      +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold" id="mfa-confirm-btn" onclick="mfaConfirmSetup()"><i class="ti ti-check"></i> Turn on</button><button class="btn" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.1)" onclick="mfaCancelSetup()">Cancel</button></div>'
+      +'<p style="font-size:11.5px;color:rgba(255,255,255,.35);margin-top:.75rem">Keep this app on your phone. If you lose it, the account can only be recovered from the Supabase dashboard.</p>';
+    document.getElementById('mfa-qr').src=data.totp.qr_code;
+    document.getElementById('mfa-secret').textContent=data.totp.secret;
+  }catch(e){
+    console.error('Two-step setup error:',e);
+    toast('Could not start set-up: '+(e.message||'please try again'),'err');
+    mfaRenderStatus();
+  }
+}
+async function mfaCancelSetup(){
+  try{if(_mfaEnrol)await sb.auth.mfa.unenroll({factorId:_mfaEnrol.id});}catch(e){}
+  _mfaEnrol=null;mfaRenderStatus();
+}
+async function mfaConfirmSetup(){
+  const inp=document.getElementById('mfa-enrol-code'),btn=document.getElementById('mfa-confirm-btn');
+  if(!inp||!_mfaEnrol||(btn&&btn.disabled))return;
+  const code=(inp.value||'').replace(/\s/g,'');
+  if(!/^\d{6}$/.test(code)){toast('Enter the 6-digit code from your app','err');inp.focus();return;}
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="loader"></span> Checking...';}
+  try{
+    const {data:ch,error:ce}=await sb.auth.mfa.challenge({factorId:_mfaEnrol.id});
+    if(ce)throw ce;
+    const {error:ve}=await sb.auth.mfa.verify({factorId:_mfaEnrol.id,challengeId:ch.id,code});
+    if(ve){toast("That code didn't work. Try the newest code in your app.",'err');inp.value='';inp.focus();if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-check"></i> Turn on';}return;}
+    _mfaEnrol=null;
+    toast('Two-step login is on','ok');
+    mfaRenderStatus();
+  }catch(e){
+    console.error('Two-step confirm error:',e);
+    toast('Could not turn it on: '+(e.message||'please try again'),'err');
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-check"></i> Turn on';}
+  }
+}
+async function mfaTurnOff(){
+  const btn=document.getElementById('mfa-off-btn');if(!btn)return;
+  if(!_mfaOffArm){
+    _mfaOffArm=true;btn.innerHTML='<i class="ti ti-alert-triangle"></i> Tap again to turn off';
+    clearTimeout(_mfaOffTimer);_mfaOffTimer=setTimeout(()=>{_mfaOffArm=false;btn.innerHTML='<i class="ti ti-shield-off"></i> Turn off two-step login';},5000);
+    return;
+  }
+  clearTimeout(_mfaOffTimer);_mfaOffArm=false;btn.disabled=true;btn.innerHTML='<span class="loader"></span> Turning off...';
+  try{
+    const {data}=await sb.auth.mfa.listFactors();
+    for(const f of (data&&data.totp||[])){const {error}=await sb.auth.mfa.unenroll({factorId:f.id});if(error)throw error;}
+    toast('Two-step login is off','ok');
+  }catch(e){
+    console.error('Two-step off error:',e);
+    toast('Could not turn it off: '+(e.message||'please try again'),'err');
+  }
+  mfaRenderStatus();
 }
 // ── PROFILE CHECKLIST + SECURITY (b129) ──
 function renderProfileChecklist(){
