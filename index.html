@@ -484,10 +484,10 @@ html:has(#landing.active),body:has(#landing.active){background:#08080C}
 
 /* ── AUTH ── Sign-up, log-in and forgot-password share one screen (#auth). The three screens that follow it (#confirm, #reset-sent, #set-new-pw) wear the same look.
    Everything is scoped by those four ids and the au- prefix, so none of it can reach the dashboard, the landing page or the legal page. */
-html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active){background:#08080C}
-#auth,#confirm,#reset-sent,#set-new-pw{--au-bg:#08080C;--au-line:rgba(255,255,255,.08);--au-line2:rgba(255,255,255,.15);--au-text:#F3F0E8;--au-body:#B8B8C4;--au-dim:#8E8E9C;--au-gold:#D4AF37;--au-gold2:#E3C25A;--au-bad:#FF8484;--au-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;--au-gut:clamp(20px,4.2vw,48px);position:relative;overflow:clip;background:var(--au-bg);color:var(--au-body);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark;min-height:100vh;min-height:100dvh}
-:is(#auth,#confirm,#reset-sent,#set-new-pw) :focus-visible{outline:2px solid var(--au-gold2);outline-offset:3px}   /* the ring follows each control's own shape (pill, square, field) */
-:is(#auth,#confirm,#reset-sent,#set-new-pw) .au-field input:focus-visible{outline:none}   /* a field shows focus with its gold border and glow instead */
+html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa).active),body:has(:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa).active){background:#08080C}
+#auth,#confirm,#reset-sent,#set-new-pw,#mfa{--au-bg:#08080C;--au-line:rgba(255,255,255,.08);--au-line2:rgba(255,255,255,.15);--au-text:#F3F0E8;--au-body:#B8B8C4;--au-dim:#8E8E9C;--au-gold:#D4AF37;--au-gold2:#E3C25A;--au-bad:#FF8484;--au-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;--au-gut:clamp(20px,4.2vw,48px);position:relative;overflow:clip;background:var(--au-bg);color:var(--au-body);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark;min-height:100vh;min-height:100dvh}
+:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa) :focus-visible{outline:2px solid var(--au-gold2);outline-offset:3px}   /* the ring follows each control's own shape (pill, square, field) */
+:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa) .au-field input:focus-visible{outline:none}   /* a field shows focus with its gold border and glow instead */
 .au-link:focus-visible,.au-brand:focus-visible{border-radius:6px}   /* text links have no shape of their own: give the ring a soft corner */
 
 /* top bar: same height and gutters as the landing nav, so the logo does not jump when you arrive from the home page */
@@ -558,8 +558,8 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
 .au-foot{margin-top:20px;text-align:center;font-size:15px;line-height:1.5;color:var(--au-dim)}
 
 /* the screens after the form: check your email / reset link sent / set a new password */
-#confirm,#reset-sent,#set-new-pw{align-items:center;justify-content:center;padding:32px var(--au-gut)}
-:is(#confirm,#reset-sent,#set-new-pw)::before{content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(900px,200%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 17px,rgba(255,255,255,.085) 17px 18px);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0,rgba(0,0,0,.8) 30%,transparent 62%);mask-image:radial-gradient(circle at 50% 50%,#000 0,rgba(0,0,0,.8) 30%,transparent 62%)}
+#confirm,#reset-sent,#set-new-pw,#mfa{align-items:center;justify-content:center;padding:32px var(--au-gut)}
+:is(#confirm,#reset-sent,#set-new-pw,#mfa)::before{content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(900px,200%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 17px,rgba(255,255,255,.085) 17px 18px);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0,rgba(0,0,0,.8) 30%,transparent 62%);mask-image:radial-gradient(circle at 50% 50%,#000 0,rgba(0,0,0,.8) 30%,transparent 62%)}
 .au-note{position:relative;z-index:1;width:100%;max-width:460px;padding:44px 36px 36px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#15151d 0,#0f0f15 100%);border:1px solid var(--au-line2);box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.4)}
 .au-note-icon{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.4)}
 .au-note-icon i{font-size:28px;line-height:1;color:var(--au-gold)}
@@ -611,7 +611,7 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw).active),body:has(:is(#auth,
   .au-brand img{display:none}   /* the logo and the 'Back to home' button no longer fit side by side: the name stays */
 }
 @media(prefers-reduced-motion:reduce){
-  :is(#auth,#confirm,#reset-sent,#set-new-pw) *{transition:none!important}
+  :is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa) *{transition:none!important}
 }
 .fg{margin-bottom:.875rem}
 .fg label{display:block;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
