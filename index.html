@@ -866,7 +866,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
   .prof-cols{display:flex;flex-direction:column;align-items:stretch}
   .prof-col{display:contents}
   .prof-col:first-child>:nth-child(1){order:1}.prof-col:last-child>:nth-child(1){order:2}.prof-col:last-child>:nth-child(2){order:3}.prof-col:last-child>:nth-child(3){order:4}.prof-col:last-child>:nth-child(4){order:5}.prof-col:last-child>:nth-child(5){order:6}
-  .prof-col:first-child>:nth-child(2){order:7}.prof-col:first-child>:nth-child(3){order:8}
+  .prof-col:first-child>:nth-child(2){order:7}.prof-col:first-child>:nth-child(3){order:8}.prof-col:first-child>:nth-child(4){order:9}
   .prof-cols{gap:16px}
 }
 @media (max-width:560px){.prof-top{flex-direction:column;text-align:center;padding:1.4rem}.prof-acct{margin-left:auto;margin-right:auto}.prof-stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prof-stat:last-child{grid-column:1/-1}.prof-stat{padding:.95rem 1rem}.pc{padding:1.15rem}}
@@ -2303,6 +2303,16 @@ div.ob-step:hover{border-color:var(--o-line)}
 .sl-store:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2)}
 .sl-store:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .sl-store.sl-top{background:rgba(212,175,55,.12);border-color:rgba(212,175,55,.45);padding:15px 14px}
+.pf-check{margin:0 0 1rem;padding:14px 16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.03)}
+.pf-check-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:#fff;font-weight:600}
+.pf-check-h small{font-size:12px;color:rgba(255,255,255,.5);font-weight:500}
+.pf-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin:10px 0 12px;overflow:hidden}
+.pf-bar i{display:block;height:100%;background:#D4A843;border-radius:99px;transition:width .3s}
+.pf-items{display:flex;flex-wrap:wrap;gap:8px}
+.pf-it{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.6);background:none;cursor:pointer;font-family:inherit}
+.pf-it.done{border-color:rgba(74,222,128,.35);color:#86efac;cursor:default}
+.pf-sec-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.06);color:rgba(255,255,255,.55)}
+.pf-sec-row b{color:#fff;font-weight:600;text-align:right}
 .sl-store .sl-logo{width:40px;height:40px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none}
 .sl-store .sl-logo img{width:26px;height:26px}
 .sl-store .sl-name{flex:1;text-align:left;min-width:0}
@@ -5363,6 +5373,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <div class="prof-stat"><i class="ti ti-coin"></i><div><div class="prof-sv prof-green" id="prof-earnings">$0.00</div><div class="prof-sl">Earnings</div></div></div>
           <div class="prof-stat"><i class="ti ti-crown"></i><div><span class="prof-plan" id="prof-plan-badge">Solo</span><div id="prof-renewal-note" style="display:none;font-size:12px;margin-top:6px;line-height:1.6"></div><div class="prof-sl">Your plan</div></div></div>
         </div>
+        <div class="pf-check" id="pf-check" style="display:none"></div>
         <div class="prof-cols">
           <div class="prof-col">
         <section class="pc">
@@ -5397,6 +5408,14 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <div class="fg"><label>New Password</label><input id="p-pw" type="password" placeholder="Min. 6 characters"></div>
         <div class="fg"><label>Confirm Password</label><input id="p-pw2" type="password" placeholder="Repeat password"></div>
         <button class="btn" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.1)" onclick="changePassword()"><i class="ti ti-lock"></i> Update Password</button>
+        </section>
+        <section class="pc" id="pf-security">
+        <div class="slabel"><i class="ti ti-shield-lock"></i> Security</div>
+        <div class="pf-sec-row"><span>Last sign-in</span><b id="pf-lastsignin">—</b></div>
+        <div class="pf-sec-row"><span>Signed in as</span><b id="pf-signedinas">—</b></div>
+        <p style="font-size:12px;color:rgba(255,255,255,.4);margin:.75rem 0">Lost a phone or used a shared computer? Sign out everywhere else. You stay signed in here.</p>
+        <button class="btn" id="pf-signout-others" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.1)" onclick="pfSignOutOthers()"><i class="ti ti-device-laptop-off"></i> Sign out of all other devices</button>
+        <p style="font-size:11.5px;color:rgba(255,255,255,.35);margin-top:.75rem">Want a new password too? Use "Change Password" above.</p>
         </section>
         <section class="pc">
         <div class="slabel"><i class="ti ti-headset"></i> Need Help?</div>
@@ -5464,6 +5483,15 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <div class="fg"><label for="pp-tiktok">TikTok</label><input id="pp-tiktok" type="text" maxlength="120" placeholder="@handle or link" autocomplete="off"></div>
             </div>
             <div class="fg"><label for="pp-twitter">X (Twitter)</label><input id="pp-twitter" type="text" maxlength="120" placeholder="@handle or link" autocomplete="off"></div>
+            <div class="fg"><label for="pp-youtube">YouTube</label><input id="pp-youtube" type="text" maxlength="120" placeholder="@channel or link" autocomplete="off"></div>
+            <div class="frow">
+              <div class="fg"><label for="pp-spotify">Spotify artist link</label><input id="pp-spotify" type="text" maxlength="200" placeholder="open.spotify.com/artist/..." autocomplete="off"></div>
+              <div class="fg"><label for="pp-apple_music">Apple Music artist link</label><input id="pp-apple_music" type="text" maxlength="200" placeholder="music.apple.com/..." autocomplete="off"></div>
+            </div>
+            <div class="frow">
+              <div class="fg"><label for="pp-audiomack">Audiomack link</label><input id="pp-audiomack" type="text" maxlength="200" placeholder="audiomack.com/..." autocomplete="off"></div>
+              <div class="fg"><label for="pp-boomplay">Boomplay link</label><input id="pp-boomplay" type="text" maxlength="200" placeholder="boomplay.com/..." autocomplete="off"></div>
+            </div>
             <button type="button" class="btn btn-purple" id="pp-save" onclick="savePublicPageDetails()"><i class="ti ti-device-floppy"></i> Save page details</button>
           </div>
 </section>
@@ -12406,6 +12434,7 @@ async function saveProfile(){
   if(error){toast('Save failed: '+error.message,'err');}
   else{
     profile={...profile,full_name:fullName,artist_name:artistName};
+    try{renderProfileChecklist();}catch(e){}
     document.getElementById('tnav-name').textContent=(fullName||artistName).split(' ')[0];
     document.getElementById('profile-display-name').textContent=artistName||fullName;
     toast('Profile saved!','ok');
@@ -12732,7 +12761,7 @@ async function loadArtistPage(artistId,nameFilter){
         if(rp)extra=rp;
       }
       if(!extra&&own){
-        const {data:d}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok').eq('artist_id',artistId).maybeSingle();
+        const {data:d}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok,youtube,spotify,apple_music,audiomack,boomplay').eq('artist_id',artistId).maybeSingle();
         extra=d||null;
       }
     }catch(e){}
@@ -12760,20 +12789,26 @@ function renderArtistPage(rows,overrideName,extra,ownPage){
     // own address bar by default. Checks each platform's specific, known
     // domain rather than any generic "contains a dot" pattern, since a
     // handle could legitimately contain a period (e.g. "john.doe.music").
-    const domainPatterns={instagram:/^(www\.)?instagram\.com\//i,twitter:/^(www\.)?(x|twitter)\.com\//i,tiktok:/^(www\.)?tiktok\.com\//i};
+    const domainPatterns={youtube:/^(www\.)?(youtube\.com|youtu\.be)\//i,instagram:/^(www\.)?instagram\.com\//i,twitter:/^(www\.)?(x|twitter)\.com\//i,tiktok:/^(www\.)?tiktok\.com\//i};
     if(domainPatterns[platform]?.test(handle))return 'https://'+handle.replace(/^www\./i,'');
     const clean=handle.replace(/^@/,'');
-    const bases={instagram:'https://instagram.com/',twitter:'https://x.com/',tiktok:'https://tiktok.com/@'};
+    const bases={instagram:'https://instagram.com/',twitter:'https://x.com/',tiktok:'https://tiktok.com/@',youtube:'https://youtube.com/@'};
+    if(!bases[platform])return 'https://'+handle;   // music-service links are saved as full links
     return bases[platform]+clean;
   }
   const socialIcons=[
     {key:'instagram',icon:'ti-brand-instagram'},
     {key:'twitter',icon:'ti-brand-x'},
-    {key:'tiktok',icon:'ti-brand-tiktok'}
+    {key:'tiktok',icon:'ti-brand-tiktok'},
+    {key:'youtube',icon:'ti-brand-youtube'},
+    {key:'spotify',icon:'ti-brand-spotify'},
+    {key:'apple_music',icon:'ti-brand-apple'},
+    {key:'audiomack',icon:'ti-headphones'},
+    {key:'boomplay',icon:'ti-music'}
   ].map(s=>{
     const url=socialUrl(first[s.key],s.key);
     if(!url)return'';
-    return '<a class="apg-soc" href="'+esc(safeUrl(url))+'" target="_blank" rel="noopener" aria-label="'+esc(s.key)+'"><i class="ti '+s.icon+'"></i></a>';
+    return '<a class="apg-soc" href="'+esc(safeUrl(url))+'" target="_blank" rel="noopener" aria-label="'+esc(s.key.replace('_',' '))+'" title="'+esc(s.key.replace('_',' '))+'"><i class="ti '+s.icon+'"></i></a>';
   }).filter(Boolean).join('');
   const socialsRow=socialIcons?'<div class="apg-socs">'+socialIcons+'</div>':'';
   const cover=rows.find(r=>r.artwork_url);
@@ -12955,7 +12990,7 @@ async function uploadAvatar(input){
   const {data}=sb.storage.from('artwork').getPublicUrl(path);
   const {error:dbError}=await sb.from('profiles').update({avatar_url:data.publicUrl}).eq('id',activeAccountId());
   if(dbError){toast('Photo uploaded but could not be saved: '+dbError.message,'err');return;}
-  profile.avatar_url=data.publicUrl;setAvatarDisplay('',data.publicUrl);toast('Photo updated!','ok');
+  profile.avatar_url=data.publicUrl;setAvatarDisplay('',data.publicUrl);try{renderProfileChecklist();}catch(e){}toast('Photo updated!','ok');
 }
 
 // ── ARTISTS ──────────────────────────────────────────────
@@ -20787,14 +20822,17 @@ function acceptTerms(){
   const o=document.getElementById('tc-overlay');if(o)o.classList.remove('open');
 }
 // ── PUBLIC PAGE DETAILS (bio and social links shown on the artist's public page) ──
-const PP_FIELDS=['instagram','tiktok','twitter'];
+const PP_FIELDS=['instagram','tiktok','twitter','youtube','spotify','apple_music','audiomack','boomplay'];
+// Music-service links must be a link on that service's own website (a handle is not enough to build one).
+const PP_LINK_ONLY={spotify:/^([a-z0-9-]+\.)?spotify\.com\//i,apple_music:/^([a-z0-9-]+\.)?apple\.com\//i,audiomack:/^([a-z0-9-]+\.)?audiomack\.com\//i,boomplay:/^([a-z0-9-]+\.)?boomplay\.com\//i};
 function ppCount(){const b=document.getElementById('pp-bio'),c=document.getElementById('pp-bio-count');if(b&&c)c.textContent=b.value.length+'/300';}
 function ppFill(){
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
   set('pp-bio',profile?.bio);PP_FIELDS.forEach(k=>set('pp-'+k,profile?.[k]));ppCount();
   const viewer=typeof isTeamViewerOnly==='function'&&isTeamViewerOnly();
-  ['pp-bio','pp-instagram','pp-tiktok','pp-twitter'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=viewer;});
+  ['pp-bio',...PP_FIELDS.map(k=>'pp-'+k)].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=viewer;});
   const b=document.getElementById('pp-save');if(b)b.style.display=viewer?'none':'';
+  try{renderProfileChecklist();pfFillSecurity();}catch(e){}
 }
 // A handle ("@name"), a link, or a link without https:// are fine; anything else with a colon (javascript:, data:, ...) is not.
 function ppCleanSocial(v){
@@ -20804,15 +20842,23 @@ function ppCleanSocial(v){
   if(v.includes(':'))return {ok:false};
   return {ok:true,v};
 }
+function ppCleanMusicLink(v,k){
+  v=(v||'').trim();if(!v)return {ok:true,v:''};
+  if(/\s/.test(v))return {ok:false};
+  const bare=v.replace(/^https?:\/\//i,'');
+  if(!PP_LINK_ONLY[k].test(bare))return {ok:false};
+  return {ok:true,v:'https://'+bare};
+}
 async function savePublicPageDetails(){
   if(isTeamViewerOnly()){toast('Team members can only view this account, not edit the public page','err');return;}
   const bio=(document.getElementById('pp-bio').value||'').trim();
   if(bio.length>300){toast('Your bio can be up to 300 characters','err');return;}
   const row={bio:bio||null};
-  const names={instagram:'Instagram',tiktok:'TikTok',twitter:'X (Twitter)'};
+  const names={instagram:'Instagram',tiktok:'TikTok',twitter:'X (Twitter)',youtube:'YouTube',spotify:'Spotify',apple_music:'Apple Music',audiomack:'Audiomack',boomplay:'Boomplay'};
   for(const k of PP_FIELDS){
-    const r=ppCleanSocial(document.getElementById('pp-'+k).value);
-    if(!r.ok){toast(names[k]+': enter a handle like @yourname or a full link','err');document.getElementById('pp-'+k).focus();return;}
+    const raw=document.getElementById('pp-'+k).value;
+    const r=PP_LINK_ONLY[k]?ppCleanMusicLink(raw,k):ppCleanSocial(raw);
+    if(!r.ok){toast(PP_LINK_ONLY[k]?names[k]+': paste the link to your page on '+names[k]:names[k]+': enter a handle like @yourname or a full link','err');document.getElementById('pp-'+k).focus();return;}
     row[k]=r.v||null;
   }
   const btn=document.getElementById('pp-save');btn.disabled=true;btn.innerHTML='<span class="loader"></span> Saving...';
@@ -20820,12 +20866,57 @@ async function savePublicPageDetails(){
     const {error}=await sb.from('profiles').update(row).eq('id',activeAccountId());
     if(error)throw error;
     profile={...profile,...row};
+    try{renderProfileChecklist();}catch(e){}
     toast('Public page updated!','ok');
   }catch(e){
     console.error('Save public page details error:',e);
     toast('Could not save: '+(/column|schema cache/i.test(e.message||'')?'run public_page_details.sql in Supabase first':(e.message||'please try again')),'err');
   }
   btn.disabled=false;btn.innerHTML='<i class="ti ti-device-floppy"></i> Save page details';
+}
+// ── PROFILE CHECKLIST + SECURITY (b129) ──
+function renderProfileChecklist(){
+  const box=document.getElementById('pf-check');if(!box)return;
+  const viewer=typeof isTeamViewerOnly==='function'&&isTeamViewerOnly();
+  if(!profile||viewer){box.style.display='none';return;}
+  const hasSocial=PP_FIELDS.some(k=>(profile[k]||'').trim());
+  const items=[
+    {t:'Profile photo',ok:!!profile.avatar_url,go:"document.getElementById('avatar-input').click()"},
+    {t:'Artist name',ok:!!(profile.artist_name||'').trim(),go:"document.getElementById('p-an').focus()"},
+    {t:'Bio',ok:!!(profile.bio||'').trim(),go:"document.getElementById('pp-bio').focus()"},
+    {t:'A social or music link',ok:hasSocial,go:"document.getElementById('pp-instagram').focus()"}
+  ];
+  const n=items.filter(i=>i.ok).length;
+  if(n===items.length){box.style.display='none';return;}
+  box.style.display='block';
+  box.innerHTML='<div class="pf-check-h">Complete your profile<small>'+n+' of '+items.length+' done</small></div><div class="pf-bar"><i style="width:'+Math.round(n/items.length*100)+'%"></i></div><div class="pf-items">'
+    +items.map(i=>i.ok?'<span class="pf-it done"><i class="ti ti-check"></i> '+esc(i.t)+'</span>':'<button type="button" class="pf-it" onclick="'+i.go+'"><i class="ti ti-plus"></i> '+esc(i.t)+'</button>').join('')+'</div>';
+}
+function pfFillSecurity(){
+  const a=document.getElementById('pf-lastsignin'),b=document.getElementById('pf-signedinas');
+  if(!a||!user)return;
+  const d=user.last_sign_in_at?new Date(user.last_sign_in_at):null;
+  a.textContent=d&&!isNaN(d.getTime())?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Not available';
+  if(b)b.textContent=user.email||'—';
+}
+let _pfSoArm=false,_pfSoTimer=null;
+async function pfSignOutOthers(){
+  const btn=document.getElementById('pf-signout-others');if(!btn)return;
+  if(!_pfSoArm){
+    _pfSoArm=true;btn.innerHTML='<i class="ti ti-alert-triangle"></i> Tap again to confirm';
+    clearTimeout(_pfSoTimer);_pfSoTimer=setTimeout(()=>{_pfSoArm=false;btn.innerHTML='<i class="ti ti-device-laptop-off"></i> Sign out of all other devices';},5000);
+    return;
+  }
+  clearTimeout(_pfSoTimer);_pfSoArm=false;btn.disabled=true;btn.innerHTML='<span class="loader"></span> Signing out...';
+  try{
+    const {error}=await sb.auth.signOut({scope:'others'});
+    if(error)throw error;
+    toast('Signed out of all other devices','ok');
+  }catch(e){
+    console.error('Sign out others error:',e);
+    toast('Could not sign out other devices: '+(e.message||'please try again'),'err');
+  }
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-device-laptop-off"></i> Sign out of all other devices';
 }
 // ── PAYMENT HISTORY AND RECEIPTS (Profile > Billing & Plan) ─────────────────────────────────────────────────
 let _payRows=[];
