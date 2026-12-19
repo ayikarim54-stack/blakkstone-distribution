@@ -2880,6 +2880,10 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .apg-t{margin-top:.65rem;font-size:15px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .apg-d{margin-top:2px;font-size:12.5px;color:rgba(255,255,255,.5)}
 .apg-foot{font-size:12px;color:rgba(255,255,255,.35);margin:2.5rem 0 0;text-align:center}
+.apg-joinwrap{text-align:center}
+.sl-join{display:inline-flex;align-items:center;margin-top:10px;padding:9px 16px;border:1px solid rgba(212,175,55,.45);border-radius:999px;color:var(--gold,#D4AF37);font-size:12.5px;font-weight:600;text-decoration:none;transition:background .15s,border-color .15s}
+.sl-join:hover{background:rgba(212,175,55,.1);border-color:rgba(212,175,55,.7)}
+.sl-join:focus-visible{outline:2px solid var(--gold,#D4AF37);outline-offset:2px}
 @media (max-width:520px){.apg-grid{grid-template-columns:repeat(2,1fr);gap:14px}.apg-hero-in{padding-top:2.4rem}.apg-hero{border-radius:0 0 22px 22px}}
 @media (prefers-reduced-motion:reduce){.apg-cover{transition:none}}
 .pp-fields{margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,.07)}
@@ -12676,7 +12680,7 @@ function renderSmartLink(r){
   _slRelease=r;
   const bgUrl=r.artwork_url?safeUrl(r.artwork_url):'';
   const bg=bgUrl?'<img class="sl-bg" src="'+esc(bgUrl)+'" alt="" aria-hidden="true" onerror="this.remove()"><div class="sl-bg-shade"></div>':'';
-  content.innerHTML=bg+header+'<div id="smartlink-body" style="text-align:left;margin-top:1.75rem">'+body+'</div>'+slShareHtml()+'<p style="font-size:11px;color:rgba(255,255,255,.3);margin-top:2.5rem">Distributed by Blakkstone Music</p>';
+  content.innerHTML=bg+header+'<div id="smartlink-body" style="text-align:left;margin-top:1.75rem">'+body+'</div>'+slShareHtml()+'<p style="font-size:11px;color:rgba(255,255,255,.3);margin-top:2.5rem">Distributed by Blakkstone Music</p><div style="text-align:center"><a class="sl-join" href="https://blakkstonemusic.com/" target="_blank" rel="noopener">Release your own music with Blakkstone</a></div>';
 }
 let _slRelease=null,_slClockTimer=null;
 // The moment a release goes out: the start of its release day, in the visitor's own time. Empty when that is already past or unknown.
@@ -12849,7 +12853,7 @@ function renderArtistPage(rows,overrideName,extra,ownPage){
     const d=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
     return '<a class="apg-card" href="?link='+esc(r.release_id)+'"><div class="apg-cover">'+art+'<span class="badge '+(bc[r.status]||'b-pending')+' apg-badge">'+esc(bl[r.status]||r.status)+'</span></div><div class="apg-t">'+esc(r.title||'')+'</div><div class="apg-d">'+esc(d)+'</div></a>';
   }).join('');
-  content.innerHTML=header+'<main class="apg-main"><h2 class="apg-h">Music</h2><div class="apg-grid">'+tiles+'</div></main><p class="apg-foot">Distributed by Blakkstone Music</p>';
+  content.innerHTML=header+'<main class="apg-main"><h2 class="apg-h">Music</h2><div class="apg-grid">'+tiles+'</div></main><p class="apg-foot">Distributed by Blakkstone Music</p><div class="apg-joinwrap"><a class="sl-join" href="https://blakkstonemusic.com/" target="_blank" rel="noopener">Release your own music with Blakkstone</a></div>';
 }
 // ── LEGAL (TERMS / PRIVACY) ──────────────────────────────
 // ── LEGAL PAGES ────────────────────────────────────────────────────────────────
