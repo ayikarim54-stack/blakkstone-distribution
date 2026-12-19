@@ -1,38 +1,6 @@
 {
   "rewrites": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "link"
-        }
-      ],
-      "destination": "/api/share",
-      "missing": [
-        {
-          "type": "query",
-          "key": "nr"
-        }
-      ]
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "artist"
-        }
-      ],
-      "destination": "/api/share",
-      "missing": [
-        {
-          "type": "query",
-          "key": "nr"
-        }
-      ]
-    },
-    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
