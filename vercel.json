@@ -59,9 +59,6 @@
       75
     ],
     "minimumCacheTTL": 2678400,
-    "formats": [
-      "image/jpeg"
-    ],
     "remotePatterns": [
       {
         "protocol": "https",
