@@ -96,7 +96,11 @@ async function tagsFor(q, p) {
 module.exports = async (req, res) => {
   let p;
   try { p = page(); }
-  catch (e) { res.statusCode = 302; res.setHeader("Location", "/?nr=1"); res.end(); return; }
+  catch (e) {
+    // Could not read the page file: send the visitor to the normal page. "nr=1" stops the rewrite from sending them back here.
+    const qs = new URL(req.url, SITE).searchParams; qs.set("nr", "1");
+    res.statusCode = 302; res.setHeader("Location", "/?" + qs.toString()); res.end(); return;
+  }
   let html = p.html;
   try {
     const q = req.query || Object.fromEntries(new URL(req.url, SITE).searchParams);

@@ -8,7 +8,13 @@
           "key": "link"
         }
       ],
-      "destination": "/api/share"
+      "destination": "/api/share",
+      "missing": [
+        {
+          "type": "query",
+          "key": "nr"
+        }
+      ]
     },
     {
       "source": "/",
@@ -18,7 +24,13 @@
           "key": "artist"
         }
       ],
-      "destination": "/api/share"
+      "destination": "/api/share",
+      "missing": [
+        {
+          "type": "query",
+          "key": "nr"
+        }
+      ]
     },
     {
       "source": "/(.*)",
