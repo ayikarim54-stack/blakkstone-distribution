@@ -3406,6 +3406,13 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .ad-form label{font-size:12px;color:rgba(255,255,255,.6)}
 .ad-form input{width:110px}
 .ur-msg{margin-top:10px;font-size:13px;color:#34d399;min-height:1em}.ur-msg.bad{color:#f87171}
+.frn-list{margin:0 0 14px;display:grid;gap:8px}
+.frn-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}
+.frn-row .who{flex:1 1 200px;min-width:0}.frn-row .who b{display:block;font-size:14px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frn-row .who span{font-size:12px;color:rgba(255,255,255,.5)}
+.frn-row .meta{font-size:12.5px;color:rgba(255,255,255,.6)}.frn-row .meta i{font-style:normal;color:#fbbf24}
+.frn-row .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}.frn-row .btn.arm{background:rgba(212,175,55,.18);border-color:var(--gold);color:var(--gold)}
+.frn-empty{font-size:13px;color:rgba(255,255,255,.5);padding:6px 2px}
 .ur-res{margin-top:-4px}.ur-last{margin:0 0 14px;font-size:13px;color:rgba(255,255,255,.6)}.ur-last.bad{color:#fbbf24}
 @media(max-width:560px){.ur-stats{grid-template-columns:1fr}}
 </style>
@@ -5749,6 +5756,26 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <button class="btn btn-ghost btn-sm" onclick="urPreview(3)">Email 3</button>
               </div>
               <div class="ur-msg" id="ur-msg" role="status"></div>
+            </section>
+            <section class="ax-card ax-gap ur-card" id="frn-card" aria-labelledby="frn-t" style="margin-top:18px">
+              <div class="ax-card-h">
+                <h2 class="ax-card-t" id="frn-t"><i class="ti ti-rocket"></i> First release nudges</h2>
+                <label class="ur-switch" for="frn-toggle"><input type="checkbox" id="frn-toggle" onchange="frnToggle(this)" disabled><span class="ur-track" aria-hidden="true"></span><span id="frn-state">Loading…</span></label>
+              </div>
+              <p class="ur-lead">For artists who paid but have not submitted a release. When switched on, it sends up to 3 emails (about day 3, day 10 and day 24 after payment), only to people who paid in the last 45 days. Older customers are listed below, and you can email each one yourself. Never sent to anyone who already has a release, team members, or anyone who unsubscribed.</p>
+              <div class="ur-stats">
+                <div><b id="frn-count">—</b><span>paid, no release yet</span></div>
+                <div><b id="frn-due">—</b><span>would get an email today</span></div>
+                <div><b id="frn-total">—</b><span>sent in total</span></div>
+              </div>
+              <p class="ur-last" id="frn-last"></p>
+              <div class="frn-list" id="frn-list" aria-live="polite"></div>
+              <div class="ur-prev"><span>Send yourself a preview:</span>
+                <button class="btn btn-ghost btn-sm" onclick="frnPreview(1)">Email 1</button>
+                <button class="btn btn-ghost btn-sm" onclick="frnPreview(2)">Email 2</button>
+                <button class="btn btn-ghost btn-sm" onclick="frnPreview(3)">Email 3</button>
+              </div>
+              <div class="ur-msg" id="frn-msg" role="status"></div>
             </section>
             <section class="ax-card ax-gap ur-card" id="rr-card" aria-labelledby="rr-t" style="margin-top:18px">
               <div class="ax-card-h">
@@ -17000,6 +17027,87 @@ async function urPreview(step){
     urMsg('Preview '+step+' sent to '+r.data.sentTo+'. Check your inbox.');
   }catch(e){urMsg('Could not send the preview.',true);}
 }
+// ── First release nudges card (Admin > Overview) ──
+function frnMsg(t,bad){const m=document.getElementById('frn-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
+let frnBusy=false,frnAt=0,frnRows=[];
+async function loadFirstRelease(force,keepMsg){
+  const tg=document.getElementById('frn-toggle'),st=document.getElementById('frn-state');if(!tg||frnBusy)return;
+  if(!force&&Date.now()-frnAt<15000)return;
+  frnBusy=true;frnAt=Date.now();
+  try{
+    const {data,error}=await sb.from('first_release_settings').select('enabled,last_run_at,last_run').eq('id',1).maybeSingle();
+    if(error||!data){tg.disabled=true;tg.checked=false;st.textContent='Not set up';frnMsg('This card is not set up yet.',true);return;}
+    tg.disabled=false;tg.checked=!!data.enabled;st.textContent=data.enabled?'On':'Off';if(!keepMsg)frnMsg('');
+    frnLastRun(data);
+    const tot=await sb.from('first_release_nudges_sent').select('id',{count:'exact',head:true});
+    document.getElementById('frn-total').textContent=tot.count??'—';
+    const r=await sb.functions.invoke('first-release-nudges',{body:{list:1}});
+    if(r.error||!r.data||!r.data.ok){document.getElementById('frn-list').innerHTML='<div class="frn-empty">Could not load the list.</div>';frnMsg('Could not load the list. Is the first-release-nudges function deployed?',true);return;}
+    frnRows=r.data.rows||[];
+    document.getElementById('frn-count').textContent=frnRows.length;
+    document.getElementById('frn-due').textContent=r.data.dueAuto;
+    frnRender();
+  }catch(e){frnMsg('Could not load this card.',true);}
+  finally{frnBusy=false;}
+}
+function frnLastRun(row){
+  const el=document.getElementById('frn-last');if(!el)return;
+  const r=row&&row.last_run;if(!r||!row.last_run_at){el.textContent='No daily run yet. The first one is at 10:20 UTC after you switch it on.';return;}
+  const when=new Date(row.last_run_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';
+  el.classList.toggle('bad',r.ok===false||r.failed>0);
+  el.textContent=r.ok===false?'Last run ('+when+') could not finish: '+(r.error||'unknown error')+'. It tries again tomorrow.'
+    :'Last run ('+when+'): '+r.sent+' sent'+(r.failed?', '+r.failed+' could not be sent':'')+(r.skipped?', '+r.skipped+' skipped':'')+'.';
+}
+function frnRender(){
+  const box=document.getElementById('frn-list');if(!box)return;
+  if(!frnRows.length){box.innerHTML='<div class="frn-empty">Everyone who paid has submitted a release.</div>';return;}
+  box.innerHTML=frnRows.map(r=>{
+    const next=Math.min(3,(r.sent||0)+1);
+    const done=r.sent>=3,blocked=r.optedOut;
+    const meta=esc(r.plan)+' · paid '+r.days+' day'+(r.days===1?'':'s')+' ago · '+r.sent+' of 3 emails sent'+(r.hasDraft?' · <i>has a draft</i>':'')+(blocked?' · <i>unsubscribed</i>':'');
+    return '<div class="frn-row"><div class="who"><b>'+esc(r.name)+'</b><span>'+esc(r.email)+'</span></div><div class="meta">'+meta+'</div>'
+      +'<button type="button" class="btn btn-ghost btn-sm" data-id="'+esc(r.id)+'" data-n="'+next+'" onclick="frnSend(this)"'+(done||blocked?' disabled':'')+'>'+(done?'All 3 sent':blocked?'Unsubscribed':'Send email '+next)+'</button></div>';
+  }).join('');
+}
+// Tap twice to send: the first tap arms the button (and says what will happen), the second sends.
+let frnArmed=null,frnArmTimer=null;
+async function frnSend(btn){
+  const id=btn.getAttribute('data-id'),n=btn.getAttribute('data-n');
+  const row=frnRows.find(x=>x.id===id);if(!row)return;
+  if(frnArmed!==btn){
+    if(frnArmed){frnArmed.classList.remove('arm');frnArmed.textContent='Send email '+frnArmed.getAttribute('data-n');}
+    frnArmed=btn;btn.classList.add('arm');btn.textContent='Tap again to email '+row.name;
+    clearTimeout(frnArmTimer);frnArmTimer=setTimeout(()=>{if(frnArmed===btn){btn.classList.remove('arm');btn.textContent='Send email '+n;frnArmed=null;}},6000);
+    return;
+  }
+  clearTimeout(frnArmTimer);frnArmed=null;btn.disabled=true;btn.textContent='Sending…';
+  try{
+    const r=await sb.functions.invoke('first-release-nudges',{body:{send:[id]}});
+    const res=r.data&&r.data.results&&r.data.results[id];
+    if(r.error||!r.data||!r.data.ok||res!=='sent'){
+      const why={skipped:'They no longer qualify (they may have submitted a release or have an unconfirmed email).',unsubscribed:'They unsubscribed.',all_three_sent:'All 3 emails were already sent.',not_eligible:'They are not on the list any more.'}[res]||('Could not send'+(res&&res!=='sent'?': '+res:'.'));
+      frnMsg(why,true);
+    }else frnMsg('Email '+n+' sent to '+row.name+'.');
+  }catch(e){frnMsg('Could not send.',true);}
+  frnAt=0;loadFirstRelease(true,true);
+}
+async function frnToggle(el){
+  const want=el.checked;el.disabled=true;
+  const {data:saved,error}=await sb.from('first_release_settings').update({enabled:want,updated_at:new Date().toISOString()}).eq('id',1).select();
+  el.disabled=false;
+  if(error||!saved||!saved.length){el.checked=!want;frnMsg('Could not change the switch'+(error?': '+error.message:'. You may not have permission, so nothing was saved.'),true);return;}
+  document.getElementById('frn-state').textContent=want?'On':'Off';
+  frnMsg(want?'Nudges are on. The next daily run sends up to 40 emails.':'Nudges are off. Nothing will be sent.');
+  toast(want?'First release nudges are on':'First release nudges are off','success');
+}
+async function frnPreview(step){
+  frnMsg('Sending preview '+step+'…');
+  try{
+    const r=await sb.functions.invoke('first-release-nudges',{body:{preview:step}});
+    if(r.error||!r.data||!r.data.ok){frnMsg('Could not send the preview.',true);return;}
+    frnMsg('Preview '+step+' sent to '+r.data.sentTo+'. Check your inbox.');
+  }catch(e){frnMsg('Could not send the preview.',true);}
+}
 // ── Renewal reminders card (Admin > Overview) ──
 function rrMsg(t,bad){const m=document.getElementById('rr-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
 let rrBusy=false,rrAt=0;
@@ -17228,6 +17336,7 @@ function showUnsubscribe(tok,kind){
 }
 async function loadAdminDashboard(){
   loadUpgradeReminders();
+  loadFirstRelease();
   loadRenewalReminders();
   loadPaymentFollowup();
   loadAuddUsage();
