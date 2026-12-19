@@ -58,6 +58,23 @@ function withTags(html, t) {
   return h;
 }
 
+
+// Chat apps ignore preview images that are too big, and artists upload print-size cover art (some are over 10 MB).
+// Big images go through Vercel's image resizer, which hands back a small copy of the same picture. Small ones are used as they are.
+const BIG = 1500 * 1024;
+async function previewImage(u) {
+  if (!u) return "";
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 2500);
+    const r = await fetch(u, { method: "HEAD", signal: ctl.signal });
+    clearTimeout(timer);
+    const size = Number(r.headers.get("content-length") || 0);
+    if (!r.ok || size <= BIG) return u;
+    return `${SITE}/_vercel/image?url=${encodeURIComponent(u)}&w=800&q=75`;
+  } catch (e) { return u; }
+}
+
 const https = (u) => (typeof u === "string" && /^https:\/\//i.test(u) ? u : "");
 
 async function tagsFor(q, p) {
@@ -71,7 +88,7 @@ async function tagsFor(q, p) {
       title: clip(`${r.title}${by}`, 90),
       desc: clip(live ? `Listen to “${r.title}”${by} on Spotify, Apple Music, Boomplay and more.` : `“${r.title}”${by} is coming soon. Distributed by Blakkstone Music.`, 200),
       url: `${SITE}/?link=${q.link}`,
-      image: https(r.artwork_url),
+      image: await previewImage(https(r.artwork_url)),
       alt: clip(`Cover art for ${r.title}${by}`, 120),
     };
   }
@@ -86,7 +103,7 @@ async function tagsFor(q, p) {
       title: clip(`${name} on Blakkstone Music`, 90),
       desc: clip(`Listen to ${name}: ${list.length} ${list.length === 1 ? "release" : "releases"}, including “${first.title}”.`, 200),
       url: `${SITE}/?artist=${encodeURIComponent(q.artist)}`,
-      image: https(first.artwork_url) || https(first.avatar_url),
+      image: await previewImage(https(first.artwork_url) || https(first.avatar_url)),
       alt: clip(`${name} on Blakkstone Music`, 120),
     };
   }

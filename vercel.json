@@ -50,5 +50,24 @@
     "api/share.js": {
       "includeFiles": "index.html"
     }
+  },
+  "images": {
+    "sizes": [
+      800
+    ],
+    "qualities": [
+      75
+    ],
+    "minimumCacheTTL": 2678400,
+    "formats": [
+      "image/jpeg"
+    ],
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "rzfnocgqcompyddlzdjy.supabase.co",
+        "pathname": "/storage/v1/object/public/artwork/**"
+      }
+    ]
   }
 }
