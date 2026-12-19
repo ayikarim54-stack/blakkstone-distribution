@@ -1,0 +1,110 @@
+// Share preview for smart links and artist pages.
+// Chat apps and social sites read the page's <meta> tags to build the preview card. The site is one page, so every
+// link used to show the same generic card. This function serves the same page with the tags filled in for the
+// release or artist in the link. People still get the normal app. If anything goes wrong, the plain page is served.
+const fs = require("fs");
+const path = require("path");
+
+const SITE = "https://blakkstonemusic.com";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ARTIST_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+let cached = null;
+function page() {
+  if (!cached) {
+    const html = fs.readFileSync(path.join(process.cwd(), "index.html"), "utf8");
+    const url = (html.match(/const SB_URL='([^']+)'/) || [])[1];
+    const key = (html.match(/const SB_KEY='([^']+)'/) || [])[1];
+    cached = { html, url, key };
+  }
+  return cached;
+}
+
+const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const clip = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+
+async function rest(p, q) {
+  const r = await fetch(`${p.url}/rest/v1/${q}`, { headers: { apikey: p.key, Authorization: `Bearer ${p.key}` } });
+  if (!r.ok) throw new Error("lookup " + r.status);
+  return r.json();
+}
+
+function setMeta(html, attr, name, value) {
+  const re = new RegExp(`<meta ${attr}="${name}" content="[^"]*"\\s*/?>`);
+  const tag = `<meta ${attr}="${name}" content="${esc(value)}"/>`;
+  return re.test(html) ? html.replace(re, () => tag) : html.replace("</head>", () => tag + "\n</head>");
+}
+
+function withTags(html, t) {
+  let h = html.replace(/<title>[^<]*<\/title>/, () => `<title>${esc(t.title)}</title>`);
+  h = setMeta(h, "name", "description", t.desc);
+  h = setMeta(h, "property", "og:title", t.title);
+  h = setMeta(h, "property", "og:description", t.desc);
+  h = setMeta(h, "property", "og:url", t.url);
+  h = setMeta(h, "property", "og:type", "music.song");
+  h = setMeta(h, "property", "og:site_name", "Blakkstone Music");
+  h = setMeta(h, "name", "twitter:title", t.title);
+  h = setMeta(h, "name", "twitter:description", t.desc);
+  if (t.image) {
+    h = setMeta(h, "property", "og:image", t.image);
+    h = setMeta(h, "name", "twitter:image", t.image);
+    h = setMeta(h, "property", "og:image:alt", t.alt);
+    h = setMeta(h, "name", "twitter:image:alt", t.alt);
+    h = h.replace(/<meta property="og:image:(width|height|type)" content="[^"]*"\s*\/?>\s*/g, "");
+    h = setMeta(h, "name", "twitter:card", "summary_large_image");
+  }
+  // The page tells search engines the home page is the real address; a release page should not claim that.
+  h = h.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, () => `<link rel="canonical" href="${esc(t.url)}"/>`);
+  return h;
+}
+
+const https = (u) => (typeof u === "string" && /^https:\/\//i.test(u) ? u : "");
+
+async function tagsFor(q, p) {
+  if (q.link && UUID.test(q.link)) {
+    const rows = await rest(p, `public_release_links?id=eq.${q.link}&select=title,artist,artwork_url,status,genre&limit=1`);
+    const r = rows && rows[0];
+    if (!r || !r.title) return null;
+    const live = r.status === "live";
+    const by = r.artist ? ` by ${r.artist}` : "";
+    return {
+      title: clip(`${r.title}${by}`, 90),
+      desc: clip(live ? `Listen to “${r.title}”${by} on Spotify, Apple Music, Boomplay and more.` : `“${r.title}”${by} is coming soon. Distributed by Blakkstone Music.`, 200),
+      url: `${SITE}/?link=${q.link}`,
+      image: https(r.artwork_url),
+      alt: clip(`Cover art for ${r.title}${by}`, 120),
+    };
+  }
+  if (q.artist && ARTIST_ID.test(q.artist)) {
+    const rows = await rest(p, `public_artist_releases?artist_id=eq.${encodeURIComponent(q.artist)}&select=artist_name,avatar_url,artwork_url,title,status&order=release_date.desc&limit=50`);
+    const list = (rows || []).filter((r) => r.status !== "rejected" && r.status !== "takendown");
+    if (!list.length) return null;
+    const name = (q.name && String(q.name).trim()) || list[0].artist_name || "";
+    if (!name) return null;
+    const first = list[0];
+    return {
+      title: clip(`${name} on Blakkstone Music`, 90),
+      desc: clip(`Listen to ${name}: ${list.length} ${list.length === 1 ? "release" : "releases"}, including “${first.title}”.`, 200),
+      url: `${SITE}/?artist=${encodeURIComponent(q.artist)}`,
+      image: https(first.artwork_url) || https(first.avatar_url),
+      alt: clip(`${name} on Blakkstone Music`, 120),
+    };
+  }
+  return null;
+}
+
+module.exports = async (req, res) => {
+  let p;
+  try { p = page(); }
+  catch (e) { res.statusCode = 302; res.setHeader("Location", "/?nr=1"); res.end(); return; }
+  let html = p.html;
+  try {
+    const q = req.query || Object.fromEntries(new URL(req.url, SITE).searchParams);
+    const t = p.url && p.key ? await tagsFor(q, p) : null;
+    if (t) html = withTags(p.html, t);
+  } catch (e) { /* any problem: serve the plain page */ }
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+  res.end(html);
+};

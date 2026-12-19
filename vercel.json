@@ -1,6 +1,26 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "link"
+        }
+      ],
+      "destination": "/api/share"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "artist"
+        }
+      ],
+      "destination": "/api/share"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -45,5 +65,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/share.js": {
+      "includeFiles": "index.html"
+    }
+  }
 }
