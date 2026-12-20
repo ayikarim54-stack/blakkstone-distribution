@@ -17784,7 +17784,6 @@ async function deleteRelease(id){
     await sb.from('royalty_entries').delete().eq('release_id',id);
     await sb.from('smartlink_events').delete().eq('release_id',id);
     await sb.from('presave_signups').delete().eq('release_id',id);
-    await sb.from('public_release_links').delete().eq('release_id',id);
 
     // Best-effort storage cleanup — a failure here (e.g. an RLS policy
     // blocking client-side deletes) shouldn't block removing the database
