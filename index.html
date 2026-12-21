@@ -7077,7 +7077,12 @@ async function updateOnboarding(){
     const {data,error}=await sb.from('payout_methods').select('id').eq('user_id',activeAccountId()).limit(1);
     if(!error)hasPayout=!!(data&&data.length);
   }catch(e){console.error('Onboarding payout-check error (non-critical):',e);}
-  const steps=[['ob-release',hasRelease,'Submit first release'],['ob-profile',hasProfile,'Complete profile'],['ob-payout',hasPayout,'Set up payout']];
+  // Someone with no artist name yet starts with that: it is quick, and the release form needs it. Once it is added the usual order is back.
+  const steps=hasProfile
+    ?[['ob-release',hasRelease,'Submit first release'],['ob-profile',true,'Artist name added'],['ob-payout',hasPayout,'Set up payout']]
+    :[['ob-profile',false,'Add your artist name'],['ob-release',hasRelease,'Submit first release'],['ob-payout',hasPayout,'Set up payout']];
+  const stepBox=document.querySelector('#onboard-card .ob-steps');
+  if(stepBox)steps.forEach(([id])=>{const el=document.getElementById(id);if(el)stepBox.appendChild(el);});   // put them in the order above (the "Account created" step stays first)
   let currentTaken=false;
   steps.forEach(([id,done,label])=>{
     const el=document.getElementById(id);if(!el)return;
