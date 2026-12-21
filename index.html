@@ -2893,6 +2893,30 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .pp-fields{margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid rgba(255,255,255,.07)}
 .pp-count{float:right;font-weight:500;color:rgba(255,255,255,.4);font-size:12px}
 .pp-fields .btn{margin-top:.25rem}
+.pp-sub{margin:1.1rem 0 .35rem;font-size:13px;font-weight:700;color:#fff}.pp-sub small{display:block;margin-top:2px;font-weight:400;font-size:11.5px;color:rgba(255,255,255,.42);line-height:1.5}
+.pp-photos{display:flex;flex-wrap:wrap;gap:10px;margin:.5rem 0 1rem}
+.pp-ph{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;background:var(--panel);border:1px solid rgba(255,255,255,.1)}
+.pp-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.pp-ph button{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.pp-ph button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+.pp-addph{width:96px;height:96px;border-radius:10px;border:1px dashed rgba(212,175,55,.5);background:rgba(212,175,55,.05);color:var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;cursor:pointer}
+.pp-addph:focus-within{outline:2px solid var(--gold);outline-offset:2px}.pp-addph i{font-size:20px}
+.apg-meta{margin-top:.45rem;font-size:14px;color:rgba(212,175,55,.9);font-weight:600}
+.apg-kit{display:grid;gap:18px;margin-top:2.2rem}
+.apg-book{display:flex;flex-wrap:wrap;gap:10px}
+.apg-bbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.18);color:#fff;background:rgba(255,255,255,.05)}
+.apg-bbtn.gold{background:var(--gold);border-color:var(--gold);color:#14141A}
+.apg-bbtn:hover{border-color:var(--gold)}.apg-bbtn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.apg-press{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.apg-pi{display:block;text-decoration:none;color:rgba(255,255,255,.7);font-size:12.5px}
+.apg-pi img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:12px;display:block;background:var(--panel)}
+.apg-pi span{display:inline-flex;align-items:center;gap:5px;margin-top:6px}
+.apg-pi:hover span{color:var(--gold)}.apg-pi:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:12px}
+@media (max-width:520px){.apg-press{grid-template-columns:repeat(2,1fr);gap:10px}}
+.ov-pk{border-color:rgba(212,175,55,.3)}
+.ov-pk-items{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.ov-pk-it{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:12.5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.75)}
+.ov-pk-it.done{color:#4ADE80;border-color:rgba(74,222,128,.3)}
 .artdet-page{display:flex;gap:8px;flex-wrap:wrap;margin:-.4rem 0 1.1rem}
 /* ── Releases page ── */
 #page-releases .rel-tabs{border-bottom:0;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
@@ -4133,6 +4157,18 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <p class="ob-help">Need a hand? Use the chat button at the bottom right to reach support.</p>
           </section>
         </div>
+
+        <!-- ARTIST PAGE PROMPT (b141): shown to artists with a release until their public page has the basics -->
+        <section class="ov2-card ov-pk" id="ov-pk" style="display:none;margin-top:16px" aria-labelledby="ov-pk-h">
+          <div class="ob-head">
+            <h2 id="ov-pk-h" class="ob-title">Finish your artist page</h2>
+            <span class="ob-count" id="ov-pk-count"></span>
+            <button type="button" class="ob-dismiss" aria-label="Hide this for two weeks" onclick="dismissPressKitPrompt()"><i class="ti ti-x"></i></button>
+          </div>
+          <p class="ov2-fine" style="margin:6px 0 0">Fans, journalists and promoters see this page when you share your link. A full page gets more bookings and follows.</p>
+          <div class="ov-pk-items" id="ov-pk-items"></div>
+          <button type="button" class="ov2-btn ov2-btn-gold" onclick="goPage('profile',null);setTimeout(()=>{const e=document.getElementById('pp-fields');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},350)"><i class="ti ti-user-edit"></i> Finish my artist page</button>
+        </section>
 
         <!-- FIRST DAY: three quiet cards (everything is zero, so no charts) -->
         <div class="ov2-first-kpis">
@@ -5518,6 +5554,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                   <div class="pp-fields" id="pp-fields">
             <div class="fg"><label for="pp-bio">Bio <span class="pp-count" id="pp-bio-count">0/300</span></label><textarea id="pp-bio" maxlength="300" placeholder="Tell fans who you are in a sentence or two" style="min-height:84px" oninput="ppCount()"></textarea></div>
             <div class="frow">
+              <div class="fg"><label for="pp-location">City and country</label><input id="pp-location" type="text" maxlength="60" placeholder="Accra, Ghana" autocomplete="off"></div>
+              <div class="fg"><label for="pp-genre">Genre</label><input id="pp-genre" type="text" maxlength="40" placeholder="Afrobeats" autocomplete="off"></div>
+            </div>
+            <div class="frow">
               <div class="fg"><label for="pp-instagram">Instagram</label><input id="pp-instagram" type="text" maxlength="120" placeholder="@handle or link" autocomplete="off"></div>
               <div class="fg"><label for="pp-tiktok">TikTok</label><input id="pp-tiktok" type="text" maxlength="120" placeholder="@handle or link" autocomplete="off"></div>
             </div>
@@ -5531,7 +5571,14 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <div class="fg"><label for="pp-audiomack">Audiomack link</label><input id="pp-audiomack" type="text" maxlength="200" placeholder="audiomack.com/..." autocomplete="off"></div>
               <div class="fg"><label for="pp-boomplay">Boomplay link</label><input id="pp-boomplay" type="text" maxlength="200" placeholder="boomplay.com/..." autocomplete="off"></div>
             </div>
+            <div class="pp-sub">Booking contact<small>Optional. Shown on your page with a "Book" button. Use a contact you are happy to make public, not your login email.</small></div>
+            <div class="frow">
+              <div class="fg"><label for="pp-booking_email">Booking email</label><input id="pp-booking_email" type="email" maxlength="120" placeholder="bookings@yourname.com" autocomplete="off"></div>
+              <div class="fg"><label for="pp-booking_whatsapp">Booking WhatsApp</label><input id="pp-booking_whatsapp" type="tel" maxlength="20" placeholder="+233 24 123 4567" autocomplete="off"></div>
+            </div>
             <button type="button" class="btn btn-purple" id="pp-save" onclick="savePublicPageDetails()"><i class="ti ti-device-floppy"></i> Save page details</button>
+            <div class="pp-sub">Press photos<small>Up to 3 photos that journalists and promoters can download in full size. Each saves as soon as you add it.</small></div>
+            <div class="pp-photos" id="pp-photos"></div>
           </div>
 </section>
         <section class="pc">
@@ -7133,6 +7180,35 @@ async function updateOnboarding(){
     const daysSince=(Date.now()-signupDate)/86400000;
     card.style.display=(!hasRelease||(daysSince<5&&!obIsDismissed()))?'':'none';
   }
+  try{renderPressKitPrompt();}catch(e){}
+}
+
+// ── "Finish your artist page" prompt on the Overview (b141) ──
+function pkDismissKey(){return 'blk_pk_hide_'+(typeof activeAccountId==='function'?activeAccountId():'');}
+function dismissPressKitPrompt(){
+  try{localStorage.setItem(pkDismissKey(),String(Date.now()));}catch(e){}
+  const c=document.getElementById('ov-pk');if(c)c.style.display='none';
+}
+function renderPressKitPrompt(){
+  const card=document.getElementById('ov-pk');if(!card)return;
+  const viewer=typeof isTeamViewerOnly==='function'&&isTeamViewerOnly();
+  const hasRelease=(typeof allRelData!=='undefined'?allRelData:[]).some(r=>!['rejected','takendown'].includes(r.status));
+  let hidden=false;try{const t=+localStorage.getItem(pkDismissKey());hidden=t>0&&Date.now()-t<14*86400000;}catch(e){}
+  if(!profile||viewer||!hasRelease||hidden){card.style.display='none';return;}
+  const has=k=>!!String(profile[k]||'').trim();
+  const items=[
+    {t:'Photo',ok:has('avatar_url')},
+    {t:'Bio',ok:has('bio')},
+    {t:'A social or music link',ok:PP_FIELDS.some(has)},
+    {t:'City and genre',ok:has('location')&&has('genre')},
+    {t:'Booking contact',ok:has('booking_email')||has('booking_whatsapp')},
+    {t:'Press photo',ok:ppPhotoList().length>0}
+  ];
+  const n=items.filter(i=>i.ok).length;
+  if(n===items.length){card.style.display='none';return;}
+  card.style.display='';
+  document.getElementById('ov-pk-count').textContent=n+' of '+items.length+' done';
+  document.getElementById('ov-pk-items').innerHTML=items.map(i=>'<span class="ov-pk-it'+(i.ok?' done':'')+'"><i class="ti '+(i.ok?'ti-check':'ti-circle-dashed')+'" aria-hidden="true"></i>'+(i.ok?'<span class="ov2-sr">Done: </span>':'<span class="ov2-sr">To do: </span>')+esc(i.t)+'</span>').join('');
 }
 
 // Support bubble updates handled via updateSupportBubble calls
@@ -12855,7 +12931,7 @@ async function loadArtistPage(artistId,nameFilter){
         if(rp)extra=rp;
       }
       if(!extra&&own){
-        const {data:d}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok,youtube,spotify,apple_music,audiomack,boomplay').eq('artist_id',artistId).maybeSingle();
+        const {data:d}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok,youtube,spotify,apple_music,audiomack,boomplay,location,genre,booking_email,booking_whatsapp,press_photos').eq('artist_id',artistId).maybeSingle();
         extra=d||null;
       }
     }catch(e){}
@@ -12909,7 +12985,8 @@ function renderArtistPage(rows,overrideName,extra,ownPage){
   const backdrop=cover?'<img class="apg-bd" src="'+esc(cover.artwork_url)+'" alt="">':'';
   const nLive=rows.filter(r=>r.status==='live').length,nSoon=rows.length-nLive;
   const counts=[nLive?nLive+(nLive===1?' release out now':' releases out now'):'',nSoon?nSoon+' coming soon':''].filter(Boolean).join(' · ');
-  const header='<header class="apg-hero">'+backdrop+'<div class="apg-hero-in"><div class="apg-avwrap">'+av+'</div><h1 class="apg-name">'+esc(name)+'</h1>'+(counts?'<div class="apg-count">'+counts+'</div>':'')+bio+socialsRow+'</div></header>';
+  const metaLine=[first.location,first.genre].map(x=>String(x||'').trim()).filter(Boolean).join(' · ');
+  const header='<header class="apg-hero">'+backdrop+'<div class="apg-hero-in"><div class="apg-avwrap">'+av+'</div><h1 class="apg-name">'+esc(name)+'</h1>'+(metaLine?'<div class="apg-meta">'+esc(metaLine)+'</div>':'')+(counts?'<div class="apg-count">'+counts+'</div>':'')+bio+socialsRow+'</div></header>';
   const bl={pending:'Coming soon',review:'Coming soon',approved:'Coming soon',live:'Live'};
   const bc={pending:'b-pending',review:'b-pending',approved:'b-pending',live:'b-live'};
   const tiles=rows.map(r=>{
@@ -12917,7 +12994,25 @@ function renderArtistPage(rows,overrideName,extra,ownPage){
     const d=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
     return '<a class="apg-card" href="?link='+esc(r.release_id)+'"><div class="apg-cover">'+art+'<span class="badge '+(bc[r.status]||'b-pending')+' apg-badge">'+esc(bl[r.status]||r.status)+'</span></div><div class="apg-t">'+esc(r.title||'')+'</div><div class="apg-d">'+esc(d)+'</div></a>';
   }).join('');
-  content.innerHTML=header+'<main class="apg-main"><h2 class="apg-h">Music</h2><div class="apg-grid">'+tiles+'</div></main><p class="apg-foot">Distributed by Blakkstone Music</p><div class="apg-joinwrap"><a class="sl-join" href="https://blakkstonemusic.com/" target="_blank" rel="noopener">Release your own music with Blakkstone</a></div>';
+  // Press kit (b141): booking contact and press photos, only from the account's own public details.
+  let kit='';
+  const bEmail=String(first.booking_email||'').trim(),bWa=String(first.booking_whatsapp||'').replace(/\D/g,'');
+  if(bEmail||bWa){
+    const subj=encodeURIComponent('Booking enquiry: '+name),msg=encodeURIComponent('Hi '+name+', I would like to book you for ');
+    kit+='<section aria-labelledby="apg-book-h"><h2 class="apg-h" id="apg-book-h">Bookings</h2><div class="apg-book">'
+      +(bEmail&&/^[^@\s<>"]+@[^@\s<>"]+\.[a-z]{2,}$/i.test(bEmail)?'<a class="apg-bbtn gold" href="mailto:'+esc(bEmail)+'?subject='+subj+'"><i class="ti ti-mail"></i> Email for bookings</a>':'')
+      +(/^\d{8,15}$/.test(bWa)?'<a class="apg-bbtn" href="https://wa.me/'+bWa+'?text='+msg+'" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp"></i> WhatsApp</a>':'')
+      +'</div></section>';
+  }
+  const PRESS_PREFIX='https://rzfnocgqcompyddlzdjy.supabase.co/storage/v1/object/public/artwork/';
+  const photos=(Array.isArray(first.press_photos)?first.press_photos:[]).filter(u=>typeof u==='string'&&u.startsWith(PRESS_PREFIX)).slice(0,3);
+  if(photos.length){
+    const fileBase=(name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'Artist')+' press photo ';
+    kit+='<section aria-labelledby="apg-press-h"><h2 class="apg-h" id="apg-press-h">Press photos</h2><div class="apg-press">'
+      +photos.map((u,i)=>{const ext=(u.split('?')[0].split('.').pop()||'jpg').slice(0,5);return '<a class="apg-pi" href="'+esc(u)+'?download='+encodeURIComponent(fileBase+(i+1)+'.'+ext)+'"><img src="'+esc(u)+'" alt="'+esc(name)+' press photo '+(i+1)+'" loading="lazy"><span><i class="ti ti-download"></i> Download full size</span></a>';}).join('')
+      +'</div></section>';
+  }
+  content.innerHTML=header+'<main class="apg-main"><h2 class="apg-h">Music</h2><div class="apg-grid">'+tiles+'</div>'+(kit?'<div class="apg-kit">'+kit+'</div>':'')+'</main><p class="apg-foot">Distributed by Blakkstone Music</p><div class="apg-joinwrap"><a class="sl-join" href="https://blakkstonemusic.com/" target="_blank" rel="noopener">Release your own music with Blakkstone</a></div>';
 }
 // ── LEGAL (TERMS / PRIVACY) ──────────────────────────────
 // ── LEGAL PAGES ────────────────────────────────────────────────────────────────
@@ -21062,14 +21157,65 @@ function acceptTerms(){
 }
 // ── PUBLIC PAGE DETAILS (bio and social links shown on the artist's public page) ──
 const PP_FIELDS=['instagram','tiktok','twitter','youtube','spotify','apple_music','audiomack','boomplay'];
+const PP_KIT=['location','genre','booking_email','booking_whatsapp'];   // press kit details (b141)
+// A WhatsApp number for wa.me links: digits only, with the country code. A Ghana number typed as 024... becomes 23324...
+function ppCleanWhatsApp(v){
+  v=(v||'').trim();if(!v)return {ok:true,v:''};
+  if(/[^0-9+\s().-]/.test(v))return {ok:false};
+  let d=v.replace(/[^0-9]/g,'');
+  if(!v.startsWith('+')&&/^0\d{9}$/.test(d))d='233'+d.slice(1);
+  else if(d.startsWith('00'))d=d.slice(2);
+  return /^\d{8,15}$/.test(d)?{ok:true,v:d}:{ok:false};
+}
+function ppPhotoList(){const a=profile&&profile.press_photos;return Array.isArray(a)?a.filter(u=>typeof u==='string'):[];}
+function ppRenderPhotos(){
+  const box=document.getElementById('pp-photos');if(!box)return;
+  const viewer=typeof isTeamViewerOnly==='function'&&isTeamViewerOnly();
+  const list=ppPhotoList();
+  box.innerHTML=list.map((u,i)=>'<div class="pp-ph"><img src="'+esc(u)+'" alt="Press photo '+(i+1)+'">'+(viewer?'':'<button type="button" aria-label="Remove press photo '+(i+1)+'" onclick="ppRemovePhoto('+i+')"><i class="ti ti-x"></i></button>')+'</div>').join('')
+    +(!viewer&&list.length<3?'<label class="pp-addph"><input type="file" accept="image/*" class="sr-only" style="position:absolute;width:1px;height:1px;opacity:0" onchange="ppAddPhoto(this)" aria-label="Add a press photo"><i class="ti ti-photo-plus"></i>Add photo</label>':'')
+    +(viewer&&!list.length?'<span style="font-size:12px;color:rgba(255,255,255,.4)">No press photos yet</span>':'');
+}
+let _ppBusy=false;
+async function ppSavePhotos(list){
+  const {error}=await sb.from('profiles').update({press_photos:list}).eq('id',activeAccountId());
+  if(error)throw error;
+  profile={...profile,press_photos:list};ppRenderPhotos();try{renderPressKitPrompt();}catch(e){}
+}
+async function ppAddPhoto(input){
+  if(isTeamViewerOnly()){toast('Team members can only view this account, not change it','err');input.value='';return;}
+  const file=input.files&&input.files[0];input.value='';if(!file||_ppBusy)return;
+  const bad=validateImageFile(file);if(bad){toast(bad,'err');return;}
+  if(ppPhotoList().length>=3){toast('You can add up to 3 press photos. Remove one first.','err');return;}
+  _ppBusy=true;toast('Uploading photo...');
+  try{
+    const ext=((file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg').slice(0,5);
+    const path=activeAccountId()+'/press/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+    const {error}=await sb.storage.from('artwork').upload(path,file,{contentType:file.type});
+    if(error)throw error;
+    const url=sb.storage.from('artwork').getPublicUrl(path).data.publicUrl;
+    await ppSavePhotos([...ppPhotoList(),url].slice(0,3));
+    toast('Press photo added','ok');
+  }catch(e){console.error('Press photo error:',e);toast('Could not add the photo: '+(e.message||'please try again'),'err');}
+  _ppBusy=false;
+}
+async function ppRemovePhoto(i){
+  if(isTeamViewerOnly()||_ppBusy)return;
+  const list=ppPhotoList();if(i<0||i>=list.length)return;
+  _ppBusy=true;
+  try{list.splice(i,1);await ppSavePhotos(list);toast('Press photo removed','ok');}
+  catch(e){toast('Could not remove the photo: '+(e.message||'please try again'),'err');ppRenderPhotos();}
+  _ppBusy=false;
+}
 // Music-service links must be a link on that service's own website (a handle is not enough to build one).
 const PP_LINK_ONLY={spotify:/^([a-z0-9-]+\.)?spotify\.com\//i,apple_music:/^([a-z0-9-]+\.)?apple\.com\//i,audiomack:/^([a-z0-9-]+\.)?audiomack\.com\//i,boomplay:/^([a-z0-9-]+\.)?boomplay\.com\//i};
 function ppCount(){const b=document.getElementById('pp-bio'),c=document.getElementById('pp-bio-count');if(b&&c)c.textContent=b.value.length+'/300';}
 function ppFill(){
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||'';};
-  set('pp-bio',profile?.bio);PP_FIELDS.forEach(k=>set('pp-'+k,profile?.[k]));ppCount();
+  set('pp-bio',profile?.bio);PP_FIELDS.forEach(k=>set('pp-'+k,profile?.[k]));PP_KIT.forEach(k=>set('pp-'+k,k==='booking_whatsapp'&&profile?.[k]?'+'+profile[k]:profile?.[k]));ppCount();
   const viewer=typeof isTeamViewerOnly==='function'&&isTeamViewerOnly();
-  ['pp-bio',...PP_FIELDS.map(k=>'pp-'+k)].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=viewer;});
+  ['pp-bio',...PP_FIELDS.map(k=>'pp-'+k),...PP_KIT.map(k=>'pp-'+k)].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=viewer;});
+  ppRenderPhotos();
   const b=document.getElementById('pp-save');if(b)b.style.display=viewer?'none':'';
   try{renderProfileChecklist();pfFillSecurity();mfaRenderStatus();}catch(e){}
 }
@@ -21100,12 +21246,23 @@ async function savePublicPageDetails(){
     if(!r.ok){toast(PP_LINK_ONLY[k]?names[k]+': paste the link to your page on '+names[k]:names[k]+': enter a handle like @yourname or a full link','err');document.getElementById('pp-'+k).focus();return;}
     row[k]=r.v||null;
   }
+  const kv=id=>((document.getElementById(id)||{}).value||'').trim();
+  row.location=kv('pp-location').slice(0,60)||null;
+  row.genre=kv('pp-genre').slice(0,40)||null;
+  const be=kv('pp-booking_email');
+  if(be&&!(/^[^@\s<>"]+@[^@\s<>"]+\.[a-z]{2,}$/i.test(be)&&be.length<=120)){toast('Booking email: enter a full email address, like bookings@yourname.com','err');document.getElementById('pp-booking_email').focus();return;}
+  if(be&&user&&be.toLowerCase()===String(user.email||'').toLowerCase()&&!confirm('This is the email you log in with. It will be shown publicly on your artist page. Use it anyway?')){document.getElementById('pp-booking_email').focus();return;}
+  row.booking_email=be||null;
+  const wa=ppCleanWhatsApp(kv('pp-booking_whatsapp'));
+  if(!wa.ok){toast('Booking WhatsApp: enter the number with the country code, like +233 24 123 4567','err');document.getElementById('pp-booking_whatsapp').focus();return;}
+  row.booking_whatsapp=wa.v||null;
   const btn=document.getElementById('pp-save');btn.disabled=true;btn.innerHTML='<span class="loader"></span> Saving...';
   try{
     const {error}=await sb.from('profiles').update(row).eq('id',activeAccountId());
     if(error)throw error;
     profile={...profile,...row};
-    try{renderProfileChecklist();}catch(e){}
+    try{renderProfileChecklist();renderPressKitPrompt();}catch(e){}
+    const wEl=document.getElementById('pp-booking_whatsapp');if(wEl)wEl.value=row.booking_whatsapp?'+'+row.booking_whatsapp:'';
     toast('Public page updated!','ok');
   }catch(e){
     console.error('Save public page details error:',e);
