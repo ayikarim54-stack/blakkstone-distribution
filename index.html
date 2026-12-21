@@ -2493,6 +2493,10 @@ html:has(#legal.active),body:has(#legal.active){background:#08080C}
 .track-fg label{font-size:11px;font-weight:600;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.4px}
 .track-fg input,.track-fg select{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font-size:13px;color:#fff;font-family:Inter,sans-serif;outline:none;width:100%}
 .track-fg input:focus,.track-fg select:focus{border-color:rgba(212,175,55,.4)}
+.track-fg textarea.tmc-lyrics{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:10px;font-size:13px;line-height:1.55;color:#fff;font-family:Inter,sans-serif;outline:none;width:100%;box-sizing:border-box;min-height:140px;resize:vertical}
+.track-fg textarea.tmc-lyrics:focus{border-color:rgba(212,175,55,.4)}
+.tmc-lyr-hint{font-size:11.5px;line-height:1.5;color:rgba(255,255,255,.45)}
+.axm-lyr{padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}.axm-lyr-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.axm-lyr pre{margin:8px 0 0;max-height:180px;overflow:auto;white-space:pre-wrap;font:13px/1.55 Inter,sans-serif;color:rgba(255,255,255,.75)}
 .track-fg input::placeholder{color:rgba(255,255,255,.25)}
 .track-inherit-btn{font-size:11px;color:var(--gold);background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.2);border-radius:6px;padding:3px 8px;cursor:pointer;font-family:Inter,sans-serif;margin-top:4px;display:inline-flex;align-items:center;gap:4px}
 .track-inherit-btn:hover{background:rgba(212,175,55,.15)}
@@ -13490,6 +13494,10 @@ async function axZip(files){
   end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cdSize,true);end.setUint32(16,offset,true);
   return new Blob([...parts,...central,end.buffer],{type:'application/zip'});
 }
+function axCopyLyrics(id){
+  const t=(window._distLyrics||{})[id];if(!t)return;
+  navigator.clipboard.writeText(t).then(()=>toast('Lyrics copied','ok')).catch(()=>toast('Could not copy. Select the lyrics and copy them by hand.','err'));
+}
 function axPackageInfo(pk,tracks,codes){
   const r=pk.release,L=[];
   const day=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}):'';
@@ -13502,7 +13510,7 @@ function axPackageInfo(pk,tracks,codes){
   L.push('','TRACKS');
   tracks.forEach((t,i)=>{
     const dur=t.duration_seconds?Math.floor(t.duration_seconds/60)+':'+String(t.duration_seconds%60).padStart(2,'0'):'';
-    L.push((t.track_number||i+1)+'. '+(t.title||'Untitled')+'   ISRC: '+(codes.isrc[i]||'(not assigned)')+(dur?'   Length: '+dur:'')+'   File: '+(t._file||'(missing)'));
+    L.push((t.track_number||i+1)+'. '+(t.title||'Untitled')+'   ISRC: '+(codes.isrc[i]||'(not assigned)')+(dur?'   Length: '+dur:'')+'   File: '+(t._file||'(missing)')+(t._lyr?'   Lyrics: '+t._lyr:''));
   });
   const notes=(r.notes||'').split(' | ').filter(Boolean);
   if(notes.length){L.push('','CREDITS AND DETAILS');notes.forEach(n=>L.push(n));}
@@ -13544,6 +13552,7 @@ async function axDownloadPackage(btnEl){
       if(dmg)throw new Error('"'+(t.title||'Track '+(i+1))+'" is damaged: '+dmg+'. Ask the artist to export it again and re-upload it. Nothing was downloaded.');
       const nm=uniq(String(t.track_number||i+1).padStart(2,'0')+' - '+axAudioName(t.title||'Track '+(i+1),t.audio_url));
       t._file=nm;files.push({name:nm,blob});
+      if(String(t.lyrics||'').trim()){const ln=uniq('Lyrics - '+String(t.track_number||i+1).padStart(2,'0')+' - '+(String(t.title||'Track').replace(/[\\/:*?"<>|]/g,'').trim()||'Track')+'.txt');t._lyr=ln;files.push({name:ln,blob:new Blob([String(t.lyrics).replace(/\r?\n/g,'\r\n')+'\r\n'],{type:'text/plain'})});}
     }
     if(!files.length)throw new Error('None of the tracks has an audio file.');
     if(r.artwork_url){
@@ -13854,6 +13863,13 @@ async function openDistributionModal(releaseId){
       }).join('');
     }
 
+    // Lyrics the artist added, ready to copy into the store forms
+    window._distLyrics={};
+    const lyrTracks=(tracks||[]).filter(t=>String(t.lyrics||'').trim());
+    lyrTracks.forEach(t=>{window._distLyrics[t.id]=String(t.lyrics);});
+    const lyricsHtml=lyrTracks.length?'<div class="axm-sec"><div class="axm-sec-h"><h4><i class="ti ti-align-left"></i> Lyrics</h4></div>'
+      +lyrTracks.map(t=>'<div class="axm-lyr"><div class="axm-lyr-h"><b>'+t.track_number+'. '+esc(t.title)+'</b><button type="button" class="ax-btn sm" onclick="axCopyLyrics('+jsArg(t.id)+')"><i class="ti ti-copy"></i> Copy lyrics</button></div><pre>'+esc(t.lyrics)+'</pre></div>').join('')
+      +'</div>':'';
     let splitsHtml='';
     if(release.splits&&Array.isArray(release.splits)&&release.splits.length){
       splitsHtml='<div class="axm-sec"><div class="axm-sec-h"><h4><i class="ti ti-users"></i> Royalty split sheet</h4></div>'
@@ -13889,7 +13905,7 @@ async function openDistributionModal(releaseId){
       +(noteLines.length?sec('ti-file-description','Credits & details','<div class="axm-credits">'+noteLines.map(l=>{const i=l.indexOf(': ');return '<div>'+(i>0&&i<28?'<span class="k">'+esc(l.slice(0,i+1))+'</span> '+esc(l.slice(i+2)):esc(l))+'</div>';}).join('')+'</div>'):'')
       +sec('ti-shield-check','Copyright check <span class="axm-priv">flags only, never blocks</span>','<div id="cc-box"><span class="loader"></span></div>')
       +sec('ti-music','Tracks <span class="axm-n">'+(tracks?.length||(release.audio_url?1:0))+'</span>',tracksHtml)
-      +splitsHtml
+      +lyricsHtml+splitsHtml
       +'<div class="axm-sticky"><span>Saves the UPC and every ISRC on this page.</span><button type="button" class="ax-btn primary" id="dist-save-codes-btn" onclick="saveDistributionCodes(\''+releaseId+'\',this)"><i class="ti ti-device-floppy"></i> Save codes</button></div>';
     loadCopyrightCheck(releaseId);
   }catch(e){
@@ -15519,6 +15535,10 @@ function renderTracklistDetails(){
           +wzTfield(t.id,'exec','Executive Producer',m.exec||'','EP name(s)')
           +wzTfield(t.id,'publisher','Publisher',m.publisher||'','Publishing company')
         +'</div>'
+        +(m.instrumental?'':'<div class="track-meta-section">Lyrics</div>'
+          +'<div class="track-fg"><label for="tmc-lyrics-'+eid+'">Paste the lyrics (optional)</label>'
+          +'<textarea class="tmc-lyrics" id="tmc-lyrics-'+eid+'" maxlength="10000" placeholder="Paste the words as they are sung, one line per line" onchange="updateTrackMeta('+a+',\'lyrics\',this.value)">'+esc(m.lyrics||'')+'</textarea>'
+          +'<span class="tmc-lyr-hint">Stores like Apple Music and Spotify can show them with your song. Leave out chords, timings and singer names.</span></div>')
         +'<div class="track-meta-section">Additional</div>'
         +'<div class="track-meta-grid">'
           +'<div class="track-fg"><label for="tmc-explicit-'+eid+'">Explicit Content</label><select id="tmc-explicit-'+eid+'" onchange="updateTrackMeta('+a+',\'explicit\',this.value)"><option value="no"'+(m.explicit!=='yes'?' selected':'')+'>Clean</option><option value="yes"'+(m.explicit==='yes'?' selected':'')+'>Explicit</option></select></div>'
@@ -16040,7 +16060,7 @@ function buildTracksReview(){
     mixing:'Mix',mastering:'Master',recording:'Rec',exec:'Exec',publisher:'Pub',iswc:'ISWC',sample:'Sample'};
   return wizTracks.map((t,i)=>{
     const m=t.meta||{};
-    const badges=Object.entries(m).filter(([k,v])=>v&&!['explicit','feat','language','instrumental'].includes(k)).map(([k])=>
+    const badges=Object.entries(m).filter(([k,v])=>v&&!['explicit','feat','language','instrumental','lyrics'].includes(k)).map(([k])=>
       '<span style="font-size:10px;background:rgba(212,175,55,.1);color:var(--gold);border:1px solid rgba(212,175,55,.2);padding:1px 6px;border-radius:4px">'+creditLabels[k]+'</span>'
     ).join(' ');
     const explicit=m.explicit==='yes'?'<span style="font-size:10px;background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2);padding:1px 6px;border-radius:4px">E</span>':'';
@@ -16165,7 +16185,7 @@ function buildReview(){
   ].join('');
   const tracks=wizTracks.map((tr,i)=>{
     const m=tr.meta||{};
-    const cred=[m.producer?'Producer: '+m.producer:'',m.instrumental?'Instrumental':(m.songwriter?'Songwriter: '+m.songwriter:'')].filter(Boolean).join(' · ');
+    const cred=[m.producer?'Producer: '+m.producer:'',m.instrumental?'Instrumental':(m.songwriter?'Songwriter: '+m.songwriter:''),(!m.instrumental&&String(m.lyrics||'').trim())?'Lyrics added':''].filter(Boolean).join(' · ');
     return '<div class="wz-rv-t"><span class="wz-rv-tn">'+(i+1)+'.</span><div class="wz-rv-tb"><div class="wz-rv-tname">'+esc(tr.name)+(m.explicit==='yes'?'<span class="wz-rv-badge">E</span>':'')+'</div>'+(cred?'<div class="wz-rv-tcred">'+esc(cred)+'</div>':'')+'</div></div>';
   }).join('');
   const pitch=[val('r-pitch-mood'),val('r-pitch-note')].filter(Boolean).join(' — ');
@@ -16268,7 +16288,7 @@ async function submitRelease(){
     // meaningfully as "instrumental: true" in a text summary.
     const trackMetaLines=wizTracks.map((t,i)=>{
       const m=t.meta||{};
-      const parts=Object.entries(m).filter(([k,v])=>v&&!['isrc','instrumental'].includes(k)).map(([k,v])=>(creditLabels[k]||k)+': '+v);
+      const parts=Object.entries(m).filter(([k,v])=>v&&!['isrc','instrumental','lyrics'].includes(k)).map(([k,v])=>(creditLabels[k]||k)+': '+v);
       if(m.instrumental)parts.push('Instrumental');
       return parts.length?'Track '+(i+1)+' ('+t.name+'): '+parts.join(', '):'';
     }).filter(Boolean);
@@ -16379,7 +16399,8 @@ async function submitRelease(){
           title:t.name||('Track '+(i+1)),
           isrc:t.isrc||t.meta?.isrc||null,
           audio_url:audioPaths[i]?sb.storage.from('audio').getPublicUrl(audioPaths[i]).data.publicUrl:null,
-          duration_seconds:t.duration||null
+          duration_seconds:t.duration||null,
+          lyrics:(!t.meta?.instrumental&&String(t.meta?.lyrics||'').trim())?String(t.meta.lyrics).trim().slice(0,10000):null
         }));
         const {error:trackErr}=await sb.from('release_tracks').insert(trackRows);
         if(trackErr)console.error('Track list save error (release itself was submitted successfully):',trackErr);
