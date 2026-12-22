@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -48,6 +52,9 @@
   ],
   "functions": {
     "api/share.js": {
+      "includeFiles": "index.html"
+    },
+    "api/sitemap.js": {
       "includeFiles": "index.html"
     }
   },
