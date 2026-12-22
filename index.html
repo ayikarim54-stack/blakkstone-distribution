@@ -2408,6 +2408,34 @@ html:has(#legal.active),body:has(#legal.active){background:#08080C}
 .lg-back{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px 0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.15);color:#F3F0E8;font:600 14px/1 'Inter',sans-serif;text-decoration:none;white-space:nowrap;transition:background .18s,border-color .18s}
 .lg-back:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.3)}
 .lg-back i{font-size:16px;color:#8E8E9C}
+.lp-faq-all{display:inline-flex;align-items:center;gap:8px;margin-top:18px;min-height:44px;color:#D4AF37;font:600 15px/1 'Inter',sans-serif;text-decoration:none}
+.lp-faq-all:hover{text-decoration:underline}.lp-faq-all:focus-visible{outline:2px solid #D4AF37;outline-offset:4px;border-radius:4px}
+html:has(#faq.active),body:has(#faq.active){background:#08080C}
+#faq{background:#08080C;color:#B8B8C4;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark;min-height:100vh;min-height:100dvh;--lg-gut:clamp(20px,4.2vw,48px)}
+.fq-main h1{margin:8px 0 10px;font:800 clamp(30px,5vw,44px)/1.1 'Bricolage Grotesque','Inter',system-ui,sans-serif;letter-spacing:-.02em;color:#fff}
+.fq-lede{margin:0 0 22px;font-size:16px;line-height:1.6;color:#B8B8C4}
+.fq-search{position:relative;margin:0 0 14px}
+.fq-search input{width:100%;box-sizing:border-box;min-height:48px;padding:0 16px 0 44px;border-radius:12px;border:1px solid #2A2A35;background:#16161C;color:#fff;font:15px 'Inter',sans-serif;outline:none}
+.fq-search input:focus{border-color:#D4AF37}.fq-search i{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#8E8E9C;font-size:18px}
+.fq-jump{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.fq-jump a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #2A2A35;color:#D9D6CE;font:600 13px/1 'Inter',sans-serif;text-decoration:none}
+.fq-jump a:hover{border-color:#D4AF37;color:#fff}.fq-jump a:focus-visible{outline:2px solid #D4AF37;outline-offset:2px}
+.fq-group h2{margin:34px 0 8px;font:700 13px/1.3 'Inter',sans-serif;letter-spacing:.02em;color:#D4AF37;scroll-margin-top:16px}
+.fq-q{border-bottom:1px solid #23232D}
+.fq-q summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px;padding:14px 0;cursor:pointer;font:600 16px/1.4 'Inter',sans-serif;color:#fff}
+.fq-q summary::-webkit-details-marker{display:none}
+.fq-q summary i{flex:none;font-size:18px;color:#8E8E9C;transition:transform .2s}
+.fq-q[open] summary i{transform:rotate(45deg);color:#D4AF37}
+.fq-q summary:focus-visible{outline:2px solid #D4AF37;outline-offset:2px;border-radius:4px}
+.fq-a{padding:0 0 18px;font-size:15px;line-height:1.7;color:#B8B8C4}.fq-a p{margin:0 0 10px}.fq-a p:last-child{margin:0}
+.fq-a a{color:#D4AF37}
+.fq-none{display:none;padding:18px 0;color:#B8B8C4;font-size:15px}
+.fq-help{margin-top:40px;padding:22px;border-radius:16px;border:1px solid #2A2A35;background:#16161C}
+.fq-help h2{margin:0 0 6px;font:700 18px/1.3 'Inter',sans-serif;color:#fff}.fq-help p{margin:0 0 16px;color:#B8B8C4;font-size:15px;line-height:1.6}
+.fq-help-row{display:flex;flex-wrap:wrap;gap:10px}
+.fq-btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;font:700 14px/1 'Inter',sans-serif;text-decoration:none;cursor:pointer;border:1px solid #3A3A46;background:transparent;color:#fff}
+.fq-btn.gold{background:#D4AF37;border-color:#D4AF37;color:#14141A}.fq-btn:focus-visible{outline:2px solid #D4AF37;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.fq-q summary i{transition:none}}
 .lg-main{box-sizing:border-box;width:100%;max-width:760px;margin:0 auto;padding:28px var(--lg-gut) 96px}
 .lg-tabs{display:flex;gap:4px;margin-bottom:24px;border-bottom:1px solid #23232D}
 .lg-tabs button{min-height:44px;padding:0 16px;margin-bottom:-1px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:#B8B8C4;font:600 14px/20px 'Inter',sans-serif;cursor:pointer}
@@ -3758,6 +3786,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <summary>Do you accept mixtapes?<i class="ti ti-plus" aria-hidden="true"></i></summary>
           <div class="lp-a"><p>Yes. Alongside singles, EPs, and albums, we distribute mixtapes to Spotify, Apple Music, Boomplay, and 150+ stores worldwide — just submit it the same way you would any other release.</p></div>
         </details>
+        <a class="lp-faq-all" href="/?faq">See all questions <i class="ti ti-arrow-right" aria-hidden="true"></i></a>
       </div>
     </div>
   </section>
@@ -3800,7 +3829,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         </nav>
         <nav class="lp-foot-col" aria-label="Support">
           <h3>Support</h3>
-          <a href="#faq-sec" onclick="lpGo(event,'faq-sec')">FAQ</a>
+          <a href="/?faq">FAQ</a>
           <a href="mailto:info@blakkstonemusic.com">Contact us</a>
           <a href="#" onclick="event.preventDefault();showAuth('signup')">Get started</a>
         </nav>
@@ -3964,6 +3993,12 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     </div>
     <div id="legal-content"></div>
   </main>
+</div>
+
+<!-- ══════════════ FAQ (PUBLIC PAGE, /?faq) ══════════════ -->
+<div class="view" id="faq">
+  <div id="faq-top"></div>
+  <main class="lg-main fq-main" id="faq-content"></main>
 </div>
 
 <!-- ══════════════ PAYWALL ══════════════ -->
@@ -13129,6 +13164,73 @@ function showLegalPage(page){
   const body=doc.sections.map((s,i)=>'<h2 id="'+id(i)+'">'+esc(s[0])+'</h2>'+s[1].map(p=>Array.isArray(p)?'<ul>'+p.map(li=>'<li>'+esc(li)+'</li>').join('')+'</ul>':'<p>'+esc(p)+'</p>').join('')).join('');
   content.innerHTML='<h1>'+esc(doc.title)+'</h1><p class="lg-updated">Last updated '+esc(LEGAL_UPDATED)+'</p><p class="lg-intro">'+esc(doc.intro)+'</p>'+toc+body;
 }
+// ── FAQ PAGE (/?faq) ──
+// Answers only state what the app really does; keep them in step with the pricing, payouts and release rules.
+const FAQ_GROUPS=[
+  ['start','Getting started',[
+    ['What does Blakkstone do?',['Blakkstone Music Distribution sends your music to Spotify, Apple Music, Boomplay, Audiomack, YouTube Music and 150+ other stores worldwide, through our distribution partner ONErpm. You keep your rights and 100% of your royalties.']],
+    ['How much does it cost?',['There are three yearly plans, each paid once for the year: Solo is $14 for one artist, Artist+ is $25 for two artist profiles with ISRC codes, release scheduling and store analytics, and Label is $40 for five or more artist profiles with priority support.','Every plan includes unlimited releases and 0% commission. Prices are shown in your local currency for reference, and the charge is made in Ghana Cedis (GHS) through Paystack.']],
+    ['Do I pay when I create an account?',['No. Creating an account is free. You choose a plan when you submit your first release.']],
+    ['Does my plan renew automatically?',['Only if you choose auto-renew at checkout. Each plan lasts one year. Without auto-renew, nothing is charged again until you renew yourself, and we email you before it ends.']],
+    ['Can I get a refund?',['All plan payments are final, so we do not refund unused or cancelled plans, except where the law requires it. Please check which plan fits you before you pay. The Terms of Service have the details.']],
+    ['Is Blakkstone available outside Ghana?',['Yes. Artists from across Africa and worldwide can use Blakkstone. Mobile Money pays out in Ghana and Nigeria, and bank transfer with a SWIFT/BIC code pays out anywhere.']]
+  ]],
+  ['releases','Releases',[
+    ['How long does it take for my music to go live?',['Choose a release date at least 10 days after you submit, so we have time to review and deliver it. Spotify and Apple Music usually take 3 to 5 days once delivered. You get an email when your release is live.']],
+    ['What audio files do you accept?',['WAV, FLAC, AIFF and MP3. For the best quality on every store, use a 16-bit, 44.1 kHz stereo WAV. MP3 is accepted, but its quality loss is permanent, so use a lossless file if you have one.']],
+    ['What does my cover art need?',['A square image of at least 3000 × 3000 pixels.']],
+    ['Can I release singles, EPs, albums, mixtapes and compilations?',['Yes, all of them. The release form supports standard artist releases and Various Artists compilations, with several primary and featured artists per track.']],
+    ['Can I add lyrics?',['Yes. Each track in the release form has an optional box for lyrics. We send them with your release so stores like Apple Music and Spotify can show them. Leave it empty for instrumentals.']],
+    ['Do you check releases before they go out?',['Yes. Every release is reviewed before it is sent to stores, including an automatic check that the audio is not someone else\'s recording. A release can be approved, sent back for changes, or rejected.']],
+    ['Can I fix a mistake after submitting?',['While your release is Pending or In review, open it and use Edit Details to fix it yourself. Once it is approved, message Support from your dashboard instead.']],
+    ['Can I update or remove a release after it is live?',['Yes. Message Support from your dashboard. We process changes such as metadata corrections and artwork updates, or takedowns, within 3 to 5 business days.']],
+    ['Can I pay for streams to grow faster?',['No. Streams from bots, click farms or paid streaming services are detected by the stores and break their rules. They can lead to your release being taken down and your royalties being held.']]
+  ]],
+  ['money','Money and royalties',[
+    ['Does Blakkstone take a commission?',['No. Blakkstone takes 0% commission on every plan, so you keep 100% of your royalties.']],
+    ['How do I get paid?',['Request a withdrawal from the Royalties page by Mobile Money (Ghana and Nigeria) or bank transfer worldwide. A 2% fee applies, and you see the exact amount before you confirm. The minimum withdrawal is $15, and withdrawals are processed within 5 to 7 business days.']],
+    ['When do my earnings show up?',['Stores pay royalties at least two months after the streams happen, so earnings appear later than your streams. Your dashboard shows them once the store reports arrive.']],
+    ['Do I keep my rights?',['Yes. You keep 100% ownership of your recordings and songs. Blakkstone only distributes your music.']],
+    ['Can I split royalties with collaborators?',['You can record a royalty split sheet for a release. All earnings are paid to the account that submitted the release, and that account pays its collaborators their share.']]
+  ]],
+  ['page','Your artist page and links',[
+    ['What is a smart link?',['Every approved release gets one link that opens it on every store, so fans can choose where to listen. Share it on WhatsApp, Instagram and TikTok.']],
+    ['What is my artist page?',['A public page with your photo, bio, music, booking contact and press photos. Paid artists get one straight away; it shows "Music coming soon" until your first release is out. Fill it in under Profile, then Public Artist Page, and share it with "Copy My Page Link".']],
+    ['Can my manager or team help run my account?',['Label plan accounts can invite a Manager or Viewer from Profile, then Team Access. Team members cannot change billing or request payouts.']],
+    ['How do I contact you?',['Open Support inside your dashboard and a real person will answer, or email <a href="mailto:info@blakkstonemusic.com">info@blakkstonemusic.com</a>.']]
+  ]]
+];
+const FAQ_TEXT=h=>h.replace(/<[^>]+>/g,'');
+function showFaqPage(){
+  const top=document.getElementById('faq-top'),legalTop=document.querySelector('#legal .lg-top');
+  if(top&&!top.firstChild&&legalTop)top.appendChild(legalTop.cloneNode(true));   // same header as the legal pages, without a second copy of the logo
+  const box=document.getElementById('faq-content');if(!box)return;
+  // Answers are our own fixed text: only the contact answer carries a link, and nothing comes from users.
+  const groups=FAQ_GROUPS.map(([id,title,qs])=>'<section class="fq-group" aria-labelledby="fq-'+id+'"><h2 id="fq-'+id+'">'+esc(title)+'</h2>'
+    +qs.map(([q,a])=>'<details class="fq-q"><summary>'+esc(q)+'<i class="ti ti-plus" aria-hidden="true"></i></summary><div class="fq-a">'+a.map(t=>'<p>'+(t.includes('<a ')?t:esc(t))+'</p>').join('')+'</div></details>').join('')+'</section>').join('');
+  box.innerHTML='<h1>Frequently asked questions</h1><p class="fq-lede">Everything about releasing your music, getting paid and your artist page.</p>'
+    +'<div class="fq-search"><i class="ti ti-search" aria-hidden="true"></i><input type="search" id="fq-find" placeholder="Search questions" aria-label="Search questions" oninput="faqFilter(this.value)" autocomplete="off"></div>'
+    +'<nav class="fq-jump" aria-label="Topics">'+FAQ_GROUPS.map(([id,title])=>'<a href="#fq-'+id+'" onclick="legalJump(event,\'fq-'+id+'\')">'+esc(title)+'</a>').join('')+'</nav>'
+    +groups+'<p class="fq-none" id="fq-none" role="status">No questions match. Try another word, or ask Support.</p>'
+    +'<section class="fq-help" aria-labelledby="fq-help-h"><h2 id="fq-help-h">Still have a question?</h2><p>Message Support from your dashboard or email us. A real person will answer.</p><div class="fq-help-row"><a class="fq-btn gold" href="/">Create an account or log in</a><a class="fq-btn" href="mailto:info@blakkstonemusic.com"><i class="ti ti-mail" aria-hidden="true"></i> Email us</a></div></section>';
+  document.title='FAQ · Blakkstone Music';
+  try{
+    let ld=document.getElementById('fq-ld');
+    if(!ld){ld=document.createElement('script');ld.type='application/ld+json';ld.id='fq-ld';document.head.appendChild(ld);}
+    ld.textContent=JSON.stringify({'@context':'https://schema.org','@type':'FAQPage',mainEntity:FAQ_GROUPS.flatMap(g=>g[2].map(([q,a])=>({'@type':'Question',name:q,acceptedAnswer:{'@type':'Answer',text:FAQ_TEXT(a.join(' '))}})))}).replace(/</g,'\\u003c');
+  }catch(e){}
+}
+function faqFilter(v){
+  const words=String(v||'').toLowerCase().split(/\s+/).filter(Boolean);
+  let shown=0;
+  document.querySelectorAll('#faq-content .fq-group').forEach(g=>{
+    let any=0;
+    g.querySelectorAll('.fq-q').forEach(d=>{const t=d.textContent.toLowerCase();const ok=words.every(w=>t.includes(w));d.style.display=ok?'':'none';if(ok){any++;if(words.length)d.open=true;}else d.open=false;});
+    g.style.display=any?'':'none';shown+=any;
+  });
+  const n=document.getElementById('fq-none');if(n)n.style.display=shown?'none':'block';
+  const j=document.querySelector('#faq-content .fq-jump');if(j)j.style.display=words.length?'none':'';
+}
 function legalJump(ev,id){
   try{ev.preventDefault();const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});el.setAttribute('tabindex','-1');el.focus({preventScroll:true});}}catch(e){}
 }
@@ -21892,6 +21994,11 @@ function renderSplitRows(){
     const artistNameFilter=new URLSearchParams(window.location.search).get('name');
     showView('artistpage');
     loadArtistPage(artistId,artistNameFilter);
+    return;
+  }
+  if(new URLSearchParams(window.location.search).has('faq')){
+    showView('faq');
+    showFaqPage();
     return;
   }
   const legalPage=new URLSearchParams(window.location.search).get('legal');

@@ -10,6 +10,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ARTIST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const BASIC = [
   { loc: `${SITE}/`, changefreq: "weekly", priority: "1.0" },
+  { loc: `${SITE}/?faq`, changefreq: "monthly", priority: "0.7" },
   { loc: `${SITE}/?legal=terms`, changefreq: "yearly", priority: "0.3" },
   { loc: `${SITE}/?legal=privacy`, changefreq: "yearly", priority: "0.3" },
 ];
