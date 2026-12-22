@@ -2901,6 +2901,7 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .pp-ph button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .pp-addph{width:96px;height:96px;border-radius:10px;border:1px dashed rgba(212,175,55,.5);background:rgba(212,175,55,.05);color:var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:600;cursor:pointer}
 .pp-addph:focus-within{outline:2px solid var(--gold);outline-offset:2px}.pp-addph i{font-size:20px}
+.apg-soon{display:flex;align-items:center;gap:8px;margin:.4rem 0 0;font-size:14px;color:rgba(255,255,255,.55)}.apg-soon i{color:var(--gold);font-size:18px}
 .apg-meta{margin-top:.45rem;font-size:14px;color:rgba(212,175,55,.9);font-weight:600}
 .apg-kit{display:grid;gap:18px;margin-top:2.2rem}
 .apg-book{display:flex;flex-wrap:wrap;gap:10px}
@@ -12923,7 +12924,18 @@ async function loadArtistPage(artistId,nameFilter){
       if(rows.some(r=>'artist' in r))rows=rows.filter(r=>(r.artist||'').trim().toLowerCase()===target);
       else if(!own)rows=[];   // cannot tell whose releases these are: show nothing rather than another artist's music
     }
-    if(!rows.length){artistPageNotFound();return;}
+    if(!rows.length){
+      // No music yet: a paid artist still has a page (photo, bio, bookings, press photos) with "Music coming soon".
+      // The view only lists paid artists and artists with a release, so free sign-ups never get a public page.
+      if(!own&&target){
+        const {data:pd}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok,youtube,spotify,apple_music,audiomack,boomplay,location,genre,booking_email,booking_whatsapp,press_photos,artist_name,avatar_url').eq('artist_id',artistId).maybeSingle();
+        if(pd&&String(pd.artist_name||'').trim().toLowerCase()===target){renderArtistPage([],nameFilter,pd,true);return;}
+      }else{
+        const {data:pd}=await sb.from('public_artist_profiles').select('bio,instagram,twitter,tiktok,youtube,spotify,apple_music,audiomack,boomplay,location,genre,booking_email,booking_whatsapp,press_photos,artist_name,avatar_url').eq('artist_id',artistId).maybeSingle();
+        if(pd&&String(pd.artist_name||'').trim()){renderArtistPage([],nameFilter,pd,true);return;}
+      }
+      artistPageNotFound();return;
+    }
     // Bio, links and photo are fetched on their own: a failure here must never hide the releases.
     try{
       if(target){
@@ -12943,7 +12955,7 @@ async function loadArtistPage(artistId,nameFilter){
 }
 function renderArtistPage(rows,overrideName,extra,ownPage){
   const content=document.getElementById('artistpage-content');
-  const first0=rows[0];
+  const first0=rows[0]||{artist_name:(extra&&extra.artist_name)||'',avatar_url:(extra&&extra.avatar_url)||''};
   const own=ownPage!==undefined?ownPage:(!overrideName||overrideName.trim().toLowerCase()===(first0.artist_name||'').trim().toLowerCase());
   const name=(extra&&extra.name)||overrideName||first0.artist_name||first0.full_name||'Artist';
   // Another artist on the account (a roster artist) never borrows the account holder's photo; it uses its own or none.
@@ -13012,7 +13024,7 @@ function renderArtistPage(rows,overrideName,extra,ownPage){
       +photos.map((u,i)=>{const ext=(u.split('?')[0].split('.').pop()||'jpg').slice(0,5);return '<a class="apg-pi" href="'+esc(u)+'?download='+encodeURIComponent(fileBase+(i+1)+'.'+ext)+'"><img src="'+esc(u)+'" alt="'+esc(name)+' press photo '+(i+1)+'" loading="lazy"><span><i class="ti ti-download"></i> Download full size</span></a>';}).join('')
       +'</div></section>';
   }
-  content.innerHTML=header+'<main class="apg-main"><h2 class="apg-h">Music</h2><div class="apg-grid">'+tiles+'</div>'+(kit?'<div class="apg-kit">'+kit+'</div>':'')+'</main><p class="apg-foot">Distributed by Blakkstone Music</p><div class="apg-joinwrap"><a class="sl-join" href="https://blakkstonemusic.com/" target="_blank" rel="noopener">Release your own music with Blakkstone</a></div>';
+  content.innerHTML=header+'<main class="apg-main"><h2 class="apg-h">Music</h2>'+(rows.length?'<div class="apg-grid">'+tiles+'</div>':'<p class="apg-soon"><i class="ti ti-music" aria-hidden="true"></i> Music coming soon.</p>')+(kit?'<div class="apg-kit">'+kit+'</div>':'')+'</main><p class="apg-foot">Distributed by Blakkstone Music</p><div class="apg-joinwrap"><a class="sl-join" href="https://blakkstonemusic.com/" target="_blank" rel="noopener">Release your own music with Blakkstone</a></div>';
 }
 // ── LEGAL (TERMS / PRIVACY) ──────────────────────────────
 // ── LEGAL PAGES ────────────────────────────────────────────────────────────────

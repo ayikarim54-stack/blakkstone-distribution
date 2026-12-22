@@ -95,7 +95,22 @@ async function tagsFor(q, p) {
   if (q.artist && ARTIST_ID.test(q.artist)) {
     const rows = await rest(p, `public_artist_releases?artist_id=eq.${encodeURIComponent(q.artist)}&select=artist_name,avatar_url,artwork_url,title,status&order=release_date.desc&limit=50`);
     const list = (rows || []).filter((r) => r.status !== "rejected" && r.status !== "takendown");
-    if (!list.length) return null;
+    if (!list.length) {
+      // A paid artist with no release yet still has a page: use their name, photo and bio.
+      const prof = await rest(p, `public_artist_profiles?artist_id=eq.${encodeURIComponent(q.artist)}&select=artist_name,avatar_url,bio,location,genre&limit=1`);
+      const a = prof && prof[0];
+      const pname = a && String(a.artist_name || "").trim();
+      if (!pname) return null;
+      if (q.name && String(q.name).trim().toLowerCase() !== pname.toLowerCase()) return null;
+      const meta = [a.location, a.genre].map((x) => String(x || "").trim()).filter(Boolean).join(" · ");
+      return {
+        title: clip(`${pname} on Blakkstone Music`, 90),
+        desc: clip(a.bio ? a.bio : `${pname}${meta ? ` (${meta})` : ""}. Music coming soon on Blakkstone Music.`, 200),
+        url: `${SITE}/?artist=${encodeURIComponent(q.artist)}`,
+        image: await previewImage(https(a.avatar_url)),
+        alt: clip(`${pname} on Blakkstone Music`, 120),
+      };
+    }
     const name = (q.name && String(q.name).trim()) || list[0].artist_name || "";
     if (!name) return null;
     const first = list[0];
