@@ -536,6 +536,8 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa).active),body:has(:is(#
 .au-field input:-webkit-autofill,.au-field input:-webkit-autofill:hover{-webkit-text-fill-color:var(--au-text);caret-color:var(--au-text);box-shadow:0 0 0 1000px #0B0B11 inset}
 .au-field input:-webkit-autofill:focus{-webkit-text-fill-color:var(--au-text);caret-color:var(--au-text);box-shadow:0 0 0 1000px #0E0E15 inset,0 0 0 3px rgba(212,175,55,.22)}
 .au-pw{position:relative}
+.pw-req{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;line-height:1.4;color:#9C9CAA;text-transform:none;letter-spacing:0;font-weight:400}
+.pw-req:empty{display:none}.pw-req li{display:flex;align-items:center;gap:5px}.pw-req li.ok{color:#34d399}
 .au-pw input{padding-right:52px}
 .au-eye{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--au-dim);cursor:pointer;transition:color .15s,background .15s}
 .au-eye:hover{color:var(--au-text);background:rgba(255,255,255,.06)}
@@ -3894,9 +3896,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <div id="pw-field-group">
           <div class="au-field"><label for="pw">Password</label>
             <div class="au-pw">
-              <input id="pw" type="password" placeholder="Min. 6 characters" autocomplete="new-password" enterkeyhint="go" onkeydown="if(event.key==='Enter')doAuth()">
+              <input id="pw" type="password" placeholder="At least 6 characters" aria-describedby="pw-req" autocomplete="new-password" enterkeyhint="go" onkeydown="if(event.key==='Enter')doAuth()">
               <button type="button" class="au-eye" onclick="togglePwVis()" aria-label="Show password" aria-pressed="false"><i class="ti ti-eye" id="pw-eye" aria-hidden="true"></i></button>
             </div>
+            <ul class="pw-req" id="pw-req" data-for="pw" aria-label="Password needs"></ul>
           </div>
           <p class="au-forgot" id="forgot-pw-link" style="display:none"><button type="button" class="au-link" onclick="showAuth('forgot')">Forgot password?</button></p>
         </div>
@@ -3951,9 +3954,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     <div class="au-fields">
       <div class="au-field"><label for="new-pw">New password</label>
         <div class="au-pw">
-          <input id="new-pw" type="password" placeholder="Min. 6 characters" autocomplete="new-password" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('new-pw2').focus()">
+          <input id="new-pw" type="password" placeholder="At least 6 characters" aria-describedby="new-pw-req" autocomplete="new-password" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('new-pw2').focus()">
           <button type="button" class="au-eye" onclick="toggleVis('new-pw','new-pw-eye')" aria-label="Show password" aria-pressed="false"><i class="ti ti-eye" id="new-pw-eye" aria-hidden="true"></i></button>
         </div>
+        <ul class="pw-req" id="new-pw-req" data-for="new-pw" aria-label="Password needs"></ul>
       </div>
       <div class="au-field"><label for="new-pw2">Confirm new password</label>
         <div class="au-pw">
@@ -5532,7 +5536,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         </section>
         <section class="pc">
         <div class="slabel"><i class="ti ti-lock"></i> Change Password</div>
-        <div class="fg"><label>New Password</label><input id="p-pw" type="password" placeholder="Min. 6 characters"></div>
+        <div class="fg"><label for="p-pw">New Password</label><input id="p-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters" aria-describedby="p-pw-req"><ul class="pw-req" id="p-pw-req" data-for="p-pw" aria-label="Password needs"></ul></div>
         <div class="fg"><label>Confirm Password</label><input id="p-pw2" type="password" placeholder="Repeat password"></div>
         <button class="btn" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.1)" onclick="changePassword()"><i class="ti ti-lock"></i> Update Password</button>
         </section>
@@ -7365,6 +7369,24 @@ document.addEventListener('click',e=>{
   b.setAttribute('aria-pressed',shown?'true':'false');
   b.setAttribute('aria-label',shown?'Hide password':'Show password');
 });
+// The password needs the server enforces (Supabase). Shown and ticked off as people type, so nobody is turned away by a surprise (b151).
+const PW_RULES=[
+  ['At least 6 characters','6 characters or more',v=>v.length>=6],
+  ['A small letter','a small letter',v=>/[a-z]/.test(v)],
+  ['A capital letter','a capital letter',v=>/[A-Z]/.test(v)],
+  ['A number','a number',v=>/[0-9]/.test(v)],
+  ['A symbol like ! @ # ?','a symbol like ! @ # ?',v=>/[!@#$%^&*()_+\-=\[\]{};'\\:"|<>?,./`~]/.test(v)]
+];
+function pwMissing(v){return PW_RULES.filter(r=>!r[2](v)).map(r=>r[1]);}
+function pwNeedText(m){return 'Your password still needs '+(m.length>1?m.slice(0,-1).join(', ')+' and '+m[m.length-1]:m[0]);}
+function pwReqRender(id){
+  const box=document.getElementById(id+'-req'),inp=document.getElementById(id);if(!box||!inp)return;
+  // The log-in form shares the sign-up password box: no checklist there.
+  if(id==='pw'&&authMode!=='signup'){box.innerHTML='';return;}
+  box.innerHTML=PW_RULES.map(r=>{const ok=r[2](inp.value);return '<li'+(ok?' class="ok"':'')+' aria-label="'+r[0]+(ok?': done':': still needed')+'"><i class="ti '+(ok?'ti-circle-check':'ti-circle')+'" aria-hidden="true"></i><span>'+r[0]+'</span></li>';}).join('');
+}
+document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id==='pw'||id==='new-pw'||id==='p-pw')pwReqRender(id);});
+document.addEventListener('DOMContentLoaded',()=>{['pw','new-pw','p-pw'].forEach(pwReqRender);});
 function showAuth(mode){
   authMode=mode;
   const isSignup=mode==='signup';
@@ -7388,6 +7410,7 @@ function showAuth(mode){
   refRenderAuthNote();
   if(isSignup)refSyncField();
   emHintRender();
+  pwReqRender('pw');
   showView('auth');
 }
 function toggleAuth(){showAuth(authMode==='signup'?'login':'signup');}
@@ -7479,6 +7502,7 @@ async function doAuth(){
     const needFn=!document.getElementById('fn').value.trim(),needLn=!document.getElementById('ln').value.trim();
     if(needFn||needLn){authFlag(...[needFn&&'fn',needLn&&'ln'].filter(Boolean));toast('Please enter your first and last name','err');return;}
     if(!document.getElementById('an').value.trim()){authFlag('an');toast('Please enter your artist name','err');return;}
+    const miss=pwMissing(pass);if(miss.length){authFlag('pw');pwReqRender('pw');toast(pwNeedText(miss),'err');return;}
     if(!(await refCheckBeforeSignup()))return;
   }
   btn.disabled=true;btn.innerHTML='<span class="loader"></span> Please wait...';
@@ -7513,7 +7537,7 @@ async function doAuth(){
     }
   }catch(e){
     console.error('Auth error:',e);
-    toast(e.message||'Login failed. Check your email and password.','err');
+    toast(/password should/i.test(String(e.message||''))?'That password is too weak. It needs a small letter, a capital letter, a number and a symbol.':(e.message||'Login failed. Check your email and password.'),'err');
   }
   btn.disabled=false;btn.textContent=authMode==='signup'?'Create account':'Log in';
 }
@@ -11880,8 +11904,9 @@ async function savePayoutMethod(){
 
 async function setDefaultMethod(id){
   if(isTeamViewerOnly()){toast('Viewers cannot change payout methods','err');return;}
-  await sb.from('payout_methods').update({is_default:false}).eq('user_id',activeAccountId());
-  await sb.from('payout_methods').update({is_default:true}).eq('id',id).eq('user_id',activeAccountId());
+  let {error}=await sb.from('payout_methods').update({is_default:false}).eq('user_id',activeAccountId());
+  if(!error)({error}=await sb.from('payout_methods').update({is_default:true}).eq('id',id).eq('user_id',activeAccountId()));
+  if(error){toast('Could not change the default method. Please try again.','err');loadSavedMethods();return;}
   toast('Default method updated','ok');
   loadSavedMethods();
 }
@@ -11889,7 +11914,8 @@ async function setDefaultMethod(id){
 async function deleteMethod(id){
   if(isTeamViewerOnly()){toast('Viewers cannot remove payout methods','err');return;}
   if(!confirm('Remove this saved method?'))return;
-  await sb.from('payout_methods').delete().eq('id',id).eq('user_id',activeAccountId());
+  const {error}=await sb.from('payout_methods').delete().eq('id',id).eq('user_id',activeAccountId());
+  if(error){toast('Could not remove the method. Please try again.','err');return;}
   toast('Method removed','ok');
   loadSavedMethods();
 }
@@ -12756,11 +12782,11 @@ async function saveProfile(){
 async function updatePassword(pwId,pw2Id,onSuccess){
   const pw=document.getElementById(pwId).value;const pw2=document.getElementById(pw2Id).value;
   if(!pw){toast('Enter a new password','err');return false;}
-  if(pw.length<6){toast('Min 6 characters','err');return false;}
+  const miss=pwMissing(pw);if(miss.length){pwReqRender(pwId);toast(pwNeedText(miss),'err');return false;}
   if(pw!==pw2){toast('Passwords do not match','err');return false;}
   const {data,error}=await sb.auth.updateUser({password:pw});
   if(error){toast('Update failed: '+error.message,'err');return false;}
-  document.getElementById(pwId).value='';document.getElementById(pw2Id).value='';
+  document.getElementById(pwId).value='';document.getElementById(pw2Id).value='';pwReqRender(pwId);
   if(onSuccess)await onSuccess(data);
   return true;
 }
@@ -20848,19 +20874,22 @@ async function submitRoyaltyEntry(){
     if(error)throw error;
 
     // Update the release earnings total
+    let totalsFailed=false;
     if(releaseId){
       const {data:existing}=await sb.from('royalty_entries').select('total').eq('release_id',releaseId);
       const newTotal=parseFloat((existing||[]).reduce((a,e)=>a+(e.total||0),0).toFixed(2));
-      await sb.from('releases').update({earnings:newTotal}).eq('id',releaseId);
+      const {error:earnErr}=await sb.from('releases').update({earnings:newTotal}).eq('id',releaseId);
+      if(earnErr)totalsFailed=true,toast('Royalty saved, but the release total did not update: '+earnErr.message,'err');
       // Also update streams if provided
       if(entry.streams>0){
         const {data:strData}=await sb.from('royalty_entries').select('streams').eq('release_id',releaseId);
         const totalStreams=(strData||[]).reduce((a,e)=>a+(e.streams||0),0);
-        await sb.from('releases').update({streams:totalStreams}).eq('id',releaseId);
+        const {error:strmErr}=await sb.from('releases').update({streams:totalStreams}).eq('id',releaseId);
+        if(strmErr)totalsFailed=true,toast('Royalty saved, but the release streams did not update: '+strmErr.message,'err');
       }
     }
 
-    toast('Royalty entry saved!','ok');
+    if(!totalsFailed)toast('Royalty entry saved!','ok');
     clearRoyForm();
     loadRoyaltyEntries();
     loadRoyStoreTotals();
