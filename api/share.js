@@ -113,12 +113,26 @@ async function tagsFor(q, p) {
     }
     const name = (q.name && String(q.name).trim()) || list[0].artist_name || "";
     if (!name) return null;
-    const first = list[0];
+    // A label account's link names one of its artists: count only that artist's releases (as the page does).
+    const lc = (x) => String(x || "").trim().toLowerCase();
+    const mine = q.name ? list.filter((r) => lc(r.artist_name) === lc(name)) : [];
+    const shown = mine.length ? mine : list;
+    const first = shown[0];
+    // City, genre, bio and photo belong to the account's own artist, so they are used only when the link is about that artist.
+    let a = null;
+    try {
+      const prof = await rest(p, `public_artist_profiles?artist_id=eq.${encodeURIComponent(q.artist)}&select=artist_name,avatar_url,bio,location,genre&limit=1`);
+      if (prof && prof[0] && (!q.name || lc(prof[0].artist_name) === lc(name))) a = prof[0];
+    } catch (e) { a = null; }
+    const genre = a ? String(a.genre || "").trim() : "", city = a ? String(a.location || "").trim() : "";
+    const who = genre && city ? `${genre} artist from ${city}.` : genre ? `${genre} artist.` : city ? `Artist from ${city}.` : "";
+    const listen = `${shown.length} ${shown.length === 1 ? "release" : "releases"}, including “${first.title}”.`;
+    const bio = a ? String(a.bio || "").trim() : "";
     return {
       title: clip(`${name} on Blakkstone Music`, 90),
-      desc: clip(`Listen to ${name}: ${list.length} ${list.length === 1 ? "release" : "releases"}, including “${first.title}”.`, 200),
+      desc: clip(bio ? [who, bio].filter(Boolean).join(" ") : [who || `Listen to ${name}:`, listen].join(" "), 200),
       url: `${SITE}/?artist=${encodeURIComponent(q.artist)}`,
-      image: await previewImage(https(first.artwork_url) || https(first.avatar_url)),
+      image: await previewImage(https(a && a.avatar_url) || https(first.artwork_url) || https(first.avatar_url)),
       alt: clip(`${name} on Blakkstone Music`, 120),
     };
   }
