@@ -3469,6 +3469,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .frn-row .who span{font-size:12px;color:rgba(255,255,255,.5)}
 .frn-row .meta{font-size:12.5px;color:rgba(255,255,255,.6)}.frn-row .meta i{font-style:normal;color:#fbbf24}
 .frn-row .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}.frn-row .btn.arm{background:rgba(212,175,55,.18);border-color:var(--gold);color:var(--gold)}
+.frn-row .meta i.bad{color:#F87171}
 .frn-empty{font-size:13px;color:rgba(255,255,255,.5);padding:6px 2px}
 .ur-res{margin-top:-4px}.ur-last{margin:0 0 14px;font-size:13px;color:rgba(255,255,255,.6)}.ur-last.bad{color:#fbbf24}
 @media(max-width:560px){.ur-stats{grid-template-columns:1fr}}
@@ -5887,6 +5888,25 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <button class="btn btn-ghost btn-sm" onclick="mauPreview()">Preview email</button>
               </div>
               <div class="ur-msg" id="mau-msg" role="status"></div>
+            </section>
+            <section class="ax-card ax-gap ur-card" id="gr-card" aria-labelledby="gr-t" style="margin-top:18px">
+              <div class="ax-card-h">
+                <h2 class="ax-card-t" id="gr-t"><i class="ti ti-clock-exclamation"></i> Expired plans</h2>
+                <label class="ur-switch" for="gr-toggle"><input type="checkbox" id="gr-toggle" onchange="grToggle(this)" disabled><span class="ur-track" aria-hidden="true"></span><span id="gr-state">Loading…</span></label>
+              </div>
+              <p class="ur-lead">Artists whose plan ended but whose music is still live. Their music stays live for 3 months after the plan ends; after that you take it down by hand. The switch sends them a reminder about 30 days and 7 days before their takedown date. Renewing removes them from this list.</p>
+              <div class="ur-stats">
+                <div><b id="gr-count">—</b><span>expired, music still live</span></div>
+                <div><b id="gr-overdue">—</b><span>takedown due now</span></div>
+                <div><b id="gr-due">—</b><span>would get an email today</span></div>
+              </div>
+              <p class="ur-last" id="gr-last"></p>
+              <div class="frn-list" id="gr-list" aria-live="polite"></div>
+              <div class="ur-prev"><span>Send yourself a preview:</span>
+                <button class="btn btn-ghost btn-sm" onclick="grPreview(30)">30 days before</button>
+                <button class="btn btn-ghost btn-sm" onclick="grPreview(7)">7 days before</button>
+              </div>
+              <div class="ur-msg" id="gr-msg" role="status"></div>
             </section>
             <section class="ax-card ax-gap ur-card" id="rr-card" aria-labelledby="rr-t" style="margin-top:18px">
               <div class="ax-card-h">
@@ -17428,6 +17448,72 @@ async function mauPreview(){
     mauMsg('Preview sent to '+r.data.sentTo+'. Check your inbox.');
   }catch(e){mauMsg('Could not send the preview.',true);}
 }
+// ── Expired plans card (Admin > Overview) ──
+function grMsg(t,bad){const m=document.getElementById('gr-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
+let grBusy=false,grRows=[];
+const grDate=iso=>new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+async function loadExpiredPlans(){
+  const tg=document.getElementById('gr-toggle'),st=document.getElementById('gr-state');if(!tg||grBusy)return;
+  grBusy=true;
+  try{
+    const {data,error}=await sb.from('plan_grace_settings').select('enabled,last_run_at,last_run').eq('id',1).maybeSingle();
+    if(error||!data){tg.disabled=true;tg.checked=false;st.textContent='Not set up';grMsg('This card is not set up yet.',true);return;}
+    tg.disabled=false;tg.checked=!!data.enabled;st.textContent=data.enabled?'On':'Off';
+    const el=document.getElementById('gr-last'),r=data.last_run;
+    if(el){
+      if(!r||!data.last_run_at)el.textContent='No reminder emails sent yet. After you switch it on, they go out daily at 10:50 UTC.';
+      else{
+        const when=new Date(data.last_run_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';
+        el.classList.toggle('bad',r.ok===false||r.failed>0);
+        el.textContent=r.ok===false?'Last run ('+when+') could not finish: '+(r.error||'unknown error')+'. It tries again tomorrow.'
+          :'Last run ('+when+'): '+r.sent+' sent'+(r.failed?', '+r.failed+' could not be sent':'')+(r.skipped?', '+r.skipped+' skipped':'')+'.';
+      }
+    }
+    const f=await sb.functions.invoke('plan-grace-reminders',{body:{list:1}});
+    if(f.error||!f.data||!f.data.ok){document.getElementById('gr-list').innerHTML='<div class="frn-empty">Could not load the list.</div>';grMsg('Could not load the list. Is the plan-grace-reminders function deployed?',true);return;}
+    grRows=f.data.rows||[];
+    document.getElementById('gr-count').textContent=grRows.length;
+    document.getElementById('gr-overdue').textContent=grRows.filter(x=>x.daysLeft<=0).length;
+    document.getElementById('gr-due').textContent=f.data.due;
+    grRender();
+  }catch(e){grMsg('Could not load this card.',true);}
+  finally{grBusy=false;}
+}
+function grRender(){
+  const box=document.getElementById('gr-list');if(!box)return;
+  if(!grRows.length){box.innerHTML='<div class="frn-empty">No expired plans with live music.</div>';return;}
+  box.innerHTML=grRows.map((r,i)=>{
+    const left=r.daysLeft<=0?'<i class="bad">takedown due since '+esc(grDate(r.takedown))+'</i>':'takedown '+esc(grDate(r.takedown))+' ('+r.daysLeft+' day'+(r.daysLeft===1?'':'s')+' left)';
+    const mails=(r.sent||[]).length?(r.sent||[]).map(x=>x+'-day').join(' and ')+' email sent':'no email sent yet';
+    const meta='plan ended '+esc(grDate(r.expires))+' · '+left+' · '+r.live+' live release'+(r.live===1?'':'s')+' · '+mails+(r.optedOut?' · <i>reminders off</i>':'');
+    return '<div class="frn-row"><div class="who"><b>'+esc(r.name)+'</b><span>'+esc(r.email)+'</span></div><div class="meta">'+meta+'</div>'
+      +'<button type="button" class="btn btn-ghost btn-sm" onclick="grShowReleases('+i+')">Show releases</button></div>';
+  }).join('');
+}
+// Opens Releases filtered to this artist's live releases, ready for the takedown.
+function grShowReleases(i){
+  const r=grRows[i];if(!r)return;
+  switchAdminTab('releases',document.getElementById('atab-releases'));
+  const apply=()=>{const q=document.getElementById('rel-search');if(q)q.value=r.name;if(typeof axSetFilter==='function')axSetFilter('rel','live');try{axChips('rel');}catch(e){}};
+  apply();setTimeout(apply,900);setTimeout(apply,2200);
+}
+async function grToggle(el){
+  const want=el.checked;el.disabled=true;
+  const {data:saved,error}=await sb.from('plan_grace_settings').update({enabled:want,updated_at:new Date().toISOString()}).eq('id',1).select();
+  el.disabled=false;
+  if(error||!saved||!saved.length){el.checked=!want;grMsg('Could not change the switch'+(error?': '+error.message:'. You may not have permission, so nothing was saved.'),true);return;}
+  document.getElementById('gr-state').textContent=want?'On':'Off';
+  grMsg(want?'Reminders are on. The next daily run emails anyone due.':'Reminders are off. Nothing will be sent.');
+  toast(want?'Expired plan reminders are on':'Expired plan reminders are off','success');
+}
+async function grPreview(step){
+  grMsg('Sending the preview…');
+  try{
+    const r=await sb.functions.invoke('plan-grace-reminders',{body:{preview:step}});
+    if(r.error||!r.data||!r.data.ok){grMsg('Could not send the preview.',true);return;}
+    grMsg('Preview sent to '+r.data.sentTo+'. Check your inbox.');
+  }catch(e){grMsg('Could not send the preview.',true);}
+}
 // ── Renewal reminders card (Admin > Overview) ──
 function rrMsg(t,bad){const m=document.getElementById('rr-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
 let rrBusy=false,rrAt=0;
@@ -17658,6 +17744,7 @@ async function loadAdminDashboard(){
   loadUpgradeReminders();
   loadFirstRelease();
   loadMonthlyUpdate();
+  loadExpiredPlans();
   loadRenewalReminders();
   loadPaymentFollowup();
   loadAuddUsage();
