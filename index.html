@@ -3466,6 +3466,19 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .ad-form label{font-size:12px;color:rgba(255,255,255,.6)}
 .ad-form input{width:110px}
 .ur-msg{margin-top:10px;font-size:13px;color:#34d399;min-height:1em}.ur-msg.bad{color:#f87171}
+.sj-range{display:flex;gap:6px}
+.sj-range button{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:none;color:rgba(255,255,255,.7);font:inherit;font-size:12.5px;cursor:pointer}
+.sj-range button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:rgba(212,175,55,.12)}
+.sj-steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.sj-step{display:block;width:100%;text-align:left;padding:10px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02);color:#fff;font:inherit;cursor:pointer}
+.sj-step[aria-expanded="true"]{border-color:var(--gold)}
+.sj-top{display:flex;justify-content:space-between;gap:10px;font-size:14px}.sj-top b{white-space:nowrap}.sj-top b small{font-weight:400;color:rgba(255,255,255,.5);margin-left:6px}
+.sj-bar{display:block;height:6px;margin:8px 0 6px;border-radius:3px;background:rgba(255,255,255,.07);overflow:hidden}.sj-bar i{display:block;height:100%;background:var(--gold)}
+.sj-stop{display:block;font-size:12px;color:rgba(255,255,255,.5)}
+#sj-who .frn-list{max-height:360px;overflow:auto}
+#sj-who a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.sj-whead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:#fff}
+.sj-whead .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}
 .frn-list{margin:0 0 14px;display:grid;gap:8px}
 .frn-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}
 .frn-row .who{flex:1 1 200px;min-width:0}.frn-row .who b{display:block;font-size:14px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -5831,6 +5844,20 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <section class="ax-card"><div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-crown"></i> Plans</h2></div><div id="adm-plan-breakdown" class="ax-bars"></div></section>
               <section class="ax-card"><div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-music"></i> Release status</h2></div><div id="adm-release-breakdown" class="ax-bars"></div></section>
             </div>
+            <section class="ax-card ax-gap ur-card" id="sj-card" aria-labelledby="sj-t" style="margin-top:18px">
+              <div class="ax-card-h">
+                <h2 class="ax-card-t" id="sj-t"><i class="ti ti-route"></i> Signup journey</h2>
+                <div class="sj-range" role="group" aria-label="Which signups to show">
+                  <button type="button" id="sj-r30" aria-pressed="true" onclick="sjRange(30)">Last 30 days</button>
+                  <button type="button" id="sj-r0" aria-pressed="false" onclick="sjRange(0)">All time</button>
+                </div>
+              </div>
+              <p class="ur-lead">How far new artists get, from signing up to sending a release. Tap a step to see who stopped there.</p>
+              <ol class="sj-steps" id="sj-steps"></ol>
+              <div id="sj-who" aria-live="polite"></div>
+              <p class="ur-last" id="sj-note">Checkout visits have only been recorded since 7 December 2026. Someone who opened checkout before then and did not pay is not counted at that step.</p>
+              <div class="ur-msg" id="sj-msg" role="status"></div>
+            </section>
             <section class="ax-card ax-gap ur-card" id="ur-card" aria-labelledby="ur-t" style="margin-top:18px">
               <div class="ax-card-h">
                 <h2 class="ax-card-t" id="ur-t"><i class="ti ti-mail-forward"></i> Upgrade reminders</h2>
@@ -17798,7 +17825,74 @@ function showUnsubscribe(tok,kind){
     }
   };
 }
+// ---- Signup journey: how far new artists get, and who stopped where (b149) ----
+const SJ_STEPS=[
+  ['Signed up','have not confirmed their email'],
+  ['Confirmed their email','have not added an artist name'],
+  ['Added an artist name','have not opened checkout'],
+  ['Opened checkout','opened checkout but have not paid'],
+  ['Paid for a plan','paid but have not sent a release'],
+  ['Sent a release','']
+];
+let sjRows=null,sjDays=30,sjOpen=-1,sjBusy=false;
+// The furthest step a person reached. A later step counts the earlier ones too, so the numbers only go down.
+function sjStep(r){return r.sent?5:r.paid?4:r.checkout?3:r.has_name?2:r.confirmed?1:0;}
+function sjInRange(){
+  const since=sjDays?Date.now()-sjDays*86400000:0;
+  return (sjRows||[]).filter(r=>!since||new Date(r.joined).getTime()>=since);
+}
+function sjMsg(t,bad){const m=document.getElementById('sj-msg');if(!m)return;m.textContent=t||'';m.classList.toggle('bad',!!bad);}
+async function loadSignupJourney(){
+  const box=document.getElementById('sj-steps');if(!box||sjBusy)return;
+  sjBusy=true;
+  try{
+    const {data,error}=await sb.rpc('admin_signup_journey');
+    if(error||!Array.isArray(data)){sjRows=null;box.innerHTML='';document.getElementById('sj-who').innerHTML='';sjMsg('Could not load the signup journey. Refresh to try again.',true);return;}
+    sjRows=data;sjMsg('');sjRender();
+  }catch(e){sjMsg('Could not load the signup journey. Refresh to try again.',true);}
+  finally{sjBusy=false;}
+}
+function sjRange(d){
+  sjDays=d;sjOpen=-1;sjMsg('');
+  document.getElementById('sj-r30').setAttribute('aria-pressed',d===30);
+  document.getElementById('sj-r0').setAttribute('aria-pressed',d===0);
+  if(sjRows)sjRender();
+}
+function sjRender(){
+  const box=document.getElementById('sj-steps');if(!box)return;
+  const rows=sjInRange(),total=rows.length;
+  if(!total){box.innerHTML='<li class="frn-empty">'+(sjDays?'No signups in the last 30 days.':'No signups yet.')+'</li>';document.getElementById('sj-who').innerHTML='';return;}
+  box.innerHTML=SJ_STEPS.map((st,i)=>{
+    const got=rows.filter(r=>sjStep(r)>=i).length,stopped=rows.filter(r=>sjStep(r)===i).length,pct=Math.round(got*100/total);
+    const under=i===5?'the end of the journey':stopped?stopped+' stopped here: '+st[1]:'nobody stopped here';
+    return '<li><button type="button" class="sj-step" aria-expanded="'+(sjOpen===i)+'" onclick="sjShow('+i+')">'
+      +'<span class="sj-top"><span>'+st[0]+'</span><b>'+got+'<small>'+pct+'%</small></b></span>'
+      +'<span class="sj-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></span>'
+      +'<span class="sj-stop">'+under+'</span></button></li>';
+  }).join('');
+  sjRenderWho();
+}
+function sjPeople(){return sjInRange().filter(r=>sjStep(r)===sjOpen);}
+function sjRenderWho(){
+  const w=document.getElementById('sj-who');if(!w)return;
+  if(sjOpen<0){w.innerHTML='';return;}
+  const list=sjPeople();
+  if(!list.length){w.innerHTML='<div class="frn-empty">Nobody is at this step.</div>';return;}
+  w.innerHTML='<div class="sj-whead"><b>'+esc(SJ_STEPS[sjOpen][0])+(sjOpen===5?'':', then stopped')+' ('+list.length+')</b><button type="button" class="btn btn-ghost btn-sm" onclick="sjCopy()">Copy emails</button></div><div class="frn-list">'
+    +list.map(r=>{
+      const joined=new Date(r.joined).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+      return '<div class="frn-row"><div class="who"><b>'+esc(r.name||'No name yet')+'</b><span>'+esc(r.email)+'</span></div><div class="meta">joined '+esc(joined)+'</div>'
+        +'<a class="btn btn-ghost btn-sm" href="mailto:'+esc(encodeURIComponent(r.email).replace(/%40/g,'@'))+'">Email</a></div>';
+    }).join('')+'</div>';
+}
+function sjShow(i){sjOpen=sjOpen===i?-1:i;sjMsg('');sjRender();}
+async function sjCopy(){
+  const list=sjPeople().map(r=>r.email).filter(Boolean);
+  try{await navigator.clipboard.writeText(list.join(', '));sjMsg(list.length+' email'+(list.length===1?'':'s')+' copied. Use Bcc so they cannot see each other.');}
+  catch(e){sjMsg('Could not copy on this device.',true);}
+}
 async function loadAdminDashboard(){
+  loadSignupJourney();
   loadUpgradeReminders();
   loadFirstRelease();
   loadMonthlyUpdate();
