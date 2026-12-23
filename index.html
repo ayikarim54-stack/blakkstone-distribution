@@ -3748,7 +3748,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     <div class="lp-wrap lp-split lp-faq-split">
       <div class="lp-split-head">
         <h2 class="lp-h2" id="lp-faq-h">Common questions</h2>
-        <p class="lp-lede">Still stuck? Email <a class="lp-inline-link" href="mailto:info@blakkstonemusic.com">info@blakkstonemusic.com</a>.</p>
+        <p class="lp-lede">Still stuck? Email <a class="lp-inline-link" href="mailto:support@blakkstonemusic.com">support@blakkstonemusic.com</a>.</p>
       </div>
       <div class="lp-faq">
         <details class="lp-q" name="lp-faq">
@@ -3831,7 +3831,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <nav class="lp-foot-col" aria-label="Support">
           <h3>Support</h3>
           <a href="/?faq">FAQ</a>
-          <a href="mailto:info@blakkstonemusic.com">Contact us</a>
+          <a href="mailto:support@blakkstonemusic.com">Contact us</a>
           <a href="#" onclick="event.preventDefault();showAuth('signup')">Get started</a>
         </nav>
         <nav class="lp-foot-col" aria-label="Legal">
@@ -13228,7 +13228,7 @@ const FAQ_GROUPS=[
     ['What is a smart link?',['Every approved release gets one link that opens it on every store, so fans can choose where to listen. Share it on WhatsApp, Instagram and TikTok.']],
     ['What is my artist page?',['A public page with your photo, bio, music, booking contact and press photos. Paid artists get one straight away; it shows "Music coming soon" until your first release is out. Fill it in under Profile, then Public Artist Page, and share it with "Copy My Page Link".']],
     ['Can my manager or team help run my account?',['Label plan accounts can invite a Manager or Viewer from Profile, then Team Access. Team members cannot change billing or request payouts.']],
-    ['How do I contact you?',['Open Support inside your dashboard and a real person will answer, or email <a href="mailto:info@blakkstonemusic.com">info@blakkstonemusic.com</a>.']]
+    ['How do I contact you?',['Open Support inside your dashboard and a real person will answer, or email <a href="mailto:support@blakkstonemusic.com">support@blakkstonemusic.com</a>.']]
   ]]
 ];
 const FAQ_TEXT=h=>h.replace(/<[^>]+>/g,'');
@@ -13243,7 +13243,7 @@ function showFaqPage(){
     +'<div class="fq-search"><i class="ti ti-search" aria-hidden="true"></i><input type="search" id="fq-find" placeholder="Search questions" aria-label="Search questions" oninput="faqFilter(this.value)" autocomplete="off"></div>'
     +'<nav class="fq-jump" aria-label="Topics">'+FAQ_GROUPS.map(([id,title])=>'<a href="#fq-'+id+'" onclick="legalJump(event,\'fq-'+id+'\')">'+esc(title)+'</a>').join('')+'</nav>'
     +groups+'<p class="fq-none" id="fq-none" role="status">No questions match. Try another word, or ask Support.</p>'
-    +'<section class="fq-help" aria-labelledby="fq-help-h"><h2 id="fq-help-h">Still have a question?</h2><p>Message Support from your dashboard or email us. A real person will answer.</p><div class="fq-help-row"><a class="fq-btn gold" href="/">Create an account or log in</a><a class="fq-btn" href="mailto:info@blakkstonemusic.com"><i class="ti ti-mail" aria-hidden="true"></i> Email us</a></div></section>';
+    +'<section class="fq-help" aria-labelledby="fq-help-h"><h2 id="fq-help-h">Still have a question?</h2><p>Message Support from your dashboard or email us. A real person will answer.</p><div class="fq-help-row"><a class="fq-btn gold" href="/">Create an account or log in</a><a class="fq-btn" href="mailto:support@blakkstonemusic.com"><i class="ti ti-mail" aria-hidden="true"></i> Email us</a></div></section>';
   document.title='FAQ · Blakkstone Music';
   try{
     let ld=document.getElementById('fq-ld');
