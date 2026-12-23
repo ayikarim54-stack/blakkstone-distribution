@@ -2523,6 +2523,9 @@ html:has(#faq.active),body:has(#faq.active){background:#08080C}
 .track-fg input:focus,.track-fg select:focus{border-color:rgba(212,175,55,.4)}
 .track-fg textarea.tmc-lyrics{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:10px;font-size:13px;line-height:1.55;color:#fff;font-family:Inter,sans-serif;outline:none;width:100%;box-sizing:border-box;min-height:140px;resize:vertical}
 .track-fg textarea.tmc-lyrics:focus{border-color:rgba(212,175,55,.4)}
+.lyr-btn{display:inline-flex;align-items:center;gap:4px;margin-top:4px;min-height:28px;padding:0 10px;border-radius:999px;border:1px solid rgba(212,175,55,.45);background:rgba(212,175,55,.08);color:var(--gold);font-size:11.5px;font-weight:600;cursor:pointer}
+.lyr-btn:hover{background:rgba(212,175,55,.16)}.lyr-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.lyr-tag{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-size:11px;color:rgba(255,255,255,.45)}
 .tmc-lyr-hint{font-size:11.5px;line-height:1.5;color:rgba(255,255,255,.45)}
 .axm-lyr{padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}.axm-lyr-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.axm-lyr pre{margin:8px 0 0;max-height:180px;overflow:auto;white-space:pre-wrap;font:13px/1.55 Inter,sans-serif;color:rgba(255,255,255,.75)}
 .track-fg input::placeholder{color:rgba(255,255,255,.25)}
@@ -6556,6 +6559,17 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
     </div>
   </div>
 </div>
+<div class="overlay" id="lyr-overlay" role="dialog" aria-modal="true" aria-labelledby="lyr-h">
+  <div class="modal" style="max-width:560px">
+    <h3 id="lyr-h"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Lyrics for <span id="lyr-title"></span></span> <button type="button" onclick="closeLyricsEdit()" aria-label="Close">×</button></h3>
+    <input type="hidden" id="lyr-track-id">
+    <div class="fg"><label for="lyr-text">Paste the lyrics</label>
+      <textarea id="lyr-text" maxlength="10000" rows="12" placeholder="Paste the words as they are sung, one line per line" style="min-height:220px;line-height:1.55"></textarea>
+    </div>
+    <p style="margin:-4px 0 14px;font-size:12px;line-height:1.5;color:rgba(255,255,255,.45)">Leave out chords, timings and singer names. Leave it empty to remove the lyrics. You can change them until the release is approved.</p>
+    <button class="btn btn-gold" id="lyr-save" style="width:100%;justify-content:center" onclick="saveLyricsEdit()"><i class="ti ti-device-floppy"></i> Save lyrics</button>
+  </div>
+</div>
 <div class="overlay" id="edit-release-overlay">
   <div class="modal" style="max-width:560px">
     <h3>Edit Release <button onclick="closeEditReleaseModal()">×</button></h3>
@@ -10107,6 +10121,7 @@ function openReleaseModal(r,updateUrl){
 let _currentModalReleaseId=null;
 let _relTracklistCache=[];
 let _relTracklistArtistName='';
+let _relTracklistRelease={id:null,status:''};
 let _previewingRelTrackId=null;
 async function renderTracklistSection(r){
   const wrap=document.getElementById('rel-modal-tracklist-wrap');
@@ -10115,6 +10130,7 @@ async function renderTracklistSection(r){
   wrap.style.display='block';
   body.innerHTML='<div style="font-size:12px;color:rgba(255,255,255,.3);padding:.5rem 0"><span class="loader"></span></div>';
   _relTracklistArtistName=r.artist||'';
+  _relTracklistRelease={id:r.id,status:r.status};
   _previewingRelTrackId=null;
   const audio=document.getElementById('rel-modal-audio-preview');
   if(audio){audio.pause();audio.src='';}
@@ -10135,6 +10151,48 @@ async function renderTracklistSection(r){
     wrap.style.display='none';
   }
 }
+// Lyrics on a submitted release: artists can add or change them while it is Pending or In review (same rule as Edit Details).
+function lyrCanEdit(t){return !!t.id&&['pending','review'].includes(_relTracklistRelease.status)&&!isTeamViewerOnly();}
+function lyrCtl(t){
+  const has=!!String(t.lyrics||'').trim();
+  if(lyrCanEdit(t))return '<button type="button" class="lyr-btn" onclick="openLyricsEdit(\''+esc(String(t.id))+'\')"><i class="ti ti-'+(has?'pencil':'plus')+'" aria-hidden="true"></i> '+(has?'Edit lyrics':'Add lyrics')+'</button>';
+  return has?'<span class="lyr-tag"><i class="ti ti-align-left" aria-hidden="true"></i> Lyrics added</span>':'';
+}
+function openLyricsEdit(trackId){
+  const t=_relTracklistCache.find(x=>String(x.id)===String(trackId));if(!t)return;
+  if(!lyrCanEdit(t)){toast('Lyrics can only be changed while the release is Pending or In review. Message Support to change them now.','err');return;}
+  document.getElementById('lyr-track-id').value=t.id;
+  document.getElementById('lyr-title').textContent=t.title||'Untitled';
+  document.getElementById('lyr-text').value=t.lyrics||'';
+  document.getElementById('lyr-overlay').classList.add('open');
+  setTimeout(()=>{const x=document.getElementById('lyr-text');if(x)x.focus();},50);
+}
+function closeLyricsEdit(){document.getElementById('lyr-overlay').classList.remove('open');}
+async function saveLyricsEdit(){
+  if(isTeamViewerOnly()){toast('Team members can only view this account, not edit releases','err');return;}
+  const id=document.getElementById('lyr-track-id').value;
+  const t=_relTracklistCache.find(x=>String(x.id)===String(id));if(!t)return;
+  const text=document.getElementById('lyr-text').value.trim().slice(0,10000);
+  const btn=document.getElementById('lyr-save');
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="loader" style="width:14px;height:14px"></span> Saving…';}
+  try{
+    // Checked fresh: the release may have been approved since this window opened.
+    const {data:fresh,error:fErr}=await sb.from('releases').select('id,status').eq('id',_relTracklistRelease.id).eq('user_id',activeAccountId()).single();
+    if(fErr||!fresh){toast('Could not verify this release','err');return;}
+    if(fresh.status!=='pending'&&fresh.status!=='review'){toast('This release has moved past review, so lyrics can no longer be changed here. Message Support instead.','err');_relTracklistRelease.status=fresh.status;closeLyricsEdit();renderTracklistRows();return;}
+    const {data:saved,error}=await sb.from('release_tracks').update({lyrics:text||null}).eq('id',id).eq('release_id',fresh.id).select('id');
+    if(error)throw error;
+    if(!saved||!saved.length)throw new Error('nothing was saved');
+    t.lyrics=text||null;
+    toast(text?'Lyrics saved':'Lyrics removed','ok');
+    closeLyricsEdit();renderTracklistRows();
+  }catch(e){
+    console.error('Save lyrics error:',e);
+    toast('Could not save the lyrics: '+(e.message||'please try again.'),'err');
+  }finally{
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-device-floppy"></i> Save lyrics';}
+  }
+}
 function renderTracklistRows(){
   const body=document.getElementById('rel-modal-tracklist');if(!body)return;
   const tracks=_relTracklistCache;
@@ -10150,7 +10208,7 @@ function renderTracklistRows(){
       const downloadBtn=canPlay?'<button onclick="downloadTrack(\''+trackKey+'\')" title="Download original file" '+(isDownloading?'disabled':'')+' style="background:rgba(255,255,255,.08);border:none;width:26px;height:26px;border-radius:50%;cursor:'+(isDownloading?'default':'pointer')+';color:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;flex-shrink:0">'+(isDownloading?'<span class="loader" style="width:11px;height:11px"></span>':'<i class="ti ti-download" style="font-size:11px"></i>')+'</button>':'';
       return '<div style="display:grid;grid-template-columns:36px 1fr 1fr 140px;gap:12px;padding:.75rem .5rem;align-items:center;border-bottom:1px solid rgba(255,255,255,.04)">'
         +'<div style="font-size:13px;color:rgba(255,255,255,.4);font-weight:600">'+t.track_number+'</div>'
-        +'<div style="display:flex;align-items:center;gap:8px;min-width:0">'+playBtn+downloadBtn+'<div style="min-width:0"><div style="font-size:13px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(t.title||'Untitled')+'</div>'+(dur?'<div style="font-size:11px;color:rgba(255,255,255,.3)">'+dur+'</div>':'')+'</div></div>'
+        +'<div style="display:flex;align-items:center;gap:8px;min-width:0">'+playBtn+downloadBtn+'<div style="min-width:0"><div style="font-size:13px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(t.title||'Untitled')+'</div>'+lyrCtl(t)+(dur?'<div style="font-size:11px;color:rgba(255,255,255,.3)">'+dur+'</div>':'')+'</div></div>'
         +'<div style="font-size:13px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(artistName)+'</div>'
         +'<div style="font-size:12px;color:rgba(255,255,255,.35);font-family:monospace">'+esc(t.isrc||'—')+'</div>'
       +'</div>';
@@ -13200,7 +13258,7 @@ const FAQ_GROUPS=[
     ['What audio files do you accept?',['WAV, FLAC, AIFF and MP3. For the best quality on every store, use a 16-bit, 44.1 kHz stereo WAV. MP3 is accepted, but its quality loss is permanent, so use a lossless file if you have one.']],
     ['What does my cover art need?',['A square image of at least 3000 × 3000 pixels.']],
     ['Can I release singles, EPs, albums, mixtapes and compilations?',['Yes, all of them. The release form supports standard artist releases and Various Artists compilations, with several primary and featured artists per track.']],
-    ['Can I add lyrics?',['Yes. Each track in the release form has an optional box for lyrics. We send them with your release so stores like Apple Music and Spotify can show them. Leave it empty for instrumentals.']],
+    ['Can I add lyrics?',['Yes. Each track in the release form has an optional box for lyrics. We send them with your release so stores like Apple Music and Spotify can show them. Leave it empty for instrumentals.','Forgot them? Open the release from your dashboard and use Add lyrics next to each track. You can add or change lyrics until the release is approved.']],
     ['Do you check releases before they go out?',['Yes. Every release is reviewed before it is sent to stores, including an automatic check that the audio is not someone else\'s recording. A release can be approved, sent back for changes, or rejected.']],
     ['Can I fix a mistake after submitting?',['While your release is Pending or In review, open it and use Edit Details to fix it yourself. Once it is approved, message Support from your dashboard instead.']],
     ['Can I update or remove a release after it is live?',['Yes. Message Support from your dashboard. We process changes such as metadata corrections and artwork updates, or takedowns, within 3 to 5 business days.']],
