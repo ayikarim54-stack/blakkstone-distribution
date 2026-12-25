@@ -7426,6 +7426,10 @@ const EM_TYPOS={'gamil.com':'gmail.com','gmial.com':'gmail.com','gmai.com':'gmai
   'yaho.com':'yahoo.com','yahooo.com':'yahoo.com','yahoo.con':'yahoo.com','yahoo.cm':'yahoo.com','yhoo.com':'yahoo.com','yahou.com':'yahoo.com',
   'outlok.com':'outlook.com','outloo.com':'outlook.com','outlook.con':'outlook.com','outllook.com':'outlook.com',
   'iclould.com':'icloud.com','icloud.con':'icloud.com','icoud.com':'icloud.com','iclod.com':'icloud.com'};
+// Stores reject artist names made of numbers or symbols only, so a name needs at least one letter (any language).
+const NAME_LETTER_MSG="Artist name can't be only numbers or symbols. Add some letters, like Gee 99.";
+function nameOk(v){return /\p{L}/u.test(String(v||''));}
+function featOk(v){return String(v||'').split(',').map(x=>x.trim()).filter(Boolean).every(nameOk);}
 function emailTypoFix(v){
   v=String(v||'').trim();const at=v.lastIndexOf('@');
   if(at<1||at===v.length-1)return '';
@@ -7498,6 +7502,7 @@ async function doAuth(){
     const needFn=!document.getElementById('fn').value.trim(),needLn=!document.getElementById('ln').value.trim();
     if(needFn||needLn){authFlag(...[needFn&&'fn',needLn&&'ln'].filter(Boolean));toast('Please enter your first and last name','err');return;}
     if(!document.getElementById('an').value.trim()){authFlag('an');toast('Please enter your artist name','err');return;}
+    if(!nameOk(document.getElementById('an').value)){authFlag('an');toast(NAME_LETTER_MSG,'err');return;}
     const miss=pwMissing(pass);if(miss.length){authFlag('pw');pwReqRender('pw');toast(pwNeedText(miss),'err');return;}
     if(!(await refCheckBeforeSignup()))return;
   }
@@ -7764,7 +7769,7 @@ async function loadProfile(u){
     const fullName=meta.full_name||meta.name||(u.email?u.email.split('@')[0]:'');
     const avatarUrl=meta.avatar_url||meta.picture||null;
     // The sign-up form stores the artist name it collected in the account's metadata — use it (Google sign-ins have none).
-    const artistName=meta.artist_name||fullName;
+    const artistName=[meta.artist_name||fullName].find(nameOk)||'';
     const newProfile={id:u.id,email:u.email,full_name:fullName,artist_name:artistName,plan:'free',avatar_url:avatarUrl};
     const {data:created,error:createErr}=await sb.from('profiles').upsert(newProfile).select().single();
     if(createErr)console.error('Profile auto-create error for new OAuth sign-in:',createErr);
@@ -12466,6 +12471,7 @@ async function addRosterArtist(){
   const input=document.getElementById('myartist-add-name');if(!input)return;
   const name=input.value.trim();
   if(!name){toast('Enter an artist name','err');return;}
+  if(!nameOk(name)){toast(NAME_LETTER_MSG,'err');return;}
   const max=getRosterMax();
   if(_rosterCache.length>=max){
     if(!canExceedRosterMax()){toast('Your plan supports up to '+max+' artist names','err');return;}
@@ -12681,6 +12687,7 @@ async function saveEditRosterArtist(id){
   const newName=input?.value.trim();
   if(!newName){toast('Name cannot be empty','err');return;}
   if(newName===artist.name){cancelEditRosterArtist(id);return;}
+  if(!nameOk(newName)){toast(NAME_LETTER_MSG,'err');return;}
   try{
     const {error}=await sb.from('roster_artists').update({name:newName}).eq('id',id).eq('user_id',activeAccountId());
     if(error)throw error;
@@ -12753,6 +12760,7 @@ async function saveProfile(){
   if(isTeamViewerOnly()){toast('Team members can only view this account, not edit the profile','err');return;}
   const fn=document.getElementById('p-fn').value.trim();const ln=document.getElementById('p-ln').value.trim();
   const fullName=(fn+' '+ln).trim();const artistName=document.getElementById('p-an').value.trim();
+  if(artistName&&!nameOk(artistName)){toast(NAME_LETTER_MSG,'err');document.getElementById('p-an').focus();return;}
   // Re-check at save time, not just at render time — the DOM's readonly state alone isn't a real guarantee
   if(artistName!==profile?.artist_name){
     const {data:rels}=await sb.from('releases').select('id').eq('user_id',activeAccountId()).limit(1);
@@ -13724,6 +13732,7 @@ async function saveReleaseEdits(){
   const artist=document.getElementById('er-artist').value.trim();
   const genre=document.getElementById('er-genre').value;
   if(!title||!artist||!genre){toast('Title, artist, and genre are all required','err');return;}
+  if(!nameOk(artist)){toast(NAME_LETTER_MSG,'err');return;}
   for(const rule of FORBIDDEN_TITLE_PHRASES){
     if(rule.re.test(title)){
       toast('Title can\'t contain "'+((title.match(rule.re)||[''])[0])+'" — use the '+rule.field+' field instead','err');
@@ -15292,9 +15301,17 @@ function validateStep(step){
       }
     }
 
+    const mainName=document.getElementById('r-artist')?.value.trim();
+    if(mainName&&!nameOk(mainName))
+      errors.push({fieldId:'r-artist', label:NAME_LETTER_MSG+' Change it in Profile or My Artists first'});
+    if(!featOk(wzFeat()))
+      errors.push({fieldId:'r-feat', label:'Featured artist names can\'t be only numbers or symbols'});
+
     wizTracks.forEach((t,i)=>{
       const m=t.meta||{};
       const trackLabel=t.name||('Track '+(i+1));
+      if(!featOk(m.feat))
+        errors.push({fieldId:'tmc-feat-'+t.id, label:'Featured artist names on "'+trackLabel+'" can\'t be only numbers or symbols'});
       if(!m.producer?.trim())
         errors.push({fieldId:'tmc-producer-'+t.id, label:'Producer is required for "'+trackLabel+'"'});
       if(!m.instrumental&&!m.songwriter?.trim())
@@ -21794,7 +21811,7 @@ function renderProfileChecklist(){
   const hasSocial=PP_FIELDS.some(k=>(profile[k]||'').trim());
   const items=[
     {t:'Profile photo',ok:!!profile.avatar_url,go:"document.getElementById('avatar-input').click()"},
-    {t:'Artist name',ok:!!(profile.artist_name||'').trim(),go:"document.getElementById('p-an').focus()"},
+    {t:'Artist name',ok:nameOk(profile.artist_name),go:"document.getElementById('p-an').focus()"},
     {t:'Bio',ok:!!(profile.bio||'').trim(),go:"document.getElementById('pp-bio').focus()"},
     {t:'A social or music link',ok:hasSocial,go:"document.getElementById('pp-instagram').focus()"}
   ];
