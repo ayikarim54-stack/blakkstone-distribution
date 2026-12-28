@@ -4444,6 +4444,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <span id="rel-modal-genre-pill" style="font-size:11px;font-weight:600;color:rgba(255,255,255,.4);background:rgba(255,255,255,.07);padding:3px 9px;border-radius:20px"></span>
               <span id="rel-modal-priority-badge"></span>
             </div>
+            <button class="btn btn-gold btn-sm" id="rel-modal-fix-btn" onclick="openFixRelease(_currentModalReleaseId)" style="display:none;margin-right:8px"><i class="ti ti-tool"></i> Fix and resubmit</button>
             <button class="btn adm-btn-sec btn-sm" id="rel-modal-duplicate-btn" onclick="duplicateReleaseAsNew(_currentModalReleaseId)"><i class="ti ti-copy"></i> Duplicate as New Release</button>
             <button class="btn adm-btn-sec btn-sm" id="rel-modal-edit-btn" onclick="openEditReleaseModal(_currentModalReleaseId)" style="display:none;margin-left:8px"><i class="ti ti-pencil"></i> Edit Details</button>
             <button class="btn btn-sm" id="rel-modal-cancel-btn" onclick="cancelPendingRelease(_currentModalReleaseId)" style="display:none;background:rgba(239,68,68,.12);color:#f87171;border:1px solid rgba(239,68,68,.25);margin-left:8px"><i class="ti ti-circle-x"></i> Cancel Submission</button>
@@ -6658,6 +6659,29 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <div style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">This edits the release's own details directly — separate from the split sheet or track files, which aren't changed here.</div>
       <button class="btn btn-gold" id="er-save-btn" style="width:100%;justify-content:center" onclick="saveReleaseEdits()"><i class="ti ti-device-floppy"></i> Save Changes</button>
     </div>
+  </div>
+</div>
+
+<!-- FIX AND RESUBMIT a rejected release -->
+<div class="overlay" id="fix-overlay" role="dialog" aria-modal="true" aria-labelledby="fix-h">
+  <div class="modal" style="max-width:560px">
+    <h3 id="fix-h"><span>Fix and resubmit</span> <button type="button" onclick="closeFixRelease()" aria-label="Close">&times;</button></h3>
+    <div id="fix-why" style="display:none;margin-bottom:14px;padding:10px 14px;border-left:3px solid #f87171;background:rgba(239,68,68,.08);font-size:13px;line-height:1.6;white-space:pre-wrap;color:#fecaca"></div>
+    <div class="fg"><label for="fx-title">Release title</label><input id="fx-title" type="text" maxlength="200"></div>
+    <div class="fg"><label for="fx-artist">Artist</label><input id="fx-artist" type="text" maxlength="200"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div class="fg" style="flex:1;min-width:150px"><label for="fx-genre">Genre</label><select id="fx-genre"></select></div>
+      <div class="fg" style="flex:1;min-width:150px"><label for="fx-date">Release date</label><input id="fx-date" type="date"></div>
+    </div>
+    <div class="fg"><label for="fx-art">Cover art</label>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img id="fx-art-img" alt="Current cover" width="72" height="72" style="border-radius:10px;object-fit:cover">
+        <input id="fx-art" type="file" accept="image/jpeg,image/png,image/webp" onchange="fixPickArt(this)" style="flex:1;min-width:180px"></div>
+      <div style="font-size:12px;color:rgba(255,255,255,.45);margin-top:6px">Leave empty to keep this cover. A new one must be square, 3000px or larger.</div>
+    </div>
+    <div id="fx-tracks"></div>
+    <div class="fg"><label for="fx-notes">Credits and details</label><textarea id="fx-notes" style="min-height:90px"></textarea></div>
+    <div id="fx-msg" role="status" aria-live="polite" style="font-size:13px;line-height:1.6;margin-bottom:10px"></div>
+    <button type="button" class="btn btn-gold" id="fx-send" style="width:100%;justify-content:center" onclick="sendFixedRelease()"><i class="ti ti-send"></i> Send back for review</button>
   </div>
 </div>
 
@@ -10167,6 +10191,7 @@ function openReleaseModal(r,updateUrl){
   const sb2=document.getElementById('rel-modal-status-badge');if(sb2) sb2.innerHTML='<span class="badge '+bc+'" style="font-size:12px;padding:4px 12px">'+bl+'</span>';
   const cancelBtn=document.getElementById('rel-modal-cancel-btn');if(cancelBtn) cancelBtn.style.display=r.status==='pending'?'inline-flex':'none';
   const editBtn=document.getElementById('rel-modal-edit-btn');if(editBtn) editBtn.style.display=(!isTeamViewerOnly()&&(r.status==='pending'||r.status==='review'))?'inline-flex':'none';
+  const fixBtn=document.getElementById('rel-modal-fix-btn');if(fixBtn) fixBtn.style.display=canFixRelease(r)?'inline-flex':'none';
   const reasonBanner=document.getElementById('rel-modal-reason-banner');
   if(reasonBanner){
     if((r.status==='rejected'||r.status==='takendown')&&r.status_reason){
@@ -14014,6 +14039,117 @@ async function saveReleaseEdits(){
   }finally{
     if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-device-floppy"></i> Save Changes';}
   }
+}
+// ── Fix and resubmit a rejected release ──
+// Nothing is changed until "Send back for review"; the database then moves it from Rejected to Pending.
+let _fix=null,_fixBusy=false;
+const FIX_AUDIO=['wav','flac','aiff','aif','mp3'];
+function canFixRelease(r){return !!(r&&r.status==='rejected'&&user&&r.user_id===user.id&&!isTeamViewerOnly());}
+function fixSay(text,bad){const m=document.getElementById('fx-msg');if(m){m.textContent=text;m.style.color=bad?'#f87171':'rgba(255,255,255,.6)';}}
+function closeFixRelease(){if(_fixBusy)return;document.getElementById('fix-overlay').classList.remove('open');_fix=null;}
+async function openFixRelease(id){
+  const r=_releaseMap[id];
+  if(!canFixRelease(r)){toast('Only the owner of a rejected release can send it again','err');return;}
+  const {data:tracks,error}=await sb.from('release_tracks').select('id,track_number,title,audio_url').eq('release_id',id).order('track_number');
+  if(error){toast('Could not load the tracks. Please try again.','err');return;}
+  _fix={r,tracks:tracks||[],art:null};
+  const el=i=>document.getElementById(i);
+  const why=el('fix-why');why.style.display=r.status_reason?'block':'none';why.textContent=r.status_reason||'';
+  el('fx-title').value=r.title||'';el('fx-artist').value=r.artist||'';el('fx-notes').value=r.notes||'';
+  const genres=el('er-genre');el('fx-genre').innerHTML=genres.innerHTML;
+  if(r.genre&&![...el('fx-genre').options].some(o=>o.value===r.genre))el('fx-genre').add(new Option(r.genre,r.genre));
+  el('fx-genre').value=r.genre||'';
+  const min=new Date();min.setHours(12,0,0,0);min.setDate(min.getDate()+10);
+  const minDate=min.getFullYear()+'-'+String(min.getMonth()+1).padStart(2,'0')+'-'+String(min.getDate()).padStart(2,'0');
+  el('fx-date').min=minDate;el('fx-date').value=(r.release_date&&String(r.release_date).slice(0,10)>=minDate)?String(r.release_date).slice(0,10):minDate;
+  el('fx-art').value='';el('fx-art-img').src=r.artwork_url||'';
+  const rows=_fix.tracks.length?_fix.tracks:[{id:'',track_number:1,title:null}];
+  el('fx-tracks').innerHTML=rows.map((t,i)=>'<div class="fg" style="border-top:1px solid rgba(255,255,255,.08);padding-top:10px">'
+    +(t.id?'<label for="fx-t-'+i+'">Track '+(i+1)+' title</label><input id="fx-t-'+i+'" type="text" maxlength="200" value="'+esc(t.title||'')+'">':'<label>Audio file</label>')
+    +'<label for="fx-a-'+i+'" style="margin-top:8px">New audio for track '+(i+1)+' (leave empty to keep the current file)</label><input id="fx-a-'+i+'" type="file" accept=".wav,.flac,.aiff,.aif,.mp3"></div>').join('');
+  fixSay('');
+  try{closeReleaseModal();}catch(e){}
+  el('fix-overlay').classList.add('open');
+}
+async function fixPickArt(input){
+  const file=input.files&&input.files[0];if(_fix)_fix.art=null;
+  if(!file||!_fix)return;
+  const img=new Image(),url=URL.createObjectURL(file);
+  const ok=await new Promise(done=>{img.onload=()=>done(true);img.onerror=()=>done(false);img.src=url;});
+  const w=img.naturalWidth,h=img.naturalHeight;
+  let problem='';
+  if(!ok)problem='We could not open that picture. Save it as a JPG or PNG.';
+  else if(w!==h)problem='The cover must be square. This one is '+w+'×'+h+'px.';
+  else if(w<3000)problem='The cover must be at least 3000×3000px. This one is '+w+'×'+h+'px.';
+  const norm=problem?null:await wzArtNormalize(file,img);
+  if(!problem&&!norm)problem='We could not prepare that picture. Save it as a JPG or PNG.';
+  if(problem){input.value='';URL.revokeObjectURL(url);fixSay(problem,true);return;}
+  _fix.art=norm;document.getElementById('fx-art-img').src=url;fixSay('');
+}
+async function sendFixedRelease(){
+  if(_fixBusy||!_fix)return;
+  const {r,tracks,art}=_fix,el=i=>document.getElementById(i);
+  const title=el('fx-title').value.trim(),artist=el('fx-artist').value.trim(),genre=el('fx-genre').value,date=el('fx-date').value;
+  if(!title||!artist||!genre){fixSay('Title, artist and genre are all needed.',true);return;}
+  if(!nameOk(artist)){fixSay(NAME_LETTER_MSG,true);return;}
+  for(const rule of FORBIDDEN_TITLE_PHRASES){
+    if(rule.re.test(title)){fixSay('The release title can\'t contain "'+title.match(rule.re)[0]+'". Use the '+rule.field+' field instead.',true);return;}
+  }
+  if(!date||date<el('fx-date').min){fixSay('Pick a release date at least 10 days from today.',true);return;}
+  if(!art&&!r.artwork_url){fixSay('Add cover art.',true);return;}
+  const rows=tracks.length?tracks:[{id:'',audio_url:r.audio_url}];
+  const work=[];
+  for(let i=0;i<rows.length;i++){
+    const t=rows[i],file=el('fx-a-'+i).files[0]||null,name=t.id?el('fx-t-'+i).value.trim():'';
+    if(t.id){const p=trackTitleProblem(name);if(p){fixSay('Track '+(i+1)+' title: '+p,true);return;}}
+    let ext='';
+    if(file){
+      ext=(file.name.split('.').pop()||'').toLowerCase();
+      if(!FIX_AUDIO.includes(ext)){fixSay('Track '+(i+1)+': choose a WAV, FLAC, AIFF or MP3 file.',true);return;}
+      const damage=file.size<20000?'it is empty or far too small':await audioDamage(file,ext);
+      if(damage){fixSay('Track '+(i+1)+': this file cannot be used, '+damage+'.',true);return;}
+    } else if(!t.audio_url){fixSay('Track '+(i+1)+' has no audio. Choose a file.',true);return;}
+    work.push({t,i,file,ext,name,url:''});
+  }
+  const btn=el('fx-send');_fixBusy=true;btn.disabled=true;
+  try{
+    const {data:fresh,error:fe}=await sb.from('releases').select('id,status').eq('id',r.id).eq('user_id',user.id).single();
+    if(fe||!fresh)throw new Error('We could not check this release.');
+    if(fresh.status!=='rejected')throw new Error('This release is no longer rejected. Close this and refresh.');
+    const folder=activeAccountId()+'/drafts/';
+    const upload=async(bucket,path,file,type,label)=>{
+      fixSay('Uploading '+label+'…');
+      let up=await wzUploadWithProgress(bucket,path,file,n=>fixSay('Uploading '+label+'… '+n+'%'));
+      if(up===null)up=await sb.storage.from(bucket).upload(path,file,{contentType:type,upsert:true});
+      if(up&&up.error)throw new Error('Upload failed: '+(up.error.message||'please try again.'));
+      return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+    };
+    let artUrl='';
+    if(art)artUrl=await upload('artwork',folder+'artwork_'+crypto.randomUUID()+'.'+art.ext,art.file,art.type,'the cover');
+    for(const w of work){if(w.file)w.url=await upload('audio',folder+crypto.randomUUID()+'.'+w.ext,w.file,audioContentType(w.file),'track '+(w.i+1));}
+    fixSay('Saving…');
+    for(const w of work){
+      if(!w.t.id||(w.name===w.t.title&&!w.url))continue;
+      const change={title:w.name};if(w.url){change.audio_url=w.url;change.duration_seconds=null;}
+      const {data:done,error}=await sb.from('release_tracks').update(change).eq('id',w.t.id).eq('release_id',r.id).select('id');
+      if(error||!done||!done.length)throw new Error('Track '+(w.i+1)+' could not be saved.');
+    }
+    const change={title,artist,genre,release_date:date,notes:el('fx-notes').value.trim()||null};
+    if(artUrl)change.artwork_url=artUrl;
+    if(work[0].url)change.audio_url=work[0].url;
+    const {error:ue}=await sb.from('releases').update(change).eq('id',r.id).eq('user_id',user.id);
+    if(ue)throw ue;
+    const {error:se}=await sb.rpc('resubmit_release',{p_release:r.id});
+    if(se)throw se;
+    _fixBusy=false;closeFixRelease();
+    toast('Sent back for review. We will check it again.','ok');
+    try{requestCopyrightCheck(r.id,false);}catch(e){}
+    notifyAdminEmail('release_submitted',{title,artist,accountId:profile?.account_id,email:user?.email});
+    loadReleases();
+  }catch(e){
+    console.error('Fix and resubmit error:',e);
+    fixSay((e&&e.message)||'Something went wrong. Please try again.',true);
+  }finally{_fixBusy=false;btn.disabled=false;}
 }
 // Generic cross-origin file download - fetches as a blob rather than a
 // plain <a download> link, since browsers commonly ignore the download
