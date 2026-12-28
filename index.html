@@ -6652,13 +6652,18 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         </div>
         <div class="fg" style="flex:1"><label>Release Date</label><input id="er-date" type="date"></div>
       </div>
+      <div class="fg"><label for="er-art">Cover art (leave empty to keep the current one)</label>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img id="er-art-img" alt="Cover art" style="width:64px;height:64px;border-radius:10px;object-fit:cover;background:#222">
+        <input id="er-art" type="file" accept="image/jpeg,image/png" onchange="erPickArt(this)" style="flex:1;min-width:180px"></div></div>
+      <div id="er-tracks"></div>
       <div class="fg"><label>Excluded Countries</label><input id="er-countries" type="text" placeholder="e.g. US, UK, CA — separate with commas"></div>
       <div class="fg"><label>Original Release Date (if a reissue)</label><input id="er-orig-date" type="date"></div>
       <div class="fg"><label>Playlist Pitch — Mood / Genre Tags</label><input id="er-pitch-mood" type="text"></div>
       <div class="fg"><label>Playlist Pitch — Why should a curator feature this?</label><textarea id="er-pitch-note"></textarea></div>
       <div class="fg" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="er-contentid" style="accent-color:var(--gold)"><label style="margin:0">Opt in to YouTube Content Protection</label></div>
       <div class="fg"><label>Credits & Details</label><textarea id="er-notes" style="min-height:100px" placeholder="Label, copyright, featured artist, remixer, language, explicit content, or anything else worth noting"></textarea></div>
-      <div style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">This edits the release's own details directly — separate from the split sheet or track files, which aren't changed here.</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">Changes apply to this release only. Audio files and the split sheet are not changed here.</div>
+      <div id="er-msg" role="alert" style="display:none;font-size:13px;line-height:1.6;margin-bottom:.75rem"></div>
       <button class="btn btn-gold" id="er-save-btn" style="width:100%;justify-content:center" onclick="saveReleaseEdits()"><i class="ti ti-device-floppy"></i> Save Changes</button>
     </div>
   </div>
@@ -14077,7 +14082,47 @@ function openEditReleaseModal(id){
   document.getElementById('er-pitch-note').value=r.pitch_note||'';
   document.getElementById('er-contentid').checked=!!r.content_id_opt_in;
   document.getElementById('er-notes').value=r.notes||'';
+  const job=_er={id,art:null,tracks:[],busy:false};
+  document.getElementById('er-art').value='';
+  document.getElementById('er-art-img').src=r.artwork_url||'';
+  document.getElementById('er-tracks').innerHTML='';
+  erSay('');
   document.getElementById('edit-release-overlay').classList.add('open');
+  erLoadTracks(job);
+}
+let _er=null;
+function erSay(text,bad){
+  const el=document.getElementById('er-msg');if(!el)return;
+  el.textContent=text||'';el.style.display=text?'block':'none';el.style.color=bad?'#ff8a80':'rgba(255,255,255,.7)';
+}
+// Track titles can be changed by the account owner only (the database does not let team members change tracks).
+async function erLoadTracks(job){
+  if(!user||activeAccountId()!==user.id)return;
+  const {data,error}=await sb.from('release_tracks').select('id,track_number,title').eq('release_id',job.id).order('track_number');
+  if(_er!==job)return;
+  if(error){erSay('The track titles could not be loaded. Close this and try again to change them.',true);return;}
+  job.tracks=data||[];
+  document.getElementById('er-tracks').innerHTML=job.tracks.map((t,i)=>'<div class="fg"><label for="er-t-'+i+'">Track '+(i+1)+' title</label><input id="er-t-'+i+'" type="text" maxlength="200" value="'+esc(t.title||'')+'"></div>').join('');
+}
+async function erPickArt(input){
+  const job=_er;if(!job)return;
+  const current=(_releaseMap[job.id]||{}).artwork_url||'';
+  const file=input.files&&input.files[0];job.art=null;
+  const preview=document.getElementById('er-art-img');preview.src=current;
+  if(!file){erSay('');return;}
+  const img=new Image(),url=URL.createObjectURL(file);
+  const ok=await new Promise(done=>{img.onload=()=>done(true);img.onerror=()=>done(false);img.src=url;});
+  const w=img.naturalWidth,h=img.naturalHeight;
+  let problem='';
+  if(!ok)problem='We could not open that picture. Save it as a JPG or PNG.';
+  else if(w!==h)problem='The cover must be square. This one is '+w+'×'+h+'px.';
+  else if(w<3000)problem='The cover must be at least 3000×3000px. This one is '+w+'×'+h+'px.';
+  const norm=problem?null:await wzArtNormalize(file,img);
+  if(!problem&&!norm)problem='We could not prepare that picture. Save it as a JPG or PNG.';
+  if(!problem){erSay('Checking this cover…');problem=await coverClash(norm.file,job.id);}
+  if(_er!==job||input.files[0]!==file){URL.revokeObjectURL(url);return;}
+  if(problem){input.value='';URL.revokeObjectURL(url);erSay(problem,true);return;}
+  job.art=norm;preview.src=url;erSay('');
 }
 function closeEditReleaseModal(){document.getElementById('edit-release-overlay').classList.remove('open');}
 async function saveReleaseEdits(){
@@ -14094,6 +14139,20 @@ async function saveReleaseEdits(){
       return;
     }
   }
+  const job=_er&&_er.id===id?_er:{id,art:null,tracks:[],busy:false};
+  if(job.busy)return;
+  // only titles that were actually changed are checked and saved, so an old title never blocks another correction
+  const retitled=[];
+  for(let i=0;i<job.tracks.length;i++){
+    const t=job.tracks[i],name=(document.getElementById('er-t-'+i)?.value||'').trim();
+    if(name===String(t.title||'').trim())continue;
+    const problem=trackTitleProblem(name);
+    if(problem){toast('Track '+(i+1)+' title: '+problem,'err');erSay('Track '+(i+1)+' title: '+problem,true);return;}
+    retitled.push({t,i,name});
+  }
+  const picked=document.getElementById('er-art')?.files?.[0];
+  if(picked&&!job.art){toast('The new cover is still being checked. Try again in a moment.','err');return;}
+  job.busy=true;
   const btn=document.getElementById('er-save-btn');
   if(btn){btn.disabled=true;btn.innerHTML='<span class="loader" style="width:14px;height:14px"></span> Saving…';}
   try{
@@ -14117,8 +14176,27 @@ async function saveReleaseEdits(){
       content_id_opt_in:document.getElementById('er-contentid').checked,
       notes:document.getElementById('er-notes').value.trim()||null
     };
-    const {error:updateErr}=await sb.from('releases').update(updatePayload).eq('id',id).eq('user_id',activeAccountId());
+    if(job.art){
+      erSay('Uploading the cover…');
+      const path=activeAccountId()+'/drafts/artwork_'+crypto.randomUUID()+'.'+job.art.ext;
+      const up=await sb.storage.from('artwork').upload(path,job.art.file,{contentType:job.art.type,upsert:true});
+      if(up.error)throw new Error('The cover did not upload: '+(up.error.message||'please try again.'));
+      updatePayload.artwork_url=sb.storage.from('artwork').getPublicUrl(path).data.publicUrl;
+    }
+    for(const w of retitled){
+      const {data:done,error}=await sb.from('release_tracks').update({title:w.name}).eq('id',w.t.id).eq('release_id',id).select('id');
+      if(error||!done||!done.length)throw new Error('Track '+(w.i+1)+' title could not be saved.');
+    }
+    // leave a line in the notes so the team can see what changed after it was sent
+    const changed=retitled.map(w=>'track '+(w.i+1)+' title was "'+String(w.t.title||'').replace(/\|/g,'/')+'"');
+    if(job.art)changed.push('new cover art');
+    if(changed.length){
+      const line='Changed by artist '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})+': '+changed.join(', ');
+      updatePayload.notes=[updatePayload.notes,line].filter(Boolean).join(' | ');
+    }
+    const {data:saved,error:updateErr}=await sb.from('releases').update(updatePayload).eq('id',id).eq('user_id',activeAccountId()).select('id');
     if(updateErr)throw updateErr;
+    if(!saved||!saved.length)throw new Error('Nothing was saved. Refresh and try again.');
     toast('Release updated','ok');
     closeEditReleaseModal();
     loadReleases();
@@ -14126,6 +14204,7 @@ async function saveReleaseEdits(){
     console.error('Save release edits error:',e);
     toast('Could not save changes: '+(e.message||'please try again.'),'err');
   }finally{
+    job.busy=false;
     if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-device-floppy"></i> Save Changes';}
   }
 }
