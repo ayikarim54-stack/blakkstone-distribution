@@ -41,7 +41,7 @@ function withTags(html, t) {
   h = setMeta(h, "property", "og:title", t.title);
   h = setMeta(h, "property", "og:description", t.desc);
   h = setMeta(h, "property", "og:url", t.url);
-  h = setMeta(h, "property", "og:type", "music.song");
+  h = setMeta(h, "property", "og:type", t.type || "music.song");
   h = setMeta(h, "property", "og:site_name", "Blakkstone Music");
   h = setMeta(h, "name", "twitter:title", t.title);
   h = setMeta(h, "name", "twitter:description", t.desc);
@@ -76,6 +76,22 @@ async function previewImage(u) {
 }
 
 const https = (u) => (typeof u === "string" && /^https:\/\//i.test(u) ? u : "");
+
+// The FAQ and legal pages: each names itself as the real address, matching the sitemap.
+const has = (q, k) => Object.prototype.hasOwnProperty.call(q, k);
+const INFO = {
+  faq: { query: "faq", title: "FAQ | Blakkstone Music", desc: "Answers about releasing your music with Blakkstone Music: plans, payments, stores and royalties." },
+  terms: { query: "legal=terms", title: "Terms of Service | Blakkstone Music", desc: "The terms for using Blakkstone Music distribution." },
+  privacy: { query: "legal=privacy", title: "Privacy Policy | Blakkstone Music", desc: "How Blakkstone Music collects, uses and protects your information." },
+};
+function infoTags(q) {
+  // Same order as the app: a release or artist in the link comes first, then the FAQ, then a legal page.
+  if (q.link || q.artist) return null;
+  const k = has(q, "faq") ? "faq" : q.legal ? (q.legal === "privacy" ? "privacy" : "terms") : "";
+  if (!k) return null;
+  const t = INFO[k];
+  return { title: t.title, desc: t.desc, url: `${SITE}/?${t.query}`, type: "website" };
+}
 
 async function tagsFor(q, p) {
   if (q.link && UUID.test(q.link)) {
@@ -150,7 +166,7 @@ module.exports = async (req, res) => {
   let html = p.html;
   try {
     const q = req.query || Object.fromEntries(new URL(req.url, SITE).searchParams);
-    const t = p.url && p.key ? await tagsFor(q, p) : null;
+    const t = infoTags(q) || (p.url && p.key ? await tagsFor(q, p) : null);
     if (t) html = withTags(p.html, t);
   } catch (e) { /* any problem: serve the plain page */ }
   res.statusCode = 200;

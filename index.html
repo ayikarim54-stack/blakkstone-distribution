@@ -3850,8 +3850,8 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         </nav>
         <nav class="lp-foot-col" aria-label="Legal">
           <h3>Legal</h3>
-          <a href="?legal=terms">Terms of Service</a>
-          <a href="?legal=privacy">Privacy Policy</a>
+          <a href="/?legal=terms">Terms of Service</a>
+          <a href="/?legal=privacy">Privacy Policy</a>
         </nav>
       </div>
       <div class="lp-foot-base">
@@ -3900,7 +3900,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <p class="au-forgot" id="forgot-pw-link" style="display:none"><button type="button" class="au-link" onclick="showAuth('forgot')">Forgot password?</button></p>
         </div>
         <button type="button" class="au-btn au-btn-gold" id="auth-btn" onclick="doAuth()">Create account</button>
-        <p class="au-terms" id="auth-terms">By signing up you agree to our <a href="?legal=terms" target="_blank" rel="noopener">Terms</a> and <a href="?legal=privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+        <p class="au-terms" id="auth-terms">By signing up you agree to our <a href="/?legal=terms" target="_blank" rel="noopener">Terms</a> and <a href="/?legal=privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
         <p class="au-foot" id="auth-foot">Have an account? <button type="button" class="au-link" onclick="toggleAuth()">Log in</button></p>
       </div>
     </div>
@@ -4865,13 +4865,13 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <!-- STREAM MANIPULATION WARNING -->
           <div class="wz-fake">
             <div class="wz-fake-t"><i class="ti ti-alert-triangle" aria-hidden="true"></i> A Note on Fake Streams &amp; Stream Farming</div>
-            <p class="wz-fake-p">Streams from bots, click farms, or paid "stream farming" services are actively detected by Spotify, Apple Music, and other stores. They earn <strong>zero royalties</strong> and are stripped from your public counts the moment they're caught — regardless of how they were generated. Stores can also fine distributors per flagged track, and those fines get passed on to the artist responsible. Severe or repeated cases can mean tracks or entire releases being pulled, and accounts being suspended or permanently terminated. Please only promote your music through genuine listeners. Full details are in our <a href="?legal=terms" target="_blank" onclick="event.stopPropagation()">Terms of Service</a>.</p>
+            <p class="wz-fake-p">Streams from bots, click farms, or paid "stream farming" services are actively detected by Spotify, Apple Music, and other stores. They earn <strong>zero royalties</strong> and are stripped from your public counts the moment they're caught — regardless of how they were generated. Stores can also fine distributors per flagged track, and those fines get passed on to the artist responsible. Severe or repeated cases can mean tracks or entire releases being pulled, and accounts being suspended or permanently terminated. Please only promote your music through genuine listeners. Full details are in our <a href="/?legal=terms" target="_blank" onclick="event.stopPropagation()">Terms of Service</a>.</p>
           </div>
 
           <div class="wz-card wz-terms" id="wz-terms-card">
             <label class="wz-check wz-check-top">
               <input type="checkbox" id="r-terms" onchange="this.closest('.wz-terms').classList.remove('wz-terms-error')">
-              <span>I confirm I own or have the rights to distribute this music, agree to Blakkstone Distribution's <a href="?legal=terms" target="_blank" onclick="event.stopPropagation()" style="color:var(--gold);text-decoration:underline">terms</a>, and confirm the royalty split above is correct.</span>
+              <span>I confirm I own or have the rights to distribute this music, agree to Blakkstone Distribution's <a href="/?legal=terms" target="_blank" onclick="event.stopPropagation()" style="color:var(--gold);text-decoration:underline">terms</a>, and confirm the royalty split above is correct.</span>
             </label>
           </div>
         </div>
@@ -6714,7 +6714,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <li>Your rights over your information, under Ghana's Data Protection Act</li>
       <li>The licence you give us to deliver your music, plus our rules on copyright complaints and the referral program</li>
     </ul>
-    <p class="tc-links"><a href="?legal=terms" target="_blank" rel="noopener">Read the Terms of Service</a><a href="?legal=privacy" target="_blank" rel="noopener">Read the Privacy Policy</a></p>
+    <p class="tc-links"><a href="/?legal=terms" target="_blank" rel="noopener">Read the Terms of Service</a><a href="/?legal=privacy" target="_blank" rel="noopener">Read the Privacy Policy</a></p>
     <div class="sd-actions">
       <button class="btn btn-outline" id="tc-out" onclick="document.getElementById('tc-overlay').classList.remove('open');logout()">Log out</button>
       <button class="btn btn-gold" id="tc-ok" onclick="acceptTerms()">I agree and continue</button>
@@ -13174,7 +13174,7 @@ function renderArtistPage(rows,overrideName,extra,ownPage){
   const tiles=rows.map(r=>{
     const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art" loading="lazy">':'<div class="apg-noart"><i class="ti ti-music"></i></div>';
     const d=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-    return '<a class="apg-card" href="?link='+esc(r.release_id)+'"><div class="apg-cover">'+art+'<span class="badge '+(bc[r.status]||'b-pending')+' apg-badge">'+esc(bl[r.status]||r.status)+'</span></div><div class="apg-t">'+esc(r.title||'')+'</div><div class="apg-d">'+esc(d)+'</div></a>';
+    return '<a class="apg-card" href="/?link='+esc(r.release_id)+'"><div class="apg-cover">'+art+'<span class="badge '+(bc[r.status]||'b-pending')+' apg-badge">'+esc(bl[r.status]||r.status)+'</span></div><div class="apg-t">'+esc(r.title||'')+'</div><div class="apg-d">'+esc(d)+'</div></a>';
   }).join('');
   // Press kit (b141): booking contact and press photos, only from the account's own public details.
   let kit='';

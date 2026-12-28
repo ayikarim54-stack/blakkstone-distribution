@@ -1,4 +1,14 @@
 {
+  "redirects": [
+    { "source": "/press", "destination": "/", "permanent": true },
+    { "source": "/press/:path*", "destination": "/", "permanent": true },
+    { "source": "/avatar", "destination": "/", "permanent": true },
+    { "source": "/avatar/:path*", "destination": "/", "permanent": true },
+    { "source": "/roster", "destination": "/", "permanent": true },
+    { "source": "/roster/:path*", "destination": "/", "permanent": true },
+    { "source": "/drafts", "destination": "/", "permanent": true },
+    { "source": "/drafts/:path*", "destination": "/", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/sitemap.xml",
