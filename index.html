@@ -7156,6 +7156,30 @@ const FORBIDDEN_TITLE_PHRASES=[
   {re:/\bproduced by\b/i, field:'Producer credits', hint:null},
   {re:/\bremix\b/i,   field:'Remixer artists',  hint:'r-has-remix'},
 ];
+// Track titles go to the stores as written, so file names and credits must not be in them.
+// Returns what is wrong, or '' when the title is fine. "With" is only a credit when it opens a bracket ("Dance With Me" is a song).
+function trackTitleProblem(name){
+  const t=String(name||'').trim();
+  if(!t)return 'Enter a title';
+  if(/\.(wav|mp3|flac|aiff?|m4a|aac|ogg)$/i.test(t))return 'Remove the file ending ('+t.match(/\.[a-z0-9]+$/i)[0]+')';
+  if(t.includes('_'))return 'Use spaces instead of underscores';
+  for(const rule of FORBIDDEN_TITLE_PHRASES){
+    const re=rule.field==='Featured artists'&&rule.re.test('with')?/[(\[]\s*with\b/i:rule.re;
+    const m=t.match(re);
+    if(m)return 'Remove "'+m[0].replace(/^[(\[]\s*/,'')+'" and put it in the '+rule.field+' field instead';
+  }
+  return '';
+}
+// A first guess at the title from the file name: "01_KwasiBistas-Shame_(Prod by X).wav" becomes "Shame".
+function trackTitleFromFile(fileName,artist){
+  const base=String(fileName||'').replace(/\.[^.]+$/,'');
+  let t=base.replace(/_+/g,' ').replace(/[(\[]\s*(prod\b|produced\b)[^)\]]*[)\]]?/ig,' ').replace(/\s[-–]?\s*(prod\.?\s+by|produced\s+by)\s.*$/i,' ').replace(/^\s*0\d[\s.)-]+/,'');
+  const key=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const dash=t.match(/^(.*?)\s*[-–]\s*(.+)$/);
+  if(dash&&key(artist)&&key(dash[1])===key(artist))t=dash[2];
+  t=t.replace(/\s+/g,' ').replace(/^[\s-]+|[\s-]+$/g,'');
+  return t||base;
+}
 function checkDuplicateTitle(input){
   const warnEl=document.getElementById('title-duplicate-warn');if(!warnEl)return;
   const title=(input.value||'').trim().toLowerCase();
@@ -14473,6 +14497,9 @@ async function openDistributionModal(releaseId){
       }
     }catch(e){console.warn('Collaboration lookup failed',e);}
 
+    const badTitles=(tracks||[]).map(t=>({t,why:trackTitleProblem(t.title)})).filter(x=>x.why);
+    const titleHtml=badTitles.length?note('warn','ti-alert-triangle','<b>Fix before delivering to stores</b>'+badTitles.map(x=>'<span>Track '+x.t.track_number+' "'+esc(x.t.title)+'": '+esc(x.why)+'</span>').join('')):'';
+
     body.innerHTML=
       '<div class="axm-rel">'+cover
         +'<div class="axm-rel-t"><h4>'+esc(release.title)+'</h4>'
@@ -14485,6 +14512,7 @@ async function openDistributionModal(releaseId){
         +'</div>'
       +'</div>'
       +distDecisionHtml(release)
+      +titleHtml
       +((release.excluded_countries||release.original_release_date)?note('warn','ti-world-off',
         (release.excluded_countries?'<b>Excluded countries: '+esc(release.excluded_countries)+'</b>':'')
         +(release.original_release_date?'<b>Previously released — original date: '+longDate(release.original_release_date)+'</b>':'')):'')
@@ -15558,6 +15586,9 @@ function validateStep(step){
     wizTracks.forEach((t,i)=>{
       const m=t.meta||{};
       const trackLabel=t.name||('Track '+(i+1));
+      const titleProblem=trackTitleProblem(t.name);
+      if(titleProblem)
+        errors.push({fieldId:'tmc-name-'+t.id, label:'Track '+(i+1)+' title: '+titleProblem});
       if(!featOk(m.feat))
         errors.push({fieldId:'tmc-feat-'+t.id, label:'Featured artist names on "'+trackLabel+'" can\'t be only numbers or symbols'});
       if(!m.producer?.trim())
@@ -15895,9 +15926,8 @@ async function addTrack(file){
     return;
   }
   const id=Date.now()+'_'+Math.random().toString(36).slice(2,6);
-  const cleanName=file.name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' ').replace(/\b\w/g,l=>l.toUpperCase());
   // Push immediately so UI updates
-  const track={id,file,name:file.name.replace(/\.[^.]+$/,''),size:file.size,uploading:true,url:null,duration:null};
+  const track={id,file,name:trackTitleFromFile(file.name,getSelectedPrimaryArtist()||profile?.artist_name),size:file.size,uploading:true,url:null,duration:null};
   wizTracks.push(track);
   renderTrackList();renderTracklistDetails();
   audioQualityStart(track);
