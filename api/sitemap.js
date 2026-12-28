@@ -33,7 +33,7 @@ async function liveRows() {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 5000);
   try {
-    const r = await fetch(`${p.url}/rest/v1/public_artist_releases?status=eq.live&select=artist_id,release_id,release_date&order=release_date.desc&limit=5000`,
+    const r = await fetch(`${p.url}/rest/v1/public_artist_releases?status=eq.live&select=artist_id,artist_name,release_id,release_date&order=release_date.desc&limit=5000`,
       { headers: { apikey: p.key, Authorization: `Bearer ${p.key}` }, signal: ctl.signal });
     if (!r.ok) throw new Error("lookup " + r.status);
     const rows = await r.json();
@@ -41,7 +41,39 @@ async function liveRows() {
   } finally { clearTimeout(timer); }
 }
 
-function build(rows) {
+// Extra artists under Artist+ and Label accounts have their own page (?artist=account&name=…). Without them the
+// sitemap would list only each account's main artist. A failure here leaves the rest of the sitemap as it is.
+async function rosterRows() {
+  const p = supabase();
+  const get = async (q) => {
+    const r = await fetch(`${p.url}/rest/v1/${q}`, { headers: { apikey: p.key, Authorization: `Bearer ${p.key}` }, signal: AbortSignal.timeout(5000) });
+    if (!r.ok) throw new Error("lookup " + r.status);
+    return r.json();
+  };
+  const [releases, profiles] = await Promise.all([
+    get("public_release_artists?select=release_id,artist_id,artist_key&limit=5000"),
+    get("public_roster_profiles?select=artist_id,name_key,name&limit=5000"),
+  ]);
+  return { releases, profiles };
+}
+
+function rosterUrls(rows, roster) {
+  if (!roster) return [];
+  const live = new Map(rows.map((r) => [String(r.release_id), r]));
+  const names = new Map((roster.profiles || []).map((a) => [`${a.artist_id}|${a.name_key}`, String(a.name || "").trim()]));
+  const out = new Map();
+  for (const x of roster.releases || []) {
+    const r = live.get(String(x.release_id));
+    if (!r || !ARTIST_ID.test(String(x.artist_id || ""))) continue;
+    const name = names.get(`${x.artist_id}|${x.artist_key}`);
+    if (!name || x.artist_key === String(r.artist_name || "").trim().toLowerCase()) continue;
+    const loc = `${SITE}/?artist=${encodeURIComponent(x.artist_id)}&name=${encodeURIComponent(name)}`;
+    out.set(loc, { loc, changefreq: "weekly", priority: "0.7" });
+  }
+  return [...out.values()];
+}
+
+function build(rows, roster) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = BASIC.slice();
   const artists = new Map();
@@ -60,6 +92,7 @@ function build(rows) {
     const d = day(r.release_date);
     urls.push({ loc: `${SITE}/?link=${id}`, changefreq: "monthly", priority: "0.6", lastmod: d && d <= today ? d : "" });
   }
+  urls.push(...rosterUrls(rows, roster));
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + urls.map((u) => `  <url><loc>${xmlEsc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}<changefreq>${u.changefreq}</changefreq><priority>${u.priority}</priority></url>`).join("\n")
     + "\n</urlset>\n";
@@ -68,9 +101,11 @@ function build(rows) {
 module.exports = async (req, res) => {
   let rows = [];
   try { rows = await liveRows(); } catch (e) { rows = []; }
+  let roster = null;
+  try { if (rows.length) roster = await rosterRows(); } catch (e) { roster = null; }
   res.statusCode = 200;
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-  res.end(build(rows));
+  res.end(build(rows, roster));
 };
 module.exports._build = build;

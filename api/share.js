@@ -93,6 +93,30 @@ function infoTags(q) {
   return { title: t.title, desc: t.desc, url: `${SITE}/?${t.query}`, type: "website" };
 }
 
+// An extra artist under an Artist+ or Label account: their own releases, photo and address (the same ones their page shows).
+async function rosterTags(id, asked, key, list, p) {
+  const where = `artist_id=eq.${encodeURIComponent(id)}`;
+  const owned = await rest(p, `public_release_artists?${where}&artist_key=eq.${encodeURIComponent(key)}&select=release_id`);
+  const ids = new Set((owned || []).map((r) => r.release_id));
+  const mine = list.filter((r) => ids.has(r.release_id));
+  if (!mine.length) return null;
+  let a = null;
+  try {
+    const prof = await rest(p, `public_roster_profiles?${where}&name_key=eq.${encodeURIComponent(key)}&select=name,bio,avatar_url&limit=1`);
+    a = (prof && prof[0]) || null;
+  } catch (e) { a = null; }
+  const name = String((a && a.name) || asked).trim();
+  const bio = a ? String(a.bio || "").trim() : "";
+  const listen = `${mine.length} ${mine.length === 1 ? "release" : "releases"}, including “${mine[0].title}”.`;
+  return {
+    title: clip(`${name} on Blakkstone Music`, 90),
+    desc: clip(bio || `Listen to ${name}: ${listen}`, 200),
+    url: `${SITE}/?artist=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}`,
+    image: await previewImage(https(a && a.avatar_url) || https(mine[0].artwork_url)),
+    alt: clip(`${name} on Blakkstone Music`, 120),
+  };
+}
+
 async function tagsFor(q, p) {
   if (q.link && UUID.test(q.link)) {
     const rows = await rest(p, `public_release_links?id=eq.${q.link}&select=title,artist,artwork_url,status,genre&limit=1`);
@@ -109,7 +133,7 @@ async function tagsFor(q, p) {
     };
   }
   if (q.artist && ARTIST_ID.test(q.artist)) {
-    const rows = await rest(p, `public_artist_releases?artist_id=eq.${encodeURIComponent(q.artist)}&select=artist_name,avatar_url,artwork_url,title,status&order=release_date.desc&limit=50`);
+    const rows = await rest(p, `public_artist_releases?artist_id=eq.${encodeURIComponent(q.artist)}&select=release_id,artist_name,avatar_url,artwork_url,title,status&order=release_date.desc&limit=50`);
     const list = (rows || []).filter((r) => r.status !== "rejected" && r.status !== "takendown");
     if (!list.length) {
       // A paid artist with no release yet still has a page: use their name, photo and bio.
@@ -127,6 +151,8 @@ async function tagsFor(q, p) {
         alt: clip(`${pname} on Blakkstone Music`, 120),
       };
     }
+    const key = String(q.name || "").trim().toLowerCase();
+    if (key && key !== String(list[0].artist_name || "").trim().toLowerCase()) return rosterTags(q.artist, String(q.name).trim(), key, list, p);
     const name = (q.name && String(q.name).trim()) || list[0].artist_name || "";
     if (!name) return null;
     // A label account's link names one of its artists: count only that artist's releases (as the page does).
