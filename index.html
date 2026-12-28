@@ -1307,6 +1307,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
 :is(#page-admin,.axm) .ax-wait{display:block;white-space:normal;max-width:230px;margin-top:2px;font-size:12.5px;font-weight:600;color:var(--ax-t3)}
 :is(#page-admin,.axm) .ax-wait.hot{color:#f87171}
 :is(#page-admin,.axm) .ax-wait.ok{color:#d4af37}
+:is(#page-admin,.axm) .ax-flags{margin:4px 0 0;padding:0 0 0 14px;max-width:320px;white-space:normal;font-size:12.5px;line-height:1.45;color:#fbbf24;overflow-wrap:anywhere}
 :is(#page-admin,.axm) .axm-keys{margin:10px 0 0;font-size:12.5px;color:var(--ax-t3)}
 :is(#page-admin,.axm) .axm-keys kbd{font:600 11px/1 'Inter',sans-serif;padding:2px 6px;border:1px solid var(--ax-line2);border-radius:5px;color:var(--ax-t2)}
 :is(#page-admin,.axm) .ax-btn.armed{outline:2px solid #d4af37;outline-offset:2px}
@@ -17612,10 +17613,10 @@ function axChips(kind){
   const c=AX_FILTERS[kind];const box=document.getElementById(c.chips);if(!box)return;
   const cur=document.getElementById(c.sel)?.value||'';
   const list=c.list()||[];const n={};list.forEach(x=>{const k=c.key(x);n[k]=(n[k]||0)+1;});
-  const chip=(val,label,count)=>'<button type="button" class="ax-chip" aria-pressed="'+(cur===val&&!(kind==='rel'&&_relDue))+'" onclick="axSetFilter(\''+kind+'\',\''+val+'\')">'+esc(label)+' <b>'+count+'</b></button>';
+  const chip=(val,label,count)=>'<button type="button" class="ax-chip" aria-pressed="'+(cur===val&&!(kind==='rel'&&(_relDue||_relFlagOnly)))+'" onclick="axSetFilter(\''+kind+'\',\''+val+'\')">'+esc(label)+' <b>'+count+'</b></button>';
   box.innerHTML=chip('','All',list.length)+c.order.map(k=>chip(k,c.label[k],n[k]||0)).join('')+(kind==='rel'?axDueChipsHtml():'');
 }
-function axSetFilter(kind,val){const c=AX_FILTERS[kind];const s=document.getElementById(c.sel);if(!s)return;s.value=val;if(kind==='rel')_relDue='';c.fn();}
+function axSetFilter(kind,val){const c=AX_FILTERS[kind];const s=document.getElementById(c.sel);if(!s)return;s.value=val;if(kind==='rel'){_relDue='';_relFlagOnly=false;}c.fn();}
 // "3 selected" bar above the releases and payouts tables
 function axSyncBulk(kind){
   const cb=kind==='rel'?'.rel-cb':'.payout-cb';
@@ -18720,14 +18721,79 @@ async function loadAdminReleases(){
   tbody.innerHTML=axLoadRow(9);
   const [{data:releases,error},{data:profiles}]=await Promise.all([
     sb.from('releases').select('*').order('submitted_at',{ascending:false}),
-    sb.from('profiles').select('id,full_name,artist_name,email,account_id')
+    sb.from('profiles').select('id,full_name,artist_name,email,account_id,status_flag')
   ]);
   if(error){tbody.innerHTML=axMsgRow(9,'Error: '+error.message,true);return;}
   if(!releases||!releases.length){tbody.innerHTML=axMsgRow(9,'No releases yet.');return;}
   const profMap={};(profiles||[]).forEach(p=>{profMap[p.id]=p;});
   const data=releases.map(r=>({...r,profiles:profMap[r.user_id]||null}));
   try{const {data:fl}=await sb.from('release_copyright_checks').select('release_id').eq('status','match');_ccFlagged=new Set((fl||[]).map(x=>x.release_id));}catch(e){_ccFlagged=new Set();}
+  _relFlags=new Map();
   allReleasesCache=data;filterReleases();
+  loadReviewFlags(data);
+}
+// ── REVIEW FLAGS: problems on releases that have not gone out yet, shown in the admin list without opening each one ──
+let _relFlags=new Map(),_relFlagOnly=false,_relFlagRun=0;
+const FLAG_STATUSES=['pending','review','approved'];
+function reviewFlags(r,tracks){
+  const out=[];
+  if(!FLAG_STATUSES.includes(r.status))return out;
+  if(r.profiles?.status_flag==='blocked')out.push('This account is blocked');
+  if(_ccFlagged.has(r.id))out.push('The audio check found a match');
+  const names=[r.artist,...blkCoList(r.co_artists)];
+  const titles=[{label:'Release title',v:r.title},...tracks.map(t=>({label:'Track '+t.track_number+' title',v:t.title}))];
+  for(const t of titles){
+    const why=trackTitleProblem(t.v,names);
+    if(why){out.push(t.label+' "'+(t.v||'')+'": '+why);break;}
+  }
+  if(!r.artwork_url)out.push('No cover art');
+  if(tracks.length?tracks.some(t=>!t.audio_url):!r.audio_url)out.push('An audio file is missing');
+  if(r.original_release_date&&!r.isrc&&!tracks.some(t=>t.isrc))out.push('Released before: get the old ISRC before sending it out');
+  const d=axDaysUntil(r.release_date);
+  if(d!==null&&d>180)out.push('Release date is more than 6 months away: check the year');
+  return out;
+}
+async function loadReviewFlags(data){
+  const run=++_relFlagRun;
+  const open=data.filter(r=>FLAG_STATUSES.includes(r.status));
+  const byRel={};
+  try{
+    for(let i=0;i<open.length;i+=100){
+      const {data:t,error}=await sb.from('release_tracks').select('release_id,track_number,title,audio_url,isrc').in('release_id',open.slice(i,i+100).map(r=>r.id)).order('track_number');
+      if(error)throw error;
+      (t||[]).forEach(x=>{(byRel[x.release_id]=byRel[x.release_id]||[]).push(x);});
+    }
+  }catch(e){console.error('Review flags: could not read the tracks:',e);}
+  if(run!==_relFlagRun)return;
+  const flags=new Map();
+  open.forEach(r=>{const f=reviewFlags(r,byRel[r.id]||[]);if(f.length)flags.set(r.id,f);});
+  _relFlags=flags;filterReleases();
+  // covers are compared last: the pictures take longer to load than everything above
+  for(const r of open){
+    if(!r.artwork_url)continue;
+    const others=data.filter(o=>o.id!==r.id&&o.user_id===r.user_id&&o.artwork_url&&o.status!=='rejected'&&o.status!=='takendown');
+    if(!others.length)continue;
+    try{
+      const mine=await coverSig(r.artwork_url);if(!mine)continue;
+      const same=[];
+      for(const o of others){const sig=await coverSig(o.artwork_url);if(sig&&coverSame(mine,sig))same.push('"'+o.title+'"');}
+      if(run!==_relFlagRun)return;
+      if(same.length){
+        flags.set(r.id,[...(flags.get(r.id)||[]),'Same cover art as '+same.slice(0,3).join(', ')+(same.length>3?' and '+(same.length-3)+' more':'')]);
+        filterReleases();
+      }
+    }catch(e){console.error('Review flags: cover check failed:',e);}
+  }
+}
+function axFlagsHtml(r){
+  const f=_relFlags.get(r.id);
+  if(!f||!FLAG_STATUSES.includes(r.status))return '';
+  return '<ul class="ax-flags">'+f.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+}
+function axToggleFlagged(){
+  _relFlagOnly=!_relFlagOnly;
+  if(_relFlagOnly){_relDue='';const s=document.getElementById('rel-status-filter');if(s)s.value='';}
+  filterReleases();
 }
 function renderAdminReleases(data){
   const tbody=document.getElementById('admin-tbody');if(!tbody)return;
@@ -18741,7 +18807,7 @@ function renderAdminReleases(data){
     const ttl=esc(r.title||'');
     return '<tr>'
       +'<td class="ax-c-sel"><input type="checkbox" class="ax-cb rel-cb" data-id="'+r.id+'" aria-label="Select '+ttl+'" onchange="axSyncBulk(\'rel\')"></td>'
-      +'<td class="ax-c-main" data-l="Release"><div class="ax-rel ax-rel-open" role="button" tabindex="0" aria-label="Review '+ttl+'" onclick="openDistributionModal(\''+r.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openDistributionModal(\''+r.id+'\')}">'+cover+'<div class="ax-who"><b>'+esc(r.title)+(r.is_priority?'<span class="ax-tag"><i class="ti ti-bolt"></i> PRIORITY</span>':'')+'</b><span class="ax-by">'+esc(pName)+' · <span class="ax-id">'+esc(accId)+'</span></span>'+((r.genre||note)?'<small>'+esc(r.genre||'')+(r.genre&&note?' · ':'')+(note?'Note: '+esc(note):'')+'</small>':'')+'</div></div></td>'
+      +'<td class="ax-c-main" data-l="Release"><div class="ax-rel ax-rel-open" role="button" tabindex="0" aria-label="Review '+ttl+'" onclick="openDistributionModal(\''+r.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openDistributionModal(\''+r.id+'\')}">'+cover+'<div class="ax-who"><b>'+esc(r.title)+(r.is_priority?'<span class="ax-tag"><i class="ti ti-bolt"></i> PRIORITY</span>':'')+'</b><span class="ax-by">'+esc(pName)+' · <span class="ax-id">'+esc(accId)+'</span></span>'+((r.genre||note)?'<small>'+esc(r.genre||'')+(r.genre&&note?' · ':'')+(note?'Note: '+esc(note):'')+'</small>':'')+axFlagsHtml(r)+'</div></div></td>'
       +'<td data-l="Status"><select class="ax-pillsel" data-s="'+esc(r.status||'')+'" aria-label="Status of '+ttl+'" onchange="updateStatus(\''+r.id+'\',this.value,this)">'+axOpts(AX_REL_LABEL,r.status)+'</select></td>'
       +'<td data-l="Dates"><div class="ax-dates"><span><small>Submitted</small>'+sub+'</span><span><small>Release</small>'+rd+'</span>'+axWaitHtml(r)+'</div></td>'
       +'<td class="r" data-l="Streams"><input type="number" class="ax-in ax-num" value="'+(r.streams||0)+'" min="0" aria-label="Streams for '+ttl+'" onchange="updateField(\''+r.id+'\',\'streams\',this.value)"></td>'
@@ -18763,6 +18829,7 @@ function filterReleases(){
   if(q) data=data.filter(r=>(r.title||'').toLowerCase().includes(q)||(r.artist||'').toLowerCase().includes(q)||((r.profiles?.artist_name||r.profiles?.full_name||'')).toLowerCase().includes(q));
   if(st) data=data.filter(r=>r.status===st);
   if(_relDue) data=data.filter(r=>axRelDue(r)===_relDue);
+  if(_relFlagOnly) data=data.filter(r=>FLAG_STATUSES.includes(r.status)&&_relFlags.has(r.id));
   const sort=document.getElementById('rel-sort')?.value||'new';
   if(sort!=='new'){
     const t=v=>{const n=v?new Date(v).getTime():NaN;return isNaN(n)?Infinity:n;};   // no date sorts last
@@ -18916,13 +18983,16 @@ let _relDue='';
 let _relOrderIds=[];
 function axSetDue(v){
   _relDue=(_relDue===v)?'':v;
+  _relFlagOnly=false;
   const s=document.getElementById('rel-status-filter');if(s)s.value='';
   filterReleases();
 }
 function axDueChipsHtml(){
   const list=allReleasesCache||[];let risk=0,soon=0;list.forEach(r=>{const k=axRelDue(r);if(k==='risk')risk++;else if(k==='soon')soon++;});
   const chip=(v,label,n)=>'<button type="button" class="ax-chip due" aria-pressed="'+(_relDue===v)+'" onclick="axSetDue(\''+v+'\')">'+label+' <b>'+n+'</b></button>';
-  return chip('risk','Due soon, not reviewed',risk)+chip('soon','Going live within 7 days',soon);
+  const flagged=list.filter(r=>FLAG_STATUSES.includes(r.status)&&_relFlags.has(r.id)).length;
+  return chip('risk','Due soon, not reviewed',risk)+chip('soon','Going live within 7 days',soon)
+    +'<button type="button" class="ax-chip due" aria-pressed="'+_relFlagOnly+'" onclick="axToggleFlagged()">Needs a look <b>'+flagged+'</b></button>';
 }
 // Review-panel keys: A approve (press twice, so one stray key never e-mails an artist), R send back, N next waiting release, P previous.
 let _distCur=null,_distArm=null,_distArmTimer=null;
