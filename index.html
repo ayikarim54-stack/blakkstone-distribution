@@ -6787,6 +6787,17 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
   </div>
 </div>
 
+<!-- A NOTICE FOR ONE ACCOUNT: written by the team, shown on a few visits, then never again -->
+<div class="overlay" id="un-overlay" role="dialog" aria-modal="true" aria-labelledby="un-h">
+  <div class="sd-card" style="text-align:left">
+    <h3 id="un-h"></h3>
+    <p class="sd-lead" id="un-body" style="margin-top:.5rem;white-space:pre-line"></p>
+    <div class="sd-actions">
+      <button class="btn btn-gold" id="un-ok" onclick="closeUserNotice()">Got it</button>
+    </div>
+  </div>
+</div>
+
 <!-- PAYSTACK MODAL -->
 <div class="overlay" id="pay-overlay">
   <div class="pay-modal">
@@ -7869,6 +7880,7 @@ async function loadProfile(u){
   maybeSendSignupEmailsAfterConfirm(u,data);
   setTimeout(()=>{try{retryPendingPayment();}catch(e){}},2500);
   setTimeout(maybeShowTermsPrompt,1200);
+  setTimeout(maybeShowUserNotice,1800);
   claimReferralIfAny(); // attaches a referral link this person arrived with (never blocks sign-in)
   const adminNow=isAdmin();
   // Real enforcement: a genuinely lapsed paid plan reverts to Free before any access decision is made.
@@ -22105,7 +22117,30 @@ function maybeShowTermsPrompt(){
 function acceptTerms(){
   recordTermsAccepted();
   const o=document.getElementById('tc-overlay');if(o)o.classList.remove('open');
+  maybeShowUserNotice();
 }
+// ── A NOTICE FOR THIS ACCOUNT ──────────────────────────────────────────────────
+// The team can leave a short notice for one account. It pops up once per visit until it has been shown max_shows times.
+async function maybeShowUserNotice(){
+  try{
+    if(!user||!profile)return;
+    if(sessionStorage.getItem('_adminOriginalSession'))return;   // an admin looking at someone's account must not use up a showing
+    const box=document.getElementById('un-overlay');
+    if(!box||box.classList.contains('open')||document.getElementById('tc-overlay')?.classList.contains('open'))return;
+    const {data,error}=await sb.from('user_notices').select('id,title,body,shows,max_shows,expires_at').eq('user_id',user.id).order('created_at');
+    if(error||!Array.isArray(data))return;
+    const n=data.find(x=>x.shows<x.max_shows&&(!x.expires_at||new Date(x.expires_at)>new Date())&&!sessionStorage.getItem('blk_notice_'+x.id));
+    if(!n)return;
+    sessionStorage.setItem('blk_notice_'+n.id,'1');
+    document.getElementById('un-h').textContent=n.title;
+    document.getElementById('un-body').textContent=n.body;
+    box.classList.add('open');
+    setTimeout(()=>{try{document.getElementById('un-ok')?.focus();}catch(e){}},50);
+    const {error:seenErr}=await sb.rpc('blk_notice_seen',{p_id:n.id});
+    if(seenErr)console.error('Could not count the notice:',seenErr);
+  }catch(e){console.error('Notice check failed (continuing):',e);}
+}
+function closeUserNotice(){document.getElementById('un-overlay')?.classList.remove('open');}
 // ── PUBLIC PAGE DETAILS (bio and social links shown on the artist's public page) ──
 const PP_FIELDS=['instagram','tiktok','twitter','youtube','spotify','apple_music','audiomack','boomplay'];
 const PP_KIT=['location','genre','booking_email','booking_whatsapp'];   // press kit details (b141)
