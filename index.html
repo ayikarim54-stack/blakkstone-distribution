@@ -4670,6 +4670,22 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                   <label class="wz-radio"><input type="radio" name="artist-type" value="various"><span>Compilation / Various Artists</span></label>
                 </div>
               </fieldset>
+              <div class="wz-opt" id="wz-collab-card">
+                <label class="wz-check"><input type="checkbox" id="r-has-co" onchange="wzCollabSync()"><span>Add another main artist</span></label>
+                <div id="r-co-wrap" style="display:none">
+                  <div class="fg"><label for="r-co">Other Main Artist</label><input id="r-co" type="text" maxlength="120" placeholder="Their artist name. Separate with commas"></div>
+                  <p class="wz-hint">Stores will show you both as main artists, not as a feature. They do not need a Blakkstone account or plan.</p>
+                  <label class="wz-check"><input type="checkbox" id="r-collab-on" onchange="wzCollabSync()"><span>They use Blakkstone: share this release with them and split the earnings</span></label>
+                  <div id="r-collab-wrap" style="display:none">
+                    <p class="wz-hint">Once they accept, it shows on their dashboard and artist page too. You stay in charge of the release.</p>
+                    <div class="collab-fields">
+                      <label class="collab-f collab-f-mail"><span>Their email on Blakkstone</span><input type="email" id="r-collab-email" autocomplete="off" placeholder="artist@example.com"></label>
+                      <label class="collab-f collab-f-pct"><span>Their share (%)</span><input type="number" id="r-collab-pct" min="1" max="99" step="0.01" value="50" oninput="wzCollabSync()"></label>
+                    </div>
+                    <p class="wz-hint" id="r-collab-sum" aria-live="polite"></p>
+                  </div>
+                </div>
+              </div>
               <div class="wz-opt">
                 <label class="wz-check"><input type="checkbox" id="r-has-feat" onchange="document.getElementById('r-feat-wrap').style.display=this.checked?'block':'none'"><span>Add Featured artists</span></label>
                 <div id="r-feat-wrap" style="display:none"><div class="fg"><label for="r-feat">Featured Artists</label><input id="r-feat" type="text" placeholder="Separate with commas"></div></div>
@@ -4856,20 +4872,6 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           </div>
           <div class="wz-card wz-ready" id="wz-ready" aria-live="polite"></div>
           <div id="review-content"></div>
-
-          <!-- COLLABORATION WITH ANOTHER BLAKKSTONE ARTIST -->
-          <div class="wz-card" id="wz-collab-card">
-            <div class="wz-card-h"><span class="wz-ico"><i class="ti ti-users" aria-hidden="true"></i></span><h3>Collaboration</h3><span class="wz-opt-tag">optional</span></div>
-            <label class="wz-check"><input type="checkbox" id="r-collab-on" onchange="wzCollabSync()"><span>This is a joint release with another artist who uses Blakkstone</span></label>
-            <div id="r-collab-wrap" style="display:none">
-              <p class="wz-hint">It will show on both of your dashboards and artist pages once they accept. You stay in charge of the release. Do not also add them as a featured artist.</p>
-              <div class="collab-fields">
-                <label class="collab-f collab-f-mail"><span>Their email on Blakkstone</span><input type="email" id="r-collab-email" autocomplete="off" placeholder="artist@example.com"></label>
-                <label class="collab-f collab-f-pct"><span>Their share (%)</span><input type="number" id="r-collab-pct" min="1" max="99" step="0.01" value="50" oninput="wzCollabSync()"></label>
-              </div>
-              <p class="wz-hint" id="r-collab-sum" aria-live="polite"></p>
-            </div>
-          </div>
 
           <!-- SPLIT-SHEET MECHANICS -->
           <div class="wz-card" id="wz-split-card">
@@ -9075,7 +9077,7 @@ function releaseGridCard(r){
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
   const reasonHint=needsAttention?'<div class="rg-attn"><i class="ti ti-alert-circle"></i> Tap to see why</div>':(relNeedsFile(r)?'<div class="rg-attn"><i class="ti ti-alert-circle"></i> New audio file needed</div>':'');
   const dt=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-  return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span>'+relCopyBtn(r,'rg-copy')+'</div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(r.artist)+'</div><div class="rg-foot">'+(dt?'<span><i class="ti ti-calendar"></i> '+esc(dt)+'</span>':'')+'<span><i class="ti ti-chart-bar"></i> '+(r.streams||0).toLocaleString()+' streams</span></div>'+relProgress(r)+'</div>'+reasonHint+'</div>';
+  return '<div class="rg-card" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge '+bc+'">'+bl+'</span>'+relCopyBtn(r,'rg-copy')+'</div><div class="rg-info"><div class="rg-title">'+esc(r.title)+'</div><div class="rg-meta">'+esc(blkMain(r))+'</div><div class="rg-foot">'+(dt?'<span><i class="ti ti-calendar"></i> '+esc(dt)+'</span>':'')+'<span><i class="ti ti-chart-bar"></i> '+(r.streams||0).toLocaleString()+' streams</span></div>'+relProgress(r)+'</div>'+reasonHint+'</div>';
 }
 // Where a submitted release is on its way to the stores: Submitted → In review → Approved → Live. Shown on in-progress releases only
 // (the same four steps as the Overview's next-release tracker).
@@ -9100,7 +9102,7 @@ function releaseRow(r){
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
   const reasonHint=needsAttention?'<div style="font-size:11px;color:#f87171;margin-top:2px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-circle" style="font-size:12px"></i> Tap for details</div>':(relNeedsFile(r)?'<div style="font-size:11px;color:#fbbf24;margin-top:2px;display:flex;align-items:center;gap:4px"><i class="ti ti-alert-circle" style="font-size:12px"></i> New audio file needed</div>':'');
   const streamsDisplay='<div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:700;color:#fff">'+(r.streams||0).toLocaleString()+'</div><div style="font-size:11px;color:rgba(255,255,255,.3)">streams</div></div>';
-  return '<div class="rr" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="r-art">'+art+'</div><div class="r-info"><div class="r-title">'+esc(r.title)+'</div><div class="r-meta">'+esc(r.artist)+' · '+esc(r.genre||'')+' · '+d+'</div>'+relProgress(r)+reasonHint+'</div>'+streamsDisplay+'<span class="badge '+bc+'">'+bl+'</span>'+relCopyBtn(r,'rr-copy')+'<i class="ti ti-chevron-right" style="color:rgba(255,255,255,.2);font-size:16px;flex-shrink:0"></i></div>';
+  return '<div class="rr" onclick="openReleaseFromCard(\''+r.id+'\')"><div class="r-art">'+art+'</div><div class="r-info"><div class="r-title">'+esc(r.title)+'</div><div class="r-meta">'+esc(blkMain(r))+' · '+esc(r.genre||'')+' · '+d+'</div>'+relProgress(r)+reasonHint+'</div>'+streamsDisplay+'<span class="badge '+bc+'">'+bl+'</span>'+relCopyBtn(r,'rr-copy')+'<i class="ti ti-chevron-right" style="color:rgba(255,255,255,.2);font-size:16px;flex-shrink:0"></i></div>';
 }
 async function resumeDraftFromMusic(draftId){
   goPage('submit',null);
@@ -9264,7 +9266,7 @@ function filterReleasesCombined(){
   else if(s==='takendown')filtered=filtered.filter(r=>r.status==='takendown');
   if(relFilterState.genre)filtered=filtered.filter(r=>r.genre===relFilterState.genre);
   if(relFilterState.artist)filtered=filtered.filter(r=>r.artist===relFilterState.artist);
-  if(relFilterState.search)filtered=filtered.filter(r=>(r.title||'').toLowerCase().includes(relFilterState.search)||(r.artist||'').toLowerCase().includes(relFilterState.search));
+  if(relFilterState.search)filtered=filtered.filter(r=>(r.title||'').toLowerCase().includes(relFilterState.search)||blkMain(r).toLowerCase().includes(relFilterState.search));
   filtered=sortReleases(filtered,relFilterState.sort);
   // Drafts are display-only, never added to allRelData, and always pinned to the very top of page 1
   let draftItems=[];
@@ -10132,7 +10134,7 @@ function openReleaseModal(r,updateUrl){
   const artDlBtn=document.getElementById('rel-modal-artwork-download-btn');
   if(artDlBtn) artDlBtn.style.display=r.artwork_url?'flex':'none';
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
-  set('rel-modal-title',r.title||'—');set('rel-modal-artist',r.artist||'—');
+  set('rel-modal-title',r.title||'—');set('rel-modal-artist',blkMain(r)||'—');
   const gp=document.getElementById('rel-modal-genre-pill');if(gp) gp.textContent=r.genre||'';
   const pb=document.getElementById('rel-modal-priority-badge');
   if(pb) pb.innerHTML=r.is_priority?'<span style="font-size:11px;font-weight:700;color:var(--black);background:var(--gold);padding:3px 9px;border-radius:20px"><i class="ti ti-bolt"></i> PRIORITY</span>':'';
@@ -11438,9 +11440,36 @@ async function collabReinvite(releaseId,key){
     await collabAfterChange();
   }finally{_collabBusy=false;}
 }
-// Submit wizard: the collaboration box replaces the split sheet (one way of sharing money per release).
-function wzCollabOn(){return !!document.getElementById('r-collab-on')?.checked;}
+// Every main artist on a release, as stores should show them: "Ama A & Kojo B".
+function blkCoList(v){return String(v||'').split(',').map(x=>x.trim()).filter(Boolean);}
+function blkMain(r){return [r&&r.artist,...blkCoList(r&&r.co_artists)].filter(Boolean).join(' & ');}
+function wzCo(){return document.getElementById('r-has-co')?.checked?blkCoList(document.getElementById('r-co')?.value).join(', '):'';}
+function wzCoSet(on,names){
+  const c=document.getElementById('r-has-co'),i=document.getElementById('r-co');
+  if(c)c.checked=!!on;if(i)i.value=names||'';
+  wzCollabSync();
+}
+// What is wrong with the main-artist / sharing boxes, if anything (used by Next and again at Submit).
+function wzCollabProblems(){
+  const out=[];
+  if(!document.getElementById('r-has-co')?.checked)return out;
+  const names=blkCoList(document.getElementById('r-co')?.value);
+  const main=(getSelectedPrimaryArtist()||'').trim().toLowerCase();
+  if(!names.length)out.push({fieldId:'r-co',label:'Enter the other main artist\'s name, or untick the box'});
+  else if(names.some(n=>!nameOk(n)))out.push({fieldId:'r-co',label:'Artist names can\'t be only numbers or symbols'});
+  else if(main&&names.some(n=>n.toLowerCase()===main))out.push({fieldId:'r-co',label:'That is already the main artist. Add the other person\'s name'});
+  if(wzCollabOn()){
+    const email=(document.getElementById('r-collab-email')?.value||'').trim().toLowerCase();
+    if(!splitEmailOk(email))out.push({fieldId:'r-collab-email',label:'Enter your collaborator\'s email address, or untick the sharing box'});
+    else if(email===String(user?.email||'').toLowerCase())out.push({fieldId:'r-collab-email',label:'Use the other artist\'s email, not your own'});
+    if(!collabShareBp(document.getElementById('r-collab-pct')?.value))out.push({fieldId:'r-collab-pct',label:'Their share must be between 1% and 99%'});
+  }
+  return out;
+}
+// Submit wizard: sharing earnings with a main artist replaces the split sheet (one way of sharing money per release).
+function wzCollabOn(){return !!document.getElementById('r-has-co')?.checked&&!!document.getElementById('r-collab-on')?.checked;}
 function wzCollabSync(){
+  const co=document.getElementById('r-co-wrap');if(co)co.style.display=document.getElementById('r-has-co')?.checked?'block':'none';
   const on=wzCollabOn();
   const w=document.getElementById('r-collab-wrap');if(w)w.style.display=on?'block':'none';
   const sc=document.getElementById('wz-split-card');if(sc)sc.style.display=on?'none':'';
@@ -14371,7 +14400,8 @@ async function openDistributionModal(releaseId){
     if(relErr)throw relErr;
     if(trackErr)console.error('Track fetch error (release info still loaded):',trackErr);
 
-    const artistName=release.profiles?.artist_name||release.profiles?.full_name||release.artist||'—';
+    // the release's own artist comes first: on a label account the account name is not the artist on this release
+    const artistName=blkMain(release)||release.profiles?.artist_name||release.profiles?.full_name||'—';
     const accId=release.profiles?.account_id||'—';
     window._distPkg={release,tracks:(tracks&&tracks.length)?tracks:[],artistName:artistName==='—'?'':artistName};
     const longDate=d=>new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
@@ -14438,7 +14468,7 @@ async function openDistributionModal(releaseId){
         release._collab=c.status==='accepted'?who+' ('+collabPct(c.share_bp)+'%). Deliver with both artists as primary.':c.email+' ('+collabPct(c.share_bp)+'%), has not accepted yet.';
         collabHtml='<div class="axm-sec"><div class="axm-sec-h"><h4><i class="ti ti-users"></i> Collaboration</h4></div>'
           +'<div class="axm-split"><span>'+esc(who)+' <small style="opacity:.55">'+esc(nm?c.email:'')+'</small></span><b>'+collabPct(c.share_bp)+'%</b></div>'
-          +note(c.status==='accepted'?'info':'warn','ti-users',c.status==='accepted'?'<b>Deliver with both artists as primary: '+esc(release.artist||artistName)+' &amp; '+esc(who)+'</b>':'<b>Invitation not accepted yet.</b><span>Check before you deliver to stores.</span>')
+          +note(c.status==='accepted'?'info':'warn','ti-users',c.status==='accepted'?'<b>Deliver with both artists as primary: '+esc(release.co_artists?blkMain(release):(release.artist||artistName)+' & '+who)+'</b>':'<b>Invitation not accepted yet.</b><span>Check before you deliver to stores.</span>')
           +'<button type="button" class="ax-btn sm" onclick="axRemoveCollab('+jsArg(c.id)+','+jsArg(releaseId)+')">Remove collaboration</button></div>';
       }
     }catch(e){console.warn('Collaboration lookup failed',e);}
@@ -14940,6 +14970,7 @@ async function duplicateReleaseAsNew(releaseId){
     if(hasOption)artistSelect.value=r.artist;
   }
 
+  if(r.co_artists)wzCoSet(true,r.co_artists);
   const parsed=parseNotesForDuplicate(r.notes);
   const labelEl=document.getElementById('r-label');if(labelEl&&parsed.label)labelEl.value=parsed.label;
   const copyEl=document.getElementById('r-copyright');if(copyEl&&parsed.copyright)copyEl.value=parsed.copyright;
@@ -15204,6 +15235,7 @@ function wzResetForm(){
   const allBtn=document.querySelector('.store-filter-btn');if(allBtn)filterStores('all',allBtn);
   _wzFromReview=false;
   splitInit();
+  wzCoSet(false,'');
   wzCollabSet(null);
   wzSetSave('idle');
 }
@@ -15521,6 +15553,7 @@ function validateStep(step){
       errors.push({fieldId:'r-artist', label:NAME_LETTER_MSG+' Change it in Profile or My Artists first'});
     if(!featOk(wzFeat()))
       errors.push({fieldId:'r-feat', label:'Featured artist names can\'t be only numbers or symbols'});
+    errors.push(...wzCollabProblems());
 
     wizTracks.forEach((t,i)=>{
       const m=t.meta||{};
@@ -16420,6 +16453,8 @@ function collectWizardState(){
     priorityPaymentRef: priorityPaymentRef||null,
     notes: document.getElementById('r-notes')?.value||'',
     splits: splitRows.length>1?splitRows.map(r=>({id:r.id,name:r.name,bp:r.bp,email:r.email||''})):null,
+    hasCo: document.getElementById('r-has-co')?.checked||false,
+    co: document.getElementById('r-co')?.value||'',
     collab: wzCollabState(),
     savedAt: new Date().toISOString(),
   };
@@ -16619,6 +16654,7 @@ async function restoreWizardState(state){
   }
   updateArtPreviewTitle();
   wzRestoreSplits(state.splits);
+  wzCoSet(state.hasCo||!!state.collab,state.co||'');
   wzCollabSet(state.collab||null);
   // Re-check step 1 now that tracks/fields have been restored.
   // validateStep() clears any existing error display for the step as its
@@ -16736,7 +16772,7 @@ function buildReview(){
   wzSyncSplitPrimary();
   const val=id=>(document.getElementById(id)?.value||'').trim();
   const title=val('r-title')||'—';
-  const artist=getSelectedPrimaryArtist()||'—';
+  const artist=blkMain({artist:getSelectedPrimaryArtist()||'—',co_artists:wzCo()});
   const feat=wzFeat(),remixer=wzRemixer();
   const genre=val('r-genre')||'—',genre2=val('r-genre2');
   const label=val('r-label')||'Independent';
@@ -16751,7 +16787,8 @@ function buildReview(){
   const hero='<div class="wz-card"><div class="wz-rv-hero"><div class="wz-rv-cover">'+(art?'<img src="'+esc(art)+'" alt="'+esc(title)+' cover art">':'')+'</div><div class="wz-rv-main"><div class="wz-rv-title">'+esc(title)+'</div><div class="wz-rv-sub">'+esc(artist)+(feat?' feat. '+esc(feat):'')+'</div><div class="wz-rv-chips"><span class="wz-rv-chip"><i class="ti ti-music" aria-hidden="true"></i>'+wizTracks.length+' track'+(wizTracks.length!==1?'s':'')+'</span>'+(rvDate?'<span class="wz-rv-chip"><i class="ti ti-calendar" aria-hidden="true"></i>'+esc(rvDate)+'</span>':'')+'<span class="wz-rv-chip"><i class="ti ti-building-store" aria-hidden="true"></i>'+nStores+' store'+(nStores!==1?'s':'')+'</span></div></div></div></div>';
 
   const rel=[
-    wzRvRow('Primary artist',artist),
+    wzRvRow(wzCo()?'Main artists':'Primary artist',artist),
+    wzCollabOn()?wzRvRow('Shared with',(document.getElementById('r-collab-email')?.value||'').trim()+' ('+(document.getElementById('r-collab-pct')?.value||'')+'%)'):'',
     feat?wzRvRow('Featured artists',feat):'',
     remixer?wzRvRow('Remixers',remixer):'',
     wzRvRow('Genre',genre2?genre+' · '+genre2:genre),
@@ -16804,16 +16841,9 @@ async function submitRelease(){
   if(!document.getElementById('r-terms')?.checked){toast('Please agree to the terms and conditions','err');wzFlagTerms();return;}
   wzSyncSplitPrimary();
   let collab=null;
-  if(wzCollabOn()){
-    const email=(document.getElementById('r-collab-email')?.value||'').trim().toLowerCase();
-    const bp=collabShareBp(document.getElementById('r-collab-pct')?.value);
-    let problem='';
-    if(!splitEmailOk(email))problem='Enter your collaborator\'s email address, or untick the collaboration box.';
-    else if(email===String(user?.email||'').toLowerCase())problem='Use the other artist\'s email, not your own.';
-    else if(!bp)problem='Their share must be between 1% and 99%.';
-    if(problem){toast(problem,'err');document.getElementById('wz-collab-card')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
-    collab={email,bp};
-  }
+  const coProblems=wzCollabProblems();
+  if(coProblems.length){toast(coProblems[0].label,'err');goWizard(2);wizShowErrors(2,coProblems);return;}
+  if(wzCollabOn())collab={email:(document.getElementById('r-collab-email')?.value||'').trim().toLowerCase(),bp:collabShareBp(document.getElementById('r-collab-pct')?.value)};
   if(!collab&&splitRows.length>1){
     // A contributor with a share but no name used to be left out of the saved split without a word — ask for the name.
     if(splitRows.some(r=>r.id!=='primary'&&r.bp>0&&!(r.name&&r.name.trim()))){
@@ -16886,6 +16916,8 @@ async function submitRelease(){
     }).filter(Boolean);
     // Only what the artist can actually see: a name typed and then hidden by unticking the box is not submitted.
     const featArtist=wzFeat();
+    const coArtists=wzCo();
+    const allMain=blkMain({artist,co_artists:coArtists});
     const remixer=wzRemixer();
     const copyrightYear=document.getElementById('r-copyright-year')?.value?.trim();
     const prodYear=document.getElementById('r-prod-year')?.value?.trim();
@@ -16901,6 +16933,7 @@ async function submitRelease(){
       // anywhere, so admin could never see information the artist was
       // forced to provide.
       pcopyright?'℗ '+(prodYear?prodYear+' ':'')+pcopyright:'',
+      coArtists?'Main artists: '+allMain:'',
       featArtist?'Feat: '+featArtist:'',
       remixer?'Remixer: '+remixer:'',
       genre2?'Secondary Genre: '+genre2:'',
@@ -16945,6 +16978,7 @@ async function submitRelease(){
       ai_use:wizToggleState['aiuse']||'none'
     };
     if(splitsData&&splitsData.length>1)relPayload.splits=splitsData;
+    if(coArtists)relPayload.co_artists=coArtists;
     // Remember which roster artist this release is under (by id), so it is never lost to a typo or a different spelling later.
     const rosterPick=document.getElementById('r-artist-select');
     const rosterId=getRosterMax()>0&&rosterPick&&rosterPick.selectedOptions&&rosterPick.selectedOptions[0]?rosterPick.selectedOptions[0].dataset.rid:'';
@@ -17003,11 +17037,11 @@ async function submitRelease(){
     const isFirstEverRelease=(allRelData||[]).length===0;
     toast(isFirstEverRelease?'🎉 Your first release is submitted! Welcome to Blakkstone — we\'ll review it shortly.':'Release submitted! We will review it shortly.','ok');
     notifyAdminEmail('release_submitted',{
-      title,artist,
+      title,artist:allMain,
       accountId:profile?.account_id,
       email:user?.email
     });
-    notifyArtistEmail('release_confirmation',{title,artist,isFirstEver:isFirstEverRelease,artworkUrl:artPublicUrl||undefined},user?.email);
+    notifyArtistEmail('release_confirmation',{title,artist:allMain,isFirstEver:isFirstEverRelease,artworkUrl:artPublicUrl||undefined},user?.email);
     // tell collaborators who were given an email on the split sheet (the server checks the release is yours and sends the emails)
     if(insertedRelease?.id&&splitsData&&splitsData.some(x=>x.email))sendSplitInvites(insertedRelease.id);
     // background copyright check: the artist sees nothing, the admin sees a flag if something matches
@@ -17025,7 +17059,7 @@ async function submitRelease(){
       });
       currentDraftId=null;
     }
-    const _doneInfo={title,artist,art:artPublicUrl||'',date:(document.getElementById('r-date')?.value||''),first:!!isFirstEverRelease};
+    const _doneInfo={title,artist:allMain,art:artPublicUrl||'',date:(document.getElementById('r-date')?.value||''),first:!!isFirstEverRelease};
     initWizard();await loadReleases();updateOnboarding();goPage('releases',null);
     showSubmitDone(_doneInfo);
     if(collabProblem)toast('Your release was submitted, but the collaboration invite was not sent: '+collabProblem+'. Message Support and we will add it.','err');
