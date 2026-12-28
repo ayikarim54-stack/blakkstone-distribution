@@ -13669,7 +13669,7 @@ const FAQ_GROUPS=[
     ['How long does it take for my music to go live?',['Choose a release date at least 10 days after you submit, so we have time to review and deliver it. Spotify and Apple Music usually take 3 to 5 days once delivered. You get an email when your release is live.']],
     ['What audio files do you accept?',['WAV, FLAC, AIFF and MP3. For the best quality on every store, use a 16-bit, 44.1 kHz stereo WAV. MP3 is accepted, but its quality loss is permanent, so use a lossless file if you have one.']],
     ['What does my cover art need?',['A square image of at least 3000 × 3000 pixels.']],
-    ['Can I release singles, EPs, albums and compilations?',['Yes, all of them. The release form supports standard artist releases and Various Artists compilations, with several primary and featured artists per track. We do not accept mixtapes. There is no limit on how many releases a paid plan can have, but you can send up to 5 in any 24 hours.']],
+    ['Can I release singles, EPs, albums and compilations?',['Yes, all of them. The release form supports standard artist releases and Various Artists compilations, with several primary and featured artists per track. We do not accept mixtapes. There is no limit on how many releases a paid plan can have, but you can send up to 5 in any 24 hours. Each separate release needs its own cover art.']],
     ['Can I add lyrics?',['Yes. Each track in the release form has an optional box for lyrics. We send them with your release so stores like Apple Music and Spotify can show them. Leave it empty for instrumentals.','Forgot them? Open the release from your dashboard and use Add lyrics next to each track. You can add or change lyrics until the release is approved.']],
     ['Do you check releases before they go out?',['Yes. Every release is reviewed before it is sent to stores, including an automatic check that the audio is not someone else\'s recording. A release can be approved, sent back for changes, or rejected.']],
     ['Can I fix a mistake after submitting?',['While your release is Pending or In review, open it and use Edit Details to fix it yourself. Once it is approved, message Support from your dashboard instead.']],
@@ -14173,6 +14173,10 @@ async function fixPickArt(input){
   const norm=problem?null:await wzArtNormalize(file,img);
   if(!problem&&!norm)problem='We could not prepare that picture. Save it as a JPG or PNG.';
   if(problem){input.value='';URL.revokeObjectURL(url);fixSay(problem,true);return;}
+  const job=_fix;fixSay('Checking this cover…');
+  const clash=await coverClash(norm.file,job.r.id);
+  if(_fix!==job||input.files[0]!==file){URL.revokeObjectURL(url);return;}
+  if(clash){input.value='';URL.revokeObjectURL(url);document.getElementById('fx-art-img').src=job.r.artwork_url||'';fixSay(clash,true);return;}
   _fix.art=norm;document.getElementById('fx-art-img').src=url;fixSay('');
 }
 async function sendFixedRelease(){
@@ -14201,6 +14205,10 @@ async function sendFixedRelease(){
     work.push({t,i,file,ext,name,url:''});
   }
   const btn=el('fx-send');_fixBusy=true;btn.disabled=true;
+  fixSay('Checking the cover…');
+  const coverProblem=await coverClash(art?art.file:r.artwork_url,r.id);
+  if(coverProblem){_fixBusy=false;btn.disabled=false;fixSay(coverProblem+(art?'':' Choose a new cover.'),true);return;}
+  fixSay('');
   try{
     const {data:fresh,error:fe}=await sb.from('releases').select('id,status').eq('id',r.id).eq('user_id',user.id).single();
     if(fe||!fresh)throw new Error('We could not check this release.');
@@ -16529,6 +16537,67 @@ function wzArtDrop(ev){
     const dt=new DataTransfer();dt.items.add(f);input.files=dt.files;previewArtwork(input);
   }catch(e){wzArtErr('We could not take that file. Use the Choose image button instead.');}
 }
+// ── ONE COVER PER RELEASE ──────────────────────────────────────────────────────
+// Songs sent as one album or EP share a cover. Separate releases may not. The new picture is compared with the covers on the
+// artist's other releases (rejected and taken-down ones don't count). A re-saved or resized copy still counts as the same.
+// Each cover is reduced to a small square of colours. The same photo with another title written on it is still the same cover:
+// up to 12% of the picture may differ, as long as the rest matches closely.
+const _coverSigs=new Map();
+const COVER_SIDE=64;
+function coverSigFromImage(img){
+  let src=img,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+  const draw=side=>{const c=document.createElement('canvas');c.width=c.height=side;const x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,side,side);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(src,0,0,w,h,0,0,side,side);return c;};
+  // shrink in halves so a large and a small copy of one picture end up looking alike
+  for(let side=1024;side>COVER_SIDE;side/=2){if(Math.min(w,h)>side){src=draw(side);w=h=side;}}
+  const d=draw(COVER_SIDE).getContext('2d').getImageData(0,0,COVER_SIDE,COVER_SIDE).data;
+  const out=new Uint8Array(COVER_SIDE*COVER_SIDE*3);
+  for(let i=0,j=0;i<d.length;i+=4){out[j++]=d[i];out[j++]=d[i+1];out[j++]=d[i+2];}
+  return out;
+}
+function coverSame(a,b){
+  let near=0,nearN=0,far=0;
+  for(let i=0;i<a.length;i+=3){
+    const x=Math.abs(a[i]-b[i]),y=Math.abs(a[i+1]-b[i+1]),z=Math.abs(a[i+2]-b[i+2]);
+    if(Math.max(x,y,z)>48)far++;else{near+=x+y+z;nearN++;}
+  }
+  return far/(a.length/3)<=0.12&&near/(nearN*3||1)<6;
+}
+// source is a picked file or the address of an uploaded cover. Returns null when the picture cannot be read.
+async function coverSig(source){
+  const isUrl=typeof source==='string';
+  if(isUrl&&_coverSigs.has(source))return _coverSigs.get(source);
+  const src=isUrl?source:URL.createObjectURL(source);
+  const img=new Image();if(isUrl)img.crossOrigin='anonymous';
+  const ok=await new Promise(done=>{const t=setTimeout(()=>done(false),20000);
+    img.onload=()=>{clearTimeout(t);done(true);};img.onerror=()=>{clearTimeout(t);done(false);};
+    img.src=isUrl&&/^https?:/.test(src)?src+(src.includes('?')?'&':'?')+'cover=1':src;});
+  let sig=null;
+  if(ok){try{sig=coverSigFromImage(img);}catch(e){console.error('Could not read the cover:',e);}}
+  if(!isUrl)URL.revokeObjectURL(src);else if(sig)_coverSigs.set(source,sig);
+  return sig;
+}
+// Returns the message to show when this cover is already on another release, otherwise ''.
+// If the check itself cannot be done (offline, an old cover that no longer loads) nothing is blocked.
+async function coverClash(source,skipId){
+  try{
+    if(!source||!user||isAdmin())return '';
+    const {data,error}=await sb.from('releases').select('id,title,status,artwork_url').eq('user_id',activeAccountId()).order('submitted_at');
+    if(error||!Array.isArray(data))return '';
+    const others=data.filter(r=>r.id!==skipId&&r.artwork_url&&r.status!=='rejected'&&r.status!=='takendown');
+    if(!others.length)return '';
+    let hit=typeof source==='string'?others.find(r=>r.artwork_url===source):null;
+    if(!hit){
+      const mine=await coverSig(source);if(!mine)return '';
+      for(let i=0;i<others.length&&!hit;i+=4){
+        const group=others.slice(i,i+4),sigs=await Promise.all(group.map(r=>coverSig(r.artwork_url)));
+        hit=group.find((r,k)=>sigs[k]&&coverSame(mine,sigs[k]));
+      }
+    }
+    return hit?'This cover art is already used on your release "'+hit.title+'". Each separate release needs its own cover. Songs that belong together can share one cover if you send them as one album or EP.':'';
+  }catch(e){console.error('Cover check failed (continuing):',e);return '';}
+}
+let _coverPick=0,_coverChecking=false;
 async function previewArtwork(input){
   if(!input.files[0])return;
   let file=input.files[0];
@@ -16570,6 +16639,11 @@ async function previewArtwork(input){
     input.value='';
     return;
   }
+  const pick=++_coverPick;
+  wzArtErr('Checking this cover…');
+  const clash=await coverClash(norm.file);
+  if(pick!==_coverPick){URL.revokeObjectURL(objUrl);return;}   // another picture was chosen meanwhile
+  if(clash){toast(clash,'err');wzArtErr(clash,'duplicate');URL.revokeObjectURL(objUrl);input.value='';return;}
   file=norm.file;wzArtErr('');
   const seq=++_wzArtSeq;
   if(wizData.artObjUrl&&wizData.artObjUrl!==objUrl){try{URL.revokeObjectURL(wizData.artObjUrl);}catch(e){}}
@@ -17109,8 +17183,13 @@ async function submitRelease(){
     if(step4Errors.length){toast('Step 4: '+step4Errors.map(e=>e.label).join(', '),'err');goWizard(4);wizShowErrors(4,step4Errors);return;}
   }
   if(!document.getElementById('r-terms')?.checked){toast('Please agree to the terms and conditions','err');wzFlagTerms();return;}
-  const overLimit=await checkReleaseLimit();
-  if(overLimit){toast(overLimit,'err');saveDraftSilent();return;}
+  if(_coverChecking||_wzSubmitting)return;
+  _coverChecking=true;
+  const checkBtn=document.getElementById('submit-btn');if(checkBtn)checkBtn.disabled=true;
+  let stop='';
+  try{stop=await checkReleaseLimit()||await coverClash(wizData.artFile||wizData.artUrl);}
+  finally{_coverChecking=false;if(checkBtn)checkBtn.disabled=false;}
+  if(stop){toast(stop,'err');saveDraftSilent();return;}
   wzSyncSplitPrimary();
   let collab=null;
   const coProblems=wzCollabProblems();
