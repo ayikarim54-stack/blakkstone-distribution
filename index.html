@@ -6104,6 +6104,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <thead><tr><th>Artist</th><th>Account ID</th><th>Plan</th><th class="r">Releases</th><th class="r">Streams</th><th class="r">Earnings</th><th>Joined</th><th class="r">Actions</th></tr></thead>
               <tbody id="admin-users-tbody"></tbody>
             </table></div>
+            <div id="blocked-names" style="margin-top:14px"></div>
           </div>
 
           <!-- ── PAYOUTS ── -->
@@ -7656,6 +7657,9 @@ async function doAuth(){
       // First and last name are asked for here, so the dashboard greets the artist by name instead of by the start of their e-mail address.
       const fullName=(document.getElementById('fn').value.trim()+' '+document.getElementById('ln').value.trim()).trim();
       const artistName=document.getElementById('an').value.trim();
+      let nameTaken=false;
+      try{nameTaken=(await sb.rpc('blk_name_blocked',{p_name:artistName})).data===true;}catch(e){}
+      if(nameTaken){authFlag('an');toast('That artist name is not available. Please use another.','err');btn.disabled=false;btn.textContent='Create account';return;}
       const {data,error}=await sb.auth.signUp({
         email,password:pass,
         options:{emailRedirectTo:'https://blakkstonemusic.com',data:Object.assign({full_name:fullName,artist_name:artistName},refStored()?{referral_code:refStored()}:{})}
@@ -17275,6 +17279,11 @@ function buildReview(){
 async function checkReleaseLimit(){
   const box=document.getElementById('wz-limit');
   let text='';
+  if(profile&&profile.status_flag==='blocked'&&activeAccountId()===user?.id){
+    text='This account has been blocked. You cannot send releases.';
+    if(box){box.textContent=text;box.style.display='block';}
+    return text;
+  }
   try{
     const {data,error}=await sb.rpc('blk_release_allowance',{p_owner:activeAccountId()});
     if(!error&&data&&data.next_at){
@@ -19328,6 +19337,29 @@ async function removeArtistPopup(id){
   if(error||!data||!data.length){toast('Could not remove it. Refresh and try again.','err');return;}
   toast('Popup removed','ok');loadArtistPopups();
 }
+// ── Blocking an account: no releases, edits or support messages, and its artist name cannot be taken again ──
+async function setAccountBlocked(id,name,block){
+  if(!isAdmin())return;
+  if(!confirm(block?'Block '+name+'? They will not be able to send or edit releases or message Support, and no new account can use this artist name.':'Unblock '+name+'? They can use the account and the artist name again.'))return;
+  const {error}=await sb.rpc('blk_set_blocked',{p_user:id,p_blocked:block});
+  if(error){toast('Could not '+(block?'block':'unblock')+' this account: '+error.message,'err');return;}
+  toast(block?name+' is blocked':name+' is unblocked','ok');
+  loadAdminUsers();
+}
+async function loadBlockedNames(){
+  const box=document.getElementById('blocked-names');if(!box)return;
+  const {data,error}=await sb.from('blocked_artist_names').select('name_key,name,email').order('created_at',{ascending:false});
+  if(error||!data||!data.length){box.innerHTML='';return;}
+  box.innerHTML='<div class="ax-sm" style="margin-bottom:6px;font-weight:600">Artist names nobody else can use</div>'+data.map(n=>
+    '<div style="display:flex;gap:10px;align-items:center;padding:6px 0"><span style="flex:1;min-width:0">'+esc(n.name)+' <small class="ax-sm">'+esc(n.email||'')+'</small></span>'
+    +'<button type="button" class="ax-btn sm" onclick="unblockArtistName('+jsArg(n.name_key)+','+jsArg(n.name)+')">Free this name</button></div>').join('');
+}
+async function unblockArtistName(key,name){
+  if(!isAdmin()||!confirm('Let new accounts use the name "'+name+'" again?'))return;
+  const {error}=await sb.rpc('blk_unblock_name',{p_key:key});
+  if(error){toast('Could not free the name: '+error.message,'err');return;}
+  toast('Name freed','ok');loadBlockedNames();
+}
 async function loadAdminUsers(){
   const tbody=document.getElementById('admin-users-tbody');if(!tbody)return;
   tbody.innerHTML=axLoadRow(8);
@@ -19339,6 +19371,7 @@ async function loadAdminUsers(){
   userRelStats={count:relCount,streams:relStreams,earnings:relEarn};
   allUsersCache=data;
   renderAdminUsersTable(data);
+  loadBlockedNames();
   loadAdminTeam();
 }
 async function loadAdminTeam(){
@@ -19429,7 +19462,7 @@ function renderAdminUsersTable(data){
   tbody.innerHTML=data.map(p=>{
     const name=p.artist_name||p.full_name||p.email;const joined=p.created_at?new Date(p.created_at).toLocaleDateString('en-GB'):'—';
     return '<tr>'
-      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(p.email||'')+'</small>'+axLegalName(p)+'</div></td>'
+      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(p.email||'')+'</small>'+axLegalName(p)+(p.status_flag==='blocked'?'<small style="color:#f87171;font-weight:700">Blocked</small>':'')+'</div></td>'
       +'<td data-l="Account ID"><span class="ax-id">'+esc(p.account_id||'—')+'</span></td>'
       +'<td data-l="Plan"><select class="ax-pillsel" data-s="'+esc(p.plan||'free')+'" aria-label="Plan for '+esc(name)+'" onchange="this.dataset.s=this.value;updateUserPlan(\''+p.id+'\',this.value)">'+axOpts(AX_PLAN_LABEL,p.plan)+'</select></td>'
       +'<td class="r" data-l="Releases">'+(relCount[p.id]||0)+'</td>'
@@ -19439,6 +19472,7 @@ function renderAdminUsersTable(data){
       +'<td class="ax-c-act r"><div class="ax-acts">'
         +'<button type="button" class="ax-ib" title="Open this artist" aria-label="Open this artist" onclick="openArtistModal(\''+p.id+'\','+jsArg(name)+')"><i class="ti ti-eye"></i></button>'
         +(p.plan==='admin'?'':'<button type="button" class="ax-ib gold" title="Log in as this artist" aria-label="Log in as this artist" onclick="confirmImpersonateUser(\''+p.id+'\','+jsArg(name)+')"><i class="ti ti-login-2"></i></button>')
+        +(p.plan==='admin'?'':'<button type="button" class="ax-ib'+(p.status_flag==='blocked'?' gold':' danger')+'" title="'+(p.status_flag==='blocked'?'Unblock this account':'Block this account')+'" aria-label="'+(p.status_flag==='blocked'?'Unblock this account':'Block this account')+'" onclick="setAccountBlocked(\''+p.id+'\','+jsArg(name)+','+(p.status_flag!=='blocked')+')"><i class="ti '+(p.status_flag==='blocked'?'ti-lock-open':'ti-ban')+'"></i></button>')
         +(p.plan==='admin'?'':'<button type="button" class="ax-ib danger" title="Permanently delete this account" aria-label="Permanently delete this account" onclick="openAdminDeleteUserModal(\''+p.id+'\','+jsArg(name)+','+jsArg(p.email||'')+')"><i class="ti ti-trash"></i></button>')
       +'</div></td></tr>';
   }).join('');
