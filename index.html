@@ -4575,6 +4575,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <button class="btn btn-outline" onclick="goPage('releases',null)">Back to Releases</button>
       </div>
       <div id="submit-wizard-body">
+      <div id="wz-limit" role="status" style="display:none;max-width:760px;margin:0 auto 14px;padding:12px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.4);background:rgba(212,175,55,.08);color:#fff;font-size:13px;line-height:1.6"></div>
       <div class="wz">
         <h1 class="wz-sr">Submit a new release</h1>
 
@@ -8931,7 +8932,7 @@ function goPage(id,el){
   if(id==='overview'){loadReleases();loadOverviewActivity();}
   if(id==='releases')loadReleases();
   if(id==='analytics')loadAnalytics();
-  if(id==='submit'){if(_wzKeep){wzStartAutosave();wzMeasure();}else initWizard();}
+  if(id==='submit'){if(_wzKeep){wzStartAutosave();wzMeasure();}else initWizard();checkReleaseLimit();}
   if(id==='royalties'){loadRoyalties();}
   if(id==='payout')loadPayout();
   if(id==='myartists'){closeMyArtistDetail();loadMyArtistsGrid();}
@@ -13656,7 +13657,7 @@ const FAQ_GROUPS=[
     ['How long does it take for my music to go live?',['Choose a release date at least 10 days after you submit, so we have time to review and deliver it. Spotify and Apple Music usually take 3 to 5 days once delivered. You get an email when your release is live.']],
     ['What audio files do you accept?',['WAV, FLAC, AIFF and MP3. For the best quality on every store, use a 16-bit, 44.1 kHz stereo WAV. MP3 is accepted, but its quality loss is permanent, so use a lossless file if you have one.']],
     ['What does my cover art need?',['A square image of at least 3000 × 3000 pixels.']],
-    ['Can I release singles, EPs, albums and compilations?',['Yes, all of them. The release form supports standard artist releases and Various Artists compilations, with several primary and featured artists per track. We do not accept mixtapes.']],
+    ['Can I release singles, EPs, albums and compilations?',['Yes, all of them. The release form supports standard artist releases and Various Artists compilations, with several primary and featured artists per track. We do not accept mixtapes. There is no limit on how many releases a paid plan can have, but you can send up to 5 in any 24 hours.']],
     ['Can I add lyrics?',['Yes. Each track in the release form has an optional box for lyrics. We send them with your release so stores like Apple Music and Spotify can show them. Leave it empty for instrumentals.','Forgot them? Open the release from your dashboard and use Add lyrics next to each track. You can add or change lyrics until the release is approved.']],
     ['Do you check releases before they go out?',['Yes. Every release is reviewed before it is sent to stores, including an automatic check that the audio is not someone else\'s recording. A release can be approved, sent back for changes, or rejected.']],
     ['Can I fix a mistake after submitting?',['While your release is Pending or In review, open it and use Edit Details to fix it yourself. Once it is approved, message Support from your dashboard instead.']],
@@ -17065,6 +17066,21 @@ function buildReview(){
   el.innerHTML=hero+wzLookHtml(art,title,artist)+wzRvSec('Release',2,rel)+wzRvSec('Rights',2,rights)+wzRvSec('Tracks',2,tracks||'<div class="wz-hint">No tracks added.</div>')+wzRvSec('Schedule & options',3,sched)+wzRvSec('Stores',4,stores);
   wzRenderReady();
 }
+// No more than 5 releases in any 24 hours. The database enforces it; this tells the artist before they try.
+// Returns the message when the limit is reached, otherwise ''.
+async function checkReleaseLimit(){
+  const box=document.getElementById('wz-limit');
+  let text='';
+  try{
+    const {data,error}=await sb.rpc('blk_release_allowance',{p_owner:activeAccountId()});
+    if(!error&&data&&data.next_at){
+      const when=new Date(data.next_at).toLocaleString('en-GB',{weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      text='You have sent '+data.used+' releases in the last 24 hours, and the limit is '+data.limit+'. You can send your next one after '+when+'. You can still fill in the form, and your draft is saved.';
+    }
+  }catch(e){}   // if the check itself fails, the database still applies the limit
+  if(box){box.textContent=text;box.style.display=text?'block':'none';}
+  return text;
+}
 async function submitRelease(){
   if(isTeamViewerOnly()){toast('Team members can only view this account, not submit releases','err');return;}
   // Re-validate all steps before final submit
@@ -17081,6 +17097,8 @@ async function submitRelease(){
     if(step4Errors.length){toast('Step 4: '+step4Errors.map(e=>e.label).join(', '),'err');goWizard(4);wizShowErrors(4,step4Errors);return;}
   }
   if(!document.getElementById('r-terms')?.checked){toast('Please agree to the terms and conditions','err');wzFlagTerms();return;}
+  const overLimit=await checkReleaseLimit();
+  if(overLimit){toast(overLimit,'err');saveDraftSilent();return;}
   wzSyncSplitPrimary();
   let collab=null;
   const coProblems=wzCollabProblems();
