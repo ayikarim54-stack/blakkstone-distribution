@@ -4428,6 +4428,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <div id="rel-modal-reason-banner" style="display:none;padding:1rem 1.25rem;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:12px;margin-bottom:1.5rem"></div>
         <div id="rel-modal-filereq" style="display:none"></div>
         <div id="rel-modal-stepper"></div>
+        <div id="rel-modal-launch" style="display:none"></div>
         <div id="rel-modal-history-section" style="margin-bottom:1rem"></div>
 
         <!-- HERO -->
@@ -10250,6 +10251,7 @@ function openReleaseModal(r,updateUrl){
   })();
   renderPlatformLinksEditor(r);
   renderSmartLinkStatus(r);
+  renderLaunchPlan(r);
   loadSmartLinkStats(r.id);
   renderSplitSheet(r);
   renderTakedownSection(r);
@@ -10468,6 +10470,80 @@ async function requestReleaseTakedown(releaseId){
   }catch(e){
     console.error('Request takedown error:',e);
     toast('Could not submit request: '+(e.message||'please try again.'),'err');
+  }
+}
+// ── Launch plan: what to do before and after release day ──
+// The dates come from the release date. The playlist pitch ticks itself; the artist ticks the rest (saved per release).
+let _lp=null;
+function launchSteps(r){
+  const day=r.release_date?new Date(String(r.release_date).slice(0,10)+'T12:00:00'):null;
+  if(!day||isNaN(day))return [];
+  const at=n=>{const d=new Date(day);d.setDate(d.getDate()+n);return d;};
+  const linkReady=r.status==='approved'||r.status==='live',out=day.getTime()<=Date.now();
+  return [
+    {id:'pitch',title:'Write your playlist pitch',why:'Tell curators why this song deserves a place.',due:at(-14),auto:!!(r.pitch_note||r.pitch_mood),
+     btn:(r.status==='pending'||r.status==='review')?'Add pitch':'',note:'The pitch can only be added while a release is pending or in review.'},
+    {id:'presave',title:out?'Share your release link':'Share your pre-save link',why:out?'One link that sends fans to every store.':'Fans who sign up are emailed about it.',due:at(-10),btn:linkReady?'Copy link':'',note:'Your link opens once the release is approved.'},
+    {id:'card',title:'Post a share card',why:'A picture with your cover and link, for stories and status.',due:at(-7),btn:linkReady?'Make card':'',note:'Ready once the release is approved.'},
+    {id:'day',title:'Tell everyone on release day',why:'Post the link on WhatsApp, Instagram and TikTok.',due:at(0),btn:linkReady?'Copy link':'',note:'Your link opens once the release is approved.'},
+    {id:'after',title:'Check your link clicks',why:'See which stores your fans use, then post again.',due:at(7),btn:linkReady?'See clicks':'',note:'Figures appear once your link is open.'}
+  ];
+}
+function launchPlanShown(r){
+  if(!r||!['pending','review','approved','live'].includes(r.status)||isTeamViewerOnly())return false;
+  const steps=launchSteps(r);
+  return !!steps.length&&Date.now()-steps[3].due.getTime()<21*864e5;   // gone three weeks after release day
+}
+async function renderLaunchPlan(r){
+  const box=document.getElementById('rel-modal-launch');if(!box)return;
+  box.style.display='none';box.innerHTML='';_lp=null;
+  if(!launchPlanShown(r))return;
+  const mine={r,ticks:new Set()};_lp=mine;
+  const {data,error}=await sb.from('release_launch_ticks').select('step').eq('release_id',r.id);
+  if(_lp!==mine)return;   // another release was opened meanwhile
+  if(error){console.error('Launch plan:',error);return;}
+  (data||[]).forEach(x=>mine.ticks.add(x.step));
+  drawLaunchPlan();
+}
+function drawLaunchPlan(){
+  const box=document.getElementById('rel-modal-launch');if(!box||!_lp)return;
+  const steps=launchSteps(_lp.r),done=s=>s.auto||_lp.ticks.has(s.id);
+  const count=steps.filter(done).length,today=new Date();today.setHours(12,0,0,0);
+  const next=steps.find(s=>!done(s)&&(s.btn||s.id==='pitch'&&s.btn));
+  box.style.display='block';
+  box.innerHTML='<section aria-label="Launch plan" style="background:var(--input-bg);border:1px solid rgba(212,175,55,.25);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem">'
+    +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h4 style="margin:0;font-size:15px;color:#fff">Launch plan</h4><span style="font-size:12px;color:var(--gold)">'+count+' of '+steps.length+' done</span></div>'
+    +steps.map(s=>{
+      const ok=done(s),late=!ok&&s.due<=today&&!!s.btn;
+      const when=s.due.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+      return '<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(255,255,255,.07);margin-top:8px">'
+        +'<input type="checkbox" id="lp-'+s.id+'" '+(ok?'checked ':'')+(s.id==='pitch'?'disabled ':'')+'onchange="tickLaunchStep(\''+s.id+'\',this.checked)" style="accent-color:var(--gold);width:18px;height:18px;flex-shrink:0;margin-top:1px">'
+        +'<div style="flex:1;min-width:0"><label for="lp-'+s.id+'" style="display:block;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;margin:0;color:'+(ok?'rgba(255,255,255,.45)':'#fff')+'">'+esc(s.title)+'</label>'
+        +'<div style="font-size:12px;line-height:1.5;color:rgba(255,255,255,.45)">'+esc(!ok&&!s.btn?s.note:s.why)+'</div>'
+        +(!ok&&!s.btn&&s.due<=today?'':'<div style="font-size:11px;margin-top:2px;color:'+(late?'#fbbf24':'rgba(255,255,255,.35)')+'">'+(late?'Do this now. Planned for ':'By ')+when+'</div>')+'</div>'
+        +(s.btn&&!(s.id==='pitch'&&ok)?'<button type="button" class="btn adm-btn-sec btn-sm" style="flex-shrink:0" onclick="doLaunchStep(\''+s.id+'\')">'+esc(s.btn)+'</button>':'')
+        +'</div>';
+    }).join('')+'</section>';
+}
+function doLaunchStep(id){
+  if(!_lp)return;const r=_lp.r;
+  if(id==='pitch'){openEditReleaseModal(r.id);setTimeout(()=>document.getElementById('er-pitch-note')?.focus(),60);}
+  else if(id==='card')openShareCard(r.id);
+  else if(id==='after')document.getElementById('rel-modal-smartlink-status')?.scrollIntoView({behavior:'smooth',block:'center'});
+  else copyExternalSmartLink(shareCardLink(r));
+}
+async function tickLaunchStep(id,on){
+  if(!_lp)return;const mine=_lp;
+  if(on)mine.ticks.add(id);else mine.ticks.delete(id);
+  drawLaunchPlan();
+  const q=on?sb.from('release_launch_ticks').upsert({release_id:mine.r.id,step:id},{onConflict:'release_id,step',ignoreDuplicates:true})
+            :sb.from('release_launch_ticks').delete().eq('release_id',mine.r.id).eq('step',id);
+  const {error}=await q;
+  if(error){
+    console.error('Launch plan tick:',error);
+    if(on)mine.ticks.delete(id);else mine.ticks.add(id);
+    if(_lp===mine)drawLaunchPlan();
+    toast('Could not save that tick. Please try again.','err');
   }
 }
 function renderSmartLinkStatus(r){
