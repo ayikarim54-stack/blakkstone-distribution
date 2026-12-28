@@ -3046,6 +3046,25 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .wz-split-tools{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
 .wz-split-rows{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.9rem}
 .wz-split-rows:empty{display:none}
+.collab-box{background:var(--surface2);border:1px solid rgba(212,175,55,.3);border-radius:14px;padding:1rem 1.15rem;margin-bottom:1.25rem}
+.collab-box h2{margin:0 0 .35rem;font-size:15px;font-weight:800;color:#fff}
+.collab-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.07)}
+.collab-art{width:48px;height:48px;border-radius:8px;object-fit:cover;flex-shrink:0;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;color:var(--gold)}
+.collab-main{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+.collab-t{font-size:14px;font-weight:700;color:#fff}
+.collab-m{font-size:12px;color:rgba(255,255,255,.55);line-height:1.6}
+.collab-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.collab-btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid rgba(212,175,55,.35);background:rgba(212,175,55,.1);color:var(--gold);font:700 13px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.collab-btn.gold{background:var(--gold);border-color:var(--gold);color:#14110a}
+.collab-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.collab-fields{display:flex;flex-wrap:wrap;gap:12px;margin:.5rem 0}
+.collab-f{display:flex;flex-direction:column;gap:6px;font-size:12px;color:rgba(255,255,255,.6)}
+.collab-f-mail{flex:1 1 220px}
+.collab-f-pct{flex:0 1 130px}
+.collab-f input,.collab-re input{min-height:42px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#fff;padding:0 12px;font:500 14px Inter,sans-serif;min-width:0;width:100%}
+.collab-re{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}
+.collab-re input[type=email]{flex:1 1 200px;width:auto}
+.collab-re input[type=number]{flex:0 0 90px}
 .wz-srow{display:flex;align-items:center;gap:.6rem;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:.5rem .7rem}
 .wz-sav{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.07);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px}
 .wz-srow-primary .wz-sav{background:rgba(212,175,55,.15);color:var(--gold)}
@@ -4174,6 +4193,8 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           </div>
         </div>
 
+        <section class="collab-box" id="ov-collab" style="display:none" aria-label="Collaborations"></section>
+
         <!-- FIRST DAY (no releases yet): hero + getting-started checklist. On a populated Overview only the checklist can appear, as a slim strip. -->
         <div class="ov2-lead">
           <section class="ov2-card ov2-hero" aria-labelledby="ov-hero-h">
@@ -4394,6 +4415,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         </div>
       </div>
       <div id="rel-active-filters" style="display:none;margin-bottom:.75rem"></div>
+      <section class="collab-box" id="rel-collab" style="display:none" aria-label="Collaborations"></section>
       <div id="all-releases"></div>
       <div id="rel-pagination"></div>
       </div>
@@ -4835,6 +4857,20 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <div class="wz-card wz-ready" id="wz-ready" aria-live="polite"></div>
           <div id="review-content"></div>
 
+          <!-- COLLABORATION WITH ANOTHER BLAKKSTONE ARTIST -->
+          <div class="wz-card" id="wz-collab-card">
+            <div class="wz-card-h"><span class="wz-ico"><i class="ti ti-users" aria-hidden="true"></i></span><h3>Collaboration</h3><span class="wz-opt-tag">optional</span></div>
+            <label class="wz-check"><input type="checkbox" id="r-collab-on" onchange="wzCollabSync()"><span>This is a joint release with another artist who uses Blakkstone</span></label>
+            <div id="r-collab-wrap" style="display:none">
+              <p class="wz-hint">It will show on both of your dashboards and artist pages once they accept. You stay in charge of the release. Do not also add them as a featured artist.</p>
+              <div class="collab-fields">
+                <label class="collab-f collab-f-mail"><span>Their email on Blakkstone</span><input type="email" id="r-collab-email" autocomplete="off" placeholder="artist@example.com"></label>
+                <label class="collab-f collab-f-pct"><span>Their share (%)</span><input type="number" id="r-collab-pct" min="1" max="99" step="0.01" value="50" oninput="wzCollabSync()"></label>
+              </div>
+              <p class="wz-hint" id="r-collab-sum" aria-live="polite"></p>
+            </div>
+          </div>
+
           <!-- SPLIT-SHEET MECHANICS -->
           <div class="wz-card" id="wz-split-card">
             <div class="wz-card-h"><span class="wz-ico"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i></span><h3>Royalty Split Sheet</h3><span class="wz-opt-tag">optional</span></div>
@@ -5028,6 +5064,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
           <!-- PENDING PAYOUT NOTICE -->
           <div id="royalty-notice"></div>
 
+          <section class="collab-box" id="roy-collab" style="display:none" aria-label="Collaborations"></section>
           <!-- RELEASES SOMEONE ELSE ADDED YOU TO (royalty splits) -->
           <div class="chart-card" id="roy-shared" style="display:none" aria-live="polite">
             <div style="font-size:14px;font-weight:700;color:#fff;display:flex;align-items:center;gap:6px"><i class="ti ti-users" style="color:var(--gold)" aria-hidden="true"></i> Releases you share in</div>
@@ -9257,7 +9294,8 @@ function filterReleasesCombined(){
   const pageItems=filtered.slice((relFilterState.page-1)*REL_PAGE_SIZE,relFilterState.page*REL_PAGE_SIZE);
   const displayItems=draftItems.length&&relFilterState.page===1?[...draftItems,...pageItems]:pageItems;
   syncRelViewButtons();
-  document.getElementById('all-releases').innerHTML=displayItems.length?(relFilterState.view==='list'?'<div class="rl">'+displayItems.map(r=>releaseRow(r)).join('')+'</div>':'<div class="releases-grid">'+displayItems.map(r=>releaseGridCard(r)).join('')+'</div>'):'<div class="empty"><i class="ti ti-music-off"></i><p>No results.</p></div>';
+  const onlyShared=!allRelData.length&&!displayItems.length&&collabHasMine()&&!relFilterState.search&&!relFilterState.genre&&!relFilterState.artist&&relFilterState.status==='all';
+  document.getElementById('all-releases').innerHTML=onlyShared?'':displayItems.length?(relFilterState.view==='list'?'<div class="rl">'+displayItems.map(r=>releaseRow(r)).join('')+'</div>':'<div class="releases-grid">'+displayItems.map(r=>releaseGridCard(r)).join('')+'</div>'):'<div class="empty"><i class="ti ti-music-off"></i><p>No results.</p></div>';
   renderRelPagination(filtered.length,totalPages);
 }
 function renderRelPagination(totalCount,totalPages){
@@ -9419,8 +9457,10 @@ async function loadReleases(){
       banner.style.display='none';
     }
   }
-  const [{data:payoutsData},refEarn]=await Promise.all([sb.from('payouts').select('amount,status').eq('user_id',activeAccountId()),fetchReferralEarnings(activeAccountId())]);
+  const [{data:payoutsData},refEarn,collabRows,collabAdj]=await Promise.all([sb.from('payouts').select('amount,status').eq('user_id',activeAccountId()),fetchReferralEarnings(activeAccountId()),fetchCollabs(),fetchCollabAdjustment(activeAccountId())]);
   _ovPayoutsCache=payoutsData||[];
+  _collabRows=collabRows;_ovCollabAdj=collabAdj;
+  renderCollabs();
   _ovReferralCache=refEarn;
   renderOverviewStats();
   renderUpcomingReleaseBanner();
@@ -9605,7 +9645,7 @@ function renderOverviewStats(){
   const allReleases=allRelData||[];
   const scoped=ovViewingArtist?allReleases.filter(r=>r.artist===ovViewingArtist):allReleases;
   // "First day" = the account has no releases at all. (An artist filter that matches nothing is not first day.)
-  const firstDay=allReleases.length===0;
+  const firstDay=allReleases.length===0&&!collabHasMine();
   const page=document.getElementById('page-overview');
   if(page){page.classList.toggle('ov-first',firstDay);page.classList.remove('ov-loading');}
   renderOverviewGreeting(firstDay);
@@ -9614,7 +9654,7 @@ function renderOverviewStats(){
   // Available Balance always reflects the whole account — payout withdrawals aren't
   // broken down per artist (Blakkstone pays the account holder, not individual roster
   // artists), so scoping this number per-artist would just be inaccurate.
-  const earnings=allReleases.reduce((a,r)=>a+(r.earnings||0),0)+(_ovReferralCache||0); // release earnings plus referral earnings
+  const earnings=allReleases.reduce((a,r)=>a+(r.earnings||0),0)+(_ovReferralCache||0)+(_ovCollabAdj||0); // release and referral earnings, adjusted for collaboration shares
   const grossEarnings=earnings; // no commission on any plan
   const paidOut2=(_ovPayoutsCache||[]).filter(p=>p.status==='paid').reduce((a,p)=>a+parseFloat(p.amount||0),0);
   const pendingOut=(_ovPayoutsCache||[]).filter(p=>p.status==='pending'||p.status==='processing').reduce((a,p)=>a+parseFloat(p.amount||0),0);
@@ -11281,6 +11321,143 @@ function renderReleasesTable(){
   }).join('');
 }
 
+// ── COLLABORATIONS: one release shared by two Blakkstone accounts ──
+let _collabRows=[];
+let _ovCollabAdj=0;
+let _collabBusy=false;
+async function fetchCollabs(){
+  try{
+    const {data,error}=await sb.rpc('my_collaborations',{p_account:activeAccountId()});
+    return (!error&&Array.isArray(data))?data:[];
+  }catch(e){return [];}
+}
+// What collaborations add to (their releases, my share) or hold back from (my releases, their share) this balance.
+async function fetchCollabAdjustment(uid){
+  if(!uid)return 0;
+  try{
+    const {data,error}=await sb.rpc('my_collab_adjustment',{p_account:uid});
+    const n=Number(data);
+    return (!error&&isFinite(n))?Math.round(n*100)/100:0;
+  }catch(e){return 0;}
+}
+function collabHasMine(){return _collabRows.some(c=>c.role==='guest'&&c.status==='accepted');}
+function collabPct(bp){return String(Math.round(Number(bp)||0)/100);}
+function collabVisible(){
+  // a declined invitation disappears once somebody else has been invited to the same release
+  return _collabRows.filter(c=>c.status!=='declined'||(c.role==='owner'&&!_collabRows.some(o=>o.release_id===c.release_id&&o.status!=='declined')));
+}
+function collabRowHtml(c,where){
+  const viewer=isTeamViewerOnly(),own=activeAccountId()===user.id;
+  const art=c.artwork_url?'<img class="collab-art" src="'+esc(c.artwork_url)+'" alt="">':'<span class="collab-art"><i class="ti ti-music" aria-hidden="true"></i></span>';
+  const st=(OV_STATUS[c.release_status]||{label:c.release_status||''}).label;
+  const money='$'+(Number(c.my_earnings)||0).toFixed(2);
+  const open=!['rejected','takendown'].includes(c.release_status);
+  const early=['pending','review','approved'].includes(c.release_status);
+  let line='',acts='';
+  if(c.role==='guest'&&c.status==='invited'){
+    line=esc(c.other_name||'An artist')+' invited you to release this together. Your share: '+collabPct(c.share_bp)+'% of its earnings.';
+    if(own&&!viewer)acts='<button type="button" class="collab-btn gold" onclick="collabAnswer(\''+esc(c.id)+'\',true)">Accept</button><button type="button" class="collab-btn" onclick="collabAnswer(\''+esc(c.id)+'\',false)">Decline</button>';
+  }else if(c.role==='guest'){
+    line='Collaboration with '+esc(c.other_name||'another artist')+' · '+esc(st)+'<br>Your share '+collabPct(c.share_bp)+'% · '+money+' earned so far';
+    if(open)acts='<a class="collab-btn" href="/?link='+encodeURIComponent(c.release_id)+'" target="_blank" rel="noopener">View release page</a>';
+  }else if(c.status==='invited'){
+    line='Waiting for '+esc(c.other_email||'your collaborator')+' to accept · '+esc(st)+'<br>Their share '+collabPct(c.share_bp)+'% is set aside. Yours so far: '+money;
+    if(!viewer)acts='<button type="button" class="collab-btn" onclick="collabCancel(\''+esc(c.id)+'\')">Cancel invite</button>';
+  }else if(c.status==='accepted'){
+    line='Collaboration with '+esc(c.other_name||'another artist')+' · '+esc(st)+'<br>You '+collabPct(10000-c.share_bp)+'%, them '+collabPct(c.share_bp)+'% · your share so far '+money;
+  }else{
+    line=esc(c.other_email||'Your collaborator')+' declined. All the earnings stay with you.';
+    if(!viewer&&early){
+      const k=where+'-'+c.release_id;
+      acts='<div class="collab-re"><input type="email" id="cre-'+esc(k)+'" placeholder="Invite someone else by email" aria-label="Email of the artist to invite"><input type="number" id="crp-'+esc(k)+'" value="50" min="1" max="99" aria-label="Their share in percent"><button type="button" class="collab-btn gold" onclick="collabReinvite(\''+esc(c.release_id)+'\',\''+esc(k)+'\')">Send invite</button></div>';
+    }
+  }
+  return '<div class="collab-row">'+art+'<div class="collab-main"><div class="collab-t">'+esc(c.title||'Untitled')+'</div><div class="collab-m">'+esc(c.artist||'')+'</div><div class="collab-m">'+line+'</div></div>'+(acts?'<div class="collab-acts">'+acts+'</div>':'')+'</div>';
+}
+function renderCollabs(){
+  const rows=user?collabVisible():[];
+  [['ov-collab','ov'],['rel-collab','rel'],['roy-collab','roy']].forEach(([id,where])=>{
+    const box=document.getElementById(id);if(!box)return;
+    // the Overview only needs to shout about invitations and releases that are not already in its own grid
+    const list=where==='ov'?rows.filter(c=>c.role==='guest'):rows;
+    if(!list.length){box.style.display='none';box.innerHTML='';return;}
+    box.innerHTML='<h2>Collaborations</h2>'+list.map(c=>collabRowHtml(c,where)).join('');
+    box.style.display='block';
+  });
+}
+async function refreshCollabs(){
+  _collabRows=await fetchCollabs();
+  renderCollabs();
+}
+async function collabAfterChange(){
+  await loadReleases();
+  if(document.getElementById('page-royalties')?.classList.contains('active'))loadRoyalties();
+}
+async function collabAnswer(id,accept){
+  if(_collabBusy)return;
+  if(!accept&&!confirm('Decline this collaboration?'))return;
+  _collabBusy=true;
+  try{
+    const {error}=await sb.rpc('respond_collaboration',{p_id:id,p_accept:accept});
+    if(error){toast(error.message,'err');return;}
+    toast(accept?'Collaboration accepted. It is now on your dashboard.':'Invitation declined','ok');
+    await collabAfterChange();
+  }finally{_collabBusy=false;}
+}
+async function collabCancel(id){
+  if(_collabBusy||!confirm('Cancel this invitation?'))return;
+  _collabBusy=true;
+  try{
+    const {error}=await sb.rpc('cancel_collaboration',{p_id:id});
+    if(error){toast(error.message,'err');return;}
+    toast('Invitation cancelled','ok');
+    await collabAfterChange();
+  }finally{_collabBusy=false;}
+}
+function collabShareBp(v){const n=parseFloat(v);return isFinite(n)&&n>=1&&n<=99?Math.round(n*100):0;}
+async function collabInvite(releaseId,email,bp){
+  const {error}=await sb.rpc('create_collaboration',{p_release:releaseId,p_email:email,p_share_bp:bp});
+  if(error)return error.message||'Could not send the invitation';
+  try{
+    const {error:mailErr}=await sb.functions.invoke('collab-invite-email',{body:{releaseId}});
+    if(mailErr)console.error('Collaboration email error:',mailErr);
+  }catch(e){console.error('Collaboration email error:',e);}
+  return '';
+}
+async function collabReinvite(releaseId,key){
+  if(_collabBusy)return;
+  const email=(document.getElementById('cre-'+key)?.value||'').trim().toLowerCase();
+  const bp=collabShareBp(document.getElementById('crp-'+key)?.value);
+  if(!splitEmailOk(email)){toast('Enter your collaborator\'s email address','err');return;}
+  if(!bp){toast('Their share must be between 1% and 99%','err');return;}
+  _collabBusy=true;
+  try{
+    const msg=await collabInvite(releaseId,email,bp);
+    if(msg){toast(msg,'err');return;}
+    toast('Invitation sent','ok');
+    await collabAfterChange();
+  }finally{_collabBusy=false;}
+}
+// Submit wizard: the collaboration box replaces the split sheet (one way of sharing money per release).
+function wzCollabOn(){return !!document.getElementById('r-collab-on')?.checked;}
+function wzCollabSync(){
+  const on=wzCollabOn();
+  const w=document.getElementById('r-collab-wrap');if(w)w.style.display=on?'block':'none';
+  const sc=document.getElementById('wz-split-card');if(sc)sc.style.display=on?'none':'';
+  const lw=document.getElementById('split-legal-wrap');if(lw&&on)lw.style.display='none';
+  const sum=document.getElementById('r-collab-sum');
+  const bp=collabShareBp(document.getElementById('r-collab-pct')?.value);
+  if(sum)sum.textContent=bp?'They get '+collabPct(bp)+'% of what this release earns, you get '+collabPct(10000-bp)+'%.':'Their share must be between 1% and 99%.';
+}
+function wzCollabState(){return wzCollabOn()?{email:(document.getElementById('r-collab-email')?.value||'').trim(),pct:document.getElementById('r-collab-pct')?.value||''}:null;}
+function wzCollabSet(v){
+  const c=document.getElementById('r-collab-on');if(!c)return;
+  c.checked=!!v;
+  const e=document.getElementById('r-collab-email');if(e)e.value=v&&v.email||'';
+  const p=document.getElementById('r-collab-pct');if(p)p.value=v&&v.pct||'50';
+  wzCollabSync();
+}
+
 // ── ROYALTIES ──────────────────────────────────────────
 // ---- Releases the artist shares in with someone else (royalty split collaborators), b95 ----
 async function loadSharedShares(){
@@ -11417,19 +11594,21 @@ function downloadStatement(key){
 }
 async function loadRoyalties(){
   loadSharedShares();
-  const [{data:relData},{data:payoutData},refEarnR]=await Promise.all([
+  refreshCollabs();
+  const [{data:relData},{data:payoutData},refEarnR,collabAdjR]=await Promise.all([
     sb.from('releases').select('*').eq('user_id',activeAccountId()),
     sb.from('payouts').select('amount,status').eq('user_id',activeAccountId()),
-    fetchReferralEarnings(activeAccountId())
+    fetchReferralEarnings(activeAccountId()),
+    fetchCollabAdjustment(activeAccountId())
   ]);
   const rl=(relData||[]).filter(r=>(r.earnings||0)>0);const allRel=relData||[];
   const gross=rl.reduce((a,r)=>a+(r.earnings||0),0);
-  const totalPayout=gross+refEarnR; // no commission on any plan; referral earnings count toward the balance
+  const totalPayout=gross+refEarnR+collabAdjR; // no commission on any plan; referral earnings count toward the balance
   const paidOut3=(payoutData||[]).filter(p=>p.status==='paid').reduce((a,p)=>a+parseFloat(p.amount||0),0);
   const pendingP=(payoutData||[]).filter(p=>p.status==='pending'||p.status==='processing').reduce((a,p)=>a+parseFloat(p.amount||0),0);
   const available=Math.max(0,totalPayout-paidOut3-pendingP);
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
-  set('r-gross','$'+gross.toFixed(2));
+  set('r-gross','$'+Math.max(0,gross+collabAdjR).toFixed(2));
   set('r-payout','$'+available.toFixed(2));
   renderPayoutProgress(available);
   renderTopEarners(allRel,gross);
@@ -11522,16 +11701,17 @@ async function loadPayout(){
   updatePayoutMethodVisibility();
   // Load saved methods first
   await loadSavedMethods();
-  const [{data:relData},{data:payoutData},refEarnP]=await Promise.all([
+  const [{data:relData},{data:payoutData},refEarnP,collabAdjP]=await Promise.all([
     sb.from('releases').select('earnings').eq('user_id',activeAccountId()),
     (async()=>{
       let r=await sb.from('payouts').select('amount,status,id,method,network,account,created_at,failure_reason,payout_fee_usd').eq('user_id',activeAccountId()).order('created_at',{ascending:false});
       if(r.error&&/payout_fee_usd/i.test(r.error.message||''))r=await sb.from('payouts').select('amount,status,id,method,network,account,created_at,failure_reason').eq('user_id',activeAccountId()).order('created_at',{ascending:false});
       return r;
     })(),
-    fetchReferralEarnings(activeAccountId())
+    fetchReferralEarnings(activeAccountId()),
+    fetchCollabAdjustment(activeAccountId())
   ]);
-  const totalEarned=(relData||[]).reduce((a,r)=>a+(r.earnings||0),0)+refEarnP; // no commission on any plan; includes referral earnings
+  const totalEarned=(relData||[]).reduce((a,r)=>a+(r.earnings||0),0)+refEarnP+collabAdjP; // no commission on any plan; includes referral earnings
   // Subtract ALL non-failed/cancelled payouts from balance
   const paidOut=(payoutData||[]).filter(p=>p.status==='paid').reduce((a,p)=>a+parseFloat(p.amount||0),0);
   const pendingP=(payoutData||[]).filter(p=>p.status==='pending'||p.status==='processing').reduce((a,p)=>a+parseFloat(p.amount||0),0);
@@ -11541,7 +11721,13 @@ async function loadPayout(){
   const barEl=document.getElementById('payout-bar');if(barEl) barEl.style.width=Math.min(100,(bal/(totalEarned||1))*100)+'%';
   const wi=document.getElementById('withdraw-amount');if(wi) wi.max=bal;
   const refNote=document.getElementById('payout-ref-note');
-  if(refNote){refNote.textContent=refEarnP>0?'Includes $'+refEarnP.toFixed(2)+' from referrals':'';refNote.style.display=refEarnP>0?'block':'none';}
+  if(refNote){
+    const notes=[];
+    if(refEarnP>0)notes.push('Includes $'+refEarnP.toFixed(2)+' from referrals');
+    if(collabAdjP>0)notes.push('Includes $'+collabAdjP.toFixed(2)+' from collaborations');
+    if(collabAdjP<0)notes.push('$'+(-collabAdjP).toFixed(2)+' is set aside for your collaborators');
+    refNote.textContent=notes.join(' · ');refNote.style.display=notes.length?'block':'none';
+  }
   loadReferralCard();
   const h=document.getElementById('payout-history-list');if(!h)return;
   if(!payoutData||!payoutData.length){h.innerHTML='<div class="ph-empty"><i class="ti ti-wallet"></i><b>No withdrawals yet</b><span>When you withdraw, every request shows here with its status.</span></div>';return;}
@@ -11672,12 +11858,13 @@ async function submitPayout(){
   const sbtn=document.getElementById('payout-submit-final');
   if(sbtn){sbtn.disabled=true;sbtn.style.opacity='.5';}
   try{
-    const [{data:relData},{data:existing},refEarnW]=await Promise.all([
+    const [{data:relData},{data:existing},refEarnW,collabAdjW]=await Promise.all([
       sb.from('releases').select('earnings').eq('user_id',activeAccountId()),
       sb.from('payouts').select('amount,status').eq('user_id',activeAccountId()),
-      fetchReferralEarnings(activeAccountId())
+      fetchReferralEarnings(activeAccountId()),
+      fetchCollabAdjustment(activeAccountId())
     ]);
-    const totalEarned=(relData||[]).reduce((a,r)=>a+(r.earnings||0),0)+refEarnW; // no commission on any plan; includes referral earnings
+    const totalEarned=(relData||[]).reduce((a,r)=>a+(r.earnings||0),0)+refEarnW+collabAdjW; // no commission on any plan; includes referral earnings
     const paidTotal=(existing||[]).filter(p=>p.status==='paid').reduce((a,p)=>a+parseFloat(p.amount||0),0);
     const pendingTotal=(existing||[]).filter(p=>p.status==='pending'||p.status==='processing').reduce((a,p)=>a+parseFloat(p.amount||0),0);
     const available=Math.max(0,totalEarned-paidTotal-pendingTotal);
@@ -13239,6 +13426,7 @@ const LEGAL_DOCS={
       [`Account details: your first and last name, artist name, email address and password (stored in protected form).`,
        `Releases: audio files, cover art, titles, credits, splits, release dates and the other details you enter when you submit music.`,
        `Royalty splits: the names and shares you enter for collaborators and, if you choose to add one, a collaborator's email address. We use it only to show that person their share. Add an email only for someone who is happy for you to do so.`,
+       `Collaborations: the email of the artist you invite and the share you agree. After they accept, each of you sees the other's artist name, the release and your own share of its earnings.`,
        `Payout details: the Mobile Money number or bank details you give us so we can pay you.`,
        `Messages: what you send to Support and the replies we send back.`,
        `Team and roster details: names and email addresses of team members or artists you add to your account.`],
@@ -13870,6 +14058,7 @@ function axPackageInfo(pk,tracks,codes){
   });
   const notes=(r.notes||'').split(' | ').filter(Boolean);
   if(notes.length){L.push('','CREDITS AND DETAILS');notes.forEach(n=>L.push(n));}
+  if(r._collab){L.push('','COLLABORATION',r._collab);}
   if(Array.isArray(r.splits)&&r.splits.length){L.push('','ROYALTY SPLITS');r.splits.forEach(sp=>L.push((sp.name||'')+(sp.email?' <'+sp.email+'>':'')+': '+(sp.bp/100)+'%'));}
   if(r.pitch_mood||r.pitch_note){L.push('','PLAYLIST PITCH');add('Mood/Genre',r.pitch_mood);add('Note',r.pitch_note);}
   return L.join('\r\n')+'\r\n';
@@ -14237,6 +14426,23 @@ async function openDistributionModal(releaseId){
     const cover='<span class="axm-art"><i class="ti ti-photo-off"></i>'+(release.artwork_url?'<img src="'+esc(release.artwork_url)+'" alt="Cover art" onerror="this.remove()">':'')+'</span>';
     const sec=(icon,title,inner)=>'<div class="axm-sec"><div class="axm-sec-h"><h4><i class="ti '+icon+'"></i> '+title+'</h4></div>'+inner+'</div>';
 
+    let collabHtml='';
+    release._collab='';
+    try{
+      const {data:cr}=await sb.from('release_collaborations').select('id,email,user_id,share_bp,status').eq('release_id',releaseId).neq('status','declined').limit(1);
+      const c=cr&&cr[0];
+      if(c){
+        let nm='';
+        if(c.status==='accepted'){const {data:pr}=await sb.from('profiles').select('artist_name,account_id').eq('id',c.user_id).maybeSingle();nm=(pr&&pr.artist_name)||'';}
+        const who=nm||c.email;
+        release._collab=c.status==='accepted'?who+' ('+collabPct(c.share_bp)+'%). Deliver with both artists as primary.':c.email+' ('+collabPct(c.share_bp)+'%), has not accepted yet.';
+        collabHtml='<div class="axm-sec"><div class="axm-sec-h"><h4><i class="ti ti-users"></i> Collaboration</h4></div>'
+          +'<div class="axm-split"><span>'+esc(who)+' <small style="opacity:.55">'+esc(nm?c.email:'')+'</small></span><b>'+collabPct(c.share_bp)+'%</b></div>'
+          +note(c.status==='accepted'?'info':'warn','ti-users',c.status==='accepted'?'<b>Deliver with both artists as primary: '+esc(release.artist||artistName)+' &amp; '+esc(who)+'</b>':'<b>Invitation not accepted yet.</b><span>Check before you deliver to stores.</span>')
+          +'<button type="button" class="ax-btn sm" onclick="axRemoveCollab('+jsArg(c.id)+','+jsArg(releaseId)+')">Remove collaboration</button></div>';
+      }
+    }catch(e){console.warn('Collaboration lookup failed',e);}
+
     body.innerHTML=
       '<div class="axm-rel">'+cover
         +'<div class="axm-rel-t"><h4>'+esc(release.title)+'</h4>'
@@ -14261,13 +14467,20 @@ async function openDistributionModal(releaseId){
       +(noteLines.length?sec('ti-file-description','Credits & details','<div class="axm-credits">'+noteLines.map(l=>{const i=l.indexOf(': ');return '<div>'+(i>0&&i<28?'<span class="k">'+esc(l.slice(0,i+1))+'</span> '+esc(l.slice(i+2)):esc(l))+'</div>';}).join('')+'</div>'):'')
       +sec('ti-shield-check','Copyright check <span class="axm-priv">flags only, never blocks</span>','<div id="cc-box"><span class="loader"></span></div>')
       +sec('ti-music','Tracks <span class="axm-n">'+(tracks?.length||(release.audio_url?1:0))+'</span>',tracksHtml)
-      +lyricsHtml+splitsHtml
+      +lyricsHtml+splitsHtml+collabHtml
       +'<div class="axm-sticky"><span>Saves the UPC and every ISRC on this page.</span><button type="button" class="ax-btn primary" id="dist-save-codes-btn" onclick="saveDistributionCodes(\''+releaseId+'\',this)"><i class="ti ti-device-floppy"></i> Save codes</button></div>';
     loadCopyrightCheck(releaseId);
   }catch(e){
     console.error('Distribution modal load error:',e);
     body.innerHTML=axEmpty('ti-alert-circle','Could not load this release\'s distribution info.','err');
   }
+}
+async function axRemoveCollab(id,releaseId){
+  if(!confirm('Remove this collaboration? The collaborator loses it from their dashboard and their share goes back to the submitting artist.'))return;
+  const {error}=await sb.rpc('cancel_collaboration',{p_id:id});
+  if(error){toast(error.message,'err');return;}
+  toast('Collaboration removed','ok');
+  openDistributionModal(releaseId);
 }
 async function saveDistributionCodes(releaseId,btnEl){
   const originalHtml=btnEl.innerHTML;
@@ -14306,13 +14519,14 @@ async function viewAsArtist(userId,name){
   const body=document.getElementById('vaa-body');if(!body)return;
   body.innerHTML='<div style="text-align:center;padding:3rem"><span class="loader"></span></div>';
   try{
-    const [{data:profileData},{data:releases},{data:payoutsData},refEarnV]=await Promise.all([
+    const [{data:profileData},{data:releases},{data:payoutsData},refEarnV,collabAdjV]=await Promise.all([
       sb.from('profiles').select('*').eq('id',userId).single(),
       sb.from('releases').select('*').eq('user_id',userId).order('submitted_at',{ascending:false}),
       Promise.resolve(sb.from('payouts').select('amount,status').eq('user_id',userId)).catch(()=>({data:[]})),
-      fetchReferralEarnings(userId)
+      fetchReferralEarnings(userId),
+      fetchCollabAdjustment(userId)
     ]);
-    renderViewAsArtist(profileData,releases||[],payoutsData||[],refEarnV);
+    renderViewAsArtist(profileData,releases||[],payoutsData||[],refEarnV+collabAdjV);
   }catch(e){
     console.error('View as artist error:',e);
     body.innerHTML='<div class="empty"><i class="ti ti-alert-circle"></i><p>Could not load this artist\'s data.</p></div>';
@@ -14990,6 +15204,7 @@ function wzResetForm(){
   const allBtn=document.querySelector('.store-filter-btn');if(allBtn)filterStores('all',allBtn);
   _wzFromReview=false;
   splitInit();
+  wzCollabSet(null);
   wzSetSave('idle');
 }
 
@@ -16205,6 +16420,7 @@ function collectWizardState(){
     priorityPaymentRef: priorityPaymentRef||null,
     notes: document.getElementById('r-notes')?.value||'',
     splits: splitRows.length>1?splitRows.map(r=>({id:r.id,name:r.name,bp:r.bp,email:r.email||''})):null,
+    collab: wzCollabState(),
     savedAt: new Date().toISOString(),
   };
 }
@@ -16403,6 +16619,7 @@ async function restoreWizardState(state){
   }
   updateArtPreviewTitle();
   wzRestoreSplits(state.splits);
+  wzCollabSet(state.collab||null);
   // Re-check step 1 now that tracks/fields have been restored.
   // validateStep() clears any existing error display for the step as its
   // very first action — without this call, a "Please fix before
@@ -16586,7 +16803,18 @@ async function submitRelease(){
   }
   if(!document.getElementById('r-terms')?.checked){toast('Please agree to the terms and conditions','err');wzFlagTerms();return;}
   wzSyncSplitPrimary();
-  if(splitRows.length>1){
+  let collab=null;
+  if(wzCollabOn()){
+    const email=(document.getElementById('r-collab-email')?.value||'').trim().toLowerCase();
+    const bp=collabShareBp(document.getElementById('r-collab-pct')?.value);
+    let problem='';
+    if(!splitEmailOk(email))problem='Enter your collaborator\'s email address, or untick the collaboration box.';
+    else if(email===String(user?.email||'').toLowerCase())problem='Use the other artist\'s email, not your own.';
+    else if(!bp)problem='Their share must be between 1% and 99%.';
+    if(problem){toast(problem,'err');document.getElementById('wz-collab-card')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+    collab={email,bp};
+  }
+  if(!collab&&splitRows.length>1){
     // A contributor with a share but no name used to be left out of the saved split without a word — ask for the name.
     if(splitRows.some(r=>r.id!=='primary'&&r.bp>0&&!(r.name&&r.name.trim()))){
       toast('Add a name for every contributor who has a share in the royalty split — or remove that row.','err');
@@ -16691,7 +16919,7 @@ async function submitRelease(){
       document.getElementById('r-notes')?.value.trim()?'Artist note: '+document.getElementById('r-notes').value.trim():'',
       'Stores: '+wizStores.join(', ')
     ].filter(Boolean).join(' | ');
-    const splitsData=splitRows.length>1
+    const splitsData=!collab&&splitRows.length>1
       ?splitRows.filter(x=>x.name&&x.name.trim()&&x.bp>0).map(x=>(x.id!=='primary'&&x.email&&splitEmailOk(x.email)?{name:x.name.trim(),bp:x.bp,email:x.email.trim().toLowerCase()}:{name:x.name.trim(),bp:x.bp}))
       :null;
     const relPayload={
@@ -16770,6 +16998,8 @@ async function submitRelease(){
         if(trackErr)console.error('Track list save error (release itself was submitted successfully):',trackErr);
       }catch(e){console.error('Track list save error (release itself was submitted successfully):',e);}
     }
+    let collabProblem='';
+    if(collab&&insertedRelease?.id)collabProblem=await collabInvite(insertedRelease.id,collab.email,collab.bp);
     const isFirstEverRelease=(allRelData||[]).length===0;
     toast(isFirstEverRelease?'🎉 Your first release is submitted! Welcome to Blakkstone — we\'ll review it shortly.':'Release submitted! We will review it shortly.','ok');
     notifyAdminEmail('release_submitted',{
@@ -16798,6 +17028,7 @@ async function submitRelease(){
     const _doneInfo={title,artist,art:artPublicUrl||'',date:(document.getElementById('r-date')?.value||''),first:!!isFirstEverRelease};
     initWizard();await loadReleases();updateOnboarding();goPage('releases',null);
     showSubmitDone(_doneInfo);
+    if(collabProblem)toast('Your release was submitted, but the collaboration invite was not sent: '+collabProblem+'. Message Support and we will add it.','err');
   }catch(e){toast(wzFriendlyError(e),'err');}
   _wzSubmitting=false;
   btn.disabled=false;btn.innerHTML='<i class="ti ti-send"></i> Submit Release';
@@ -20530,9 +20761,15 @@ async function exportMyEarningsCSV(){
   try{
     const {data,error}=await sb.from('releases').select('title,artist,genre,release_date,status,streams,earnings').eq('user_id',activeAccountId()).order('release_date',{ascending:false});
     if(error)throw error;
-    if(!data||!data.length){toast('No releases to export yet','err');return;}
+    const collabs=(await fetchCollabs()).filter(c=>c.status!=='declined'&&(c.role==='owner'||c.status==='accepted'));
+    if((!data||!data.length)&&!collabs.length){toast('No releases to export yet','err');return;}
     const headers=['Title','Artist','Genre','Release Date','Status','Streams','Earnings (USD)'];
-    const rows=data.map(r=>[r.title||'',r.artist||'',r.genre||'',r.release_date||'',r.status||'',r.streams||0,(r.earnings||0).toFixed(2)]);
+    const rows=(data||[]).map(r=>[r.title||'',r.artist||'',r.genre||'',r.release_date||'',r.status||'',r.streams||0,(r.earnings||0).toFixed(2)]);
+    const full=(await sb.from('releases').select('id,earnings').eq('user_id',activeAccountId())).data||[];
+    collabs.forEach(c=>{
+      if(c.role==='guest')rows.push([c.title||'',c.artist||'','',c.release_date||'','Collaboration, your share','',(Number(c.my_earnings)||0).toFixed(2)]);
+      else{const r=full.find(x=>x.id===c.release_id),held=(Number(r&&r.earnings)||0)-(Number(c.my_earnings)||0);rows.push([c.title||'',c.artist||'','',c.release_date||'',"Collaborator's share",'',(-held).toFixed(2)]);}
+    });
     const totalEarned=rows.reduce((a,r)=>a+parseFloat(r[6]),0);
     rows.push(['','','','','','Total',totalEarned.toFixed(2)]);
     const csv=[headers,...rows].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
