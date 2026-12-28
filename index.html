@@ -7213,7 +7213,25 @@ const FORBIDDEN_TITLE_PHRASES=[
 ];
 // Track titles go to the stores as written, so file names and credits must not be in them.
 // Returns what is wrong, or '' when the title is fine. "With" is only a credit when it opens a bracket ("Dance With Me" is a song).
-function trackTitleProblem(name){
+// Stores refuse a title that carries the artist's own name ("Strive Kiny Wailler"). A name of two or more words is caught
+// anywhere in the title; a one-word name only when it is set apart ("Shatta - Song"), so that an artist called Love can
+// still release "Love Me". A title that is nothing but the name is allowed (self-titled songs).
+const titleWords=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+function artistNameInTitle(title,artists){
+  const t=' '+titleWords(title)+' ';
+  for(const raw of artists||[]){
+    const name=String(raw||'').trim(),n=titleWords(name);
+    if(!n||t.trim()===n)continue;
+    if(n.includes(' ')){
+      if(t.includes(' '+n+' ')||t.includes(' '+n.replace(/ /g,'')+' '))return name;
+    }else{
+      const q=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      if(new RegExp('^\\s*'+q+'\\s*[-–—:|]\\s*\\S|\\S\\s*[-–—|]\\s*'+q+'\\s*$','iu').test(title))return name;
+    }
+  }
+  return '';
+}
+function trackTitleProblem(name,artists){
   const t=String(name||'').trim();
   if(!t)return 'Enter a title';
   if(/\.(wav|mp3|flac|aiff?|m4a|aac|ogg)$/i.test(t))return 'Remove the file ending ('+t.match(/\.[a-z0-9]+$/i)[0]+')';
@@ -7223,6 +7241,8 @@ function trackTitleProblem(name){
     const m=t.match(re);
     if(m)return 'Remove "'+m[0].replace(/^[(\[]\s*/,'')+'" and put it in the '+rule.field+' field instead';
   }
+  const own=artistNameInTitle(t,artists);
+  if(own)return 'Remove the artist name "'+own+'" from the title';
   return '';
 }
 // A first guess at the title from the file name: "01_KwasiBistas-Shame_(Prod by X).wav" becomes "Shame".
@@ -7232,6 +7252,12 @@ function trackTitleFromFile(fileName,artist){
   const key=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
   const dash=t.match(/^(.*?)\s*[-–]\s*(.+)$/);
   if(dash&&key(artist)&&key(dash[1])===key(artist))t=dash[2];
+  const words=titleWords(artist).split(' ').filter(Boolean);
+  if(words.length>1){
+    const q=words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('[^\\p{L}\\p{N}]*');
+    const rest=t.replace(new RegExp('(^|[^\\p{L}\\p{N}])'+q+'(?![\\p{L}\\p{N}])','giu'),'$1');
+    if(titleWords(rest))t=rest;
+  }
   t=t.replace(/\s+/g,' ').replace(/^[\s-]+|[\s-]+$/g,'');
   return t||base;
 }
@@ -14159,7 +14185,7 @@ async function saveReleaseEdits(){
   for(let i=0;i<job.tracks.length;i++){
     const t=job.tracks[i],name=(document.getElementById('er-t-'+i)?.value||'').trim();
     if(name===String(t.title||'').trim())continue;
-    const problem=trackTitleProblem(name);
+    const problem=trackTitleProblem(name,[artist,...blkCoList((_releaseMap[id]||{}).co_artists)]);
     if(problem){toast('Track '+(i+1)+' title: '+problem,'err');erSay('Track '+(i+1)+' title: '+problem,true);return;}
     retitled.push({t,i,name});
   }
@@ -14286,7 +14312,7 @@ async function sendFixedRelease(){
   const work=[];
   for(let i=0;i<rows.length;i++){
     const t=rows[i],file=el('fx-a-'+i).files[0]||null,name=t.id?el('fx-t-'+i).value.trim():'';
-    if(t.id){const p=trackTitleProblem(name);if(p){fixSay('Track '+(i+1)+' title: '+p,true);return;}}
+    if(t.id){const p=trackTitleProblem(name,[document.getElementById('fx-artist').value,...blkCoList(_fix.r.co_artists)]);if(p){fixSay('Track '+(i+1)+' title: '+p,true);return;}}
     let ext='';
     if(file){
       ext=(file.name.split('.').pop()||'').toLowerCase();
@@ -14822,7 +14848,7 @@ async function openDistributionModal(releaseId){
       }
     }catch(e){console.warn('Collaboration lookup failed',e);}
 
-    const badTitles=(tracks||[]).map(t=>({t,why:trackTitleProblem(t.title)})).filter(x=>x.why);
+    const badTitles=(tracks||[]).map(t=>({t,why:trackTitleProblem(t.title,[release.artist,...blkCoList(release.co_artists)])})).filter(x=>x.why);
     const titleHtml=badTitles.length?note('warn','ti-alert-triangle','<b>Fix before delivering to stores</b>'+badTitles.map(x=>'<span>Track '+x.t.track_number+' "'+esc(x.t.title)+'": '+esc(x.why)+'</span>').join('')):'';
 
     body.innerHTML=
@@ -15911,7 +15937,7 @@ function validateStep(step){
     wizTracks.forEach((t,i)=>{
       const m=t.meta||{};
       const trackLabel=t.name||('Track '+(i+1));
-      const titleProblem=trackTitleProblem(t.name);
+      const titleProblem=trackTitleProblem(t.name,[getSelectedPrimaryArtist()||profile?.artist_name,...blkCoList(wzCo())]);
       if(titleProblem)
         errors.push({fieldId:'tmc-name-'+t.id, label:'Track '+(i+1)+' title: '+titleProblem});
       if(!featOk(m.feat))
