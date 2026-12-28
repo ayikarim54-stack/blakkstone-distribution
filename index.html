@@ -19379,10 +19379,15 @@ async function markTakedownCompleted(id){
   const {error}=await sb.from('release_takedown_requests').update({status:'completed',completed_at:new Date().toISOString()}).eq('id',id);
   if(error){console.error('Mark takedown completed error:',error);toast('Could not update: '+error.message,'err');return;}
   if(reqRow?.release_id){
+    // read before the change: a release already marked Taken Down has had its email
+    const {data:before}=await Promise.resolve(sb.from('releases').select('title,artist,artwork_url,status,profiles(artist_name,full_name,email)').eq('id',reqRow.release_id).single()).catch(()=>({data:null}));
     const {error:relErr}=await sb.from('releases').update({status:'takendown',status_reason:reqRow.reason||'Requested by artist'}).eq('id',reqRow.release_id);
     if(relErr){console.error('Release status update error (takedown request still marked completed):',relErr);}
     else{
       notifyPartnerStatus(reqRow.release_id,'takendown');
+      if(before&&before.status!=='takendown'&&before.profiles?.email){
+        notifyArtistEmail('release_status_takendown',{title:before.title,artist:before.profiles.artist_name||before.profiles.full_name,reason:reqRow.reason||'Requested by artist',releaseId:reqRow.release_id,artworkUrl:before.artwork_url},before.profiles.email);
+      }
       const relNow=adminRelease(reqRow.release_id);
       logAudit(reqRow.release_id,reqRow.user_id||null,'release_status','live','takendown (artist requested)');
       writeStatusHistory(reqRow.release_id,reqRow.user_id||relNow?.user_id,relNow?.status||'live','takendown',reqRow.reason||'Requested by artist');
