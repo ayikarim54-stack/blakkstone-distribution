@@ -18359,6 +18359,12 @@ function statusEmailWanted(oldStatus,status){
   const from=(oldStatus in REL_STAGE)?REL_STAGE[oldStatus]:(oldStatus==='live'||oldStatus==='takendown'?99:-1);
   return REL_STAGE[status]>from;
 }
+// The other artist on a shared release hears about the same status changes. The server finds who that is,
+// so a release with no accepted partner sends nothing.
+function notifyPartnerStatus(releaseId,status){
+  const failed=e=>{console.error('Partner status email failed (the status change itself succeeded):',e);toast('Status saved, but the partner\'s email did not send','err');};
+  sb.functions.invoke('collab-status-email',{body:{releaseId,status}}).then(({error})=>{if(error)failed(error);},failed);
+}
 // Tells the people who signed up to hear about this release that it is out. Checked fresh against the database, not the
 // in-memory cache (which could be stale after a refresh), so fans are told once, ever, however often the status is toggled.
 // Used by the single status change and by the bulk one.
@@ -18531,6 +18537,7 @@ async function bulkStatusUpdate(status){
     succeeded++;
     writeStatusHistory(id,rel?.user_id,rel?.status||null,status,needsReason?reason:null);
     logAudit(id,rel?.user_id||null,'release_status',rel?.status||null,status+(needsReason?' — '+reason:'')+' (bulk)');
+    if(statusEmailWanted(rel?.status||null,status))notifyPartnerStatus(id,status);
     if(statusEmailWanted(rel?.status||null,status)&&rel?.profiles?.email){
       const extra=status==='live'?await partnerEmailExtras(rel.user_id,id):{};
       notifyArtistEmail('release_status_'+status,Object.assign({
@@ -18621,6 +18628,7 @@ async function updateStatus(id,status,sel,presetReason){
   // journey on the platform, and a rejection or takedown needs the reason
   // communicated, not just silently stored in status_reason for them to
   // maybe discover later if they happen to check back.
+  if(statusEmailWanted(oldStatus,status))notifyPartnerStatus(id,status);
   if(statusEmailWanted(oldStatus,status)&&relForLog?.profiles?.email){
     const extra=status==='live'?await partnerEmailExtras(relForLog.user_id,relForLog.id):{};
     notifyArtistEmail('release_status_'+status,Object.assign({
@@ -19374,6 +19382,7 @@ async function markTakedownCompleted(id){
     const {error:relErr}=await sb.from('releases').update({status:'takendown',status_reason:reqRow.reason||'Requested by artist'}).eq('id',reqRow.release_id);
     if(relErr){console.error('Release status update error (takedown request still marked completed):',relErr);}
     else{
+      notifyPartnerStatus(reqRow.release_id,'takendown');
       const relNow=adminRelease(reqRow.release_id);
       logAudit(reqRow.release_id,reqRow.user_id||null,'release_status','live','takendown (artist requested)');
       writeStatusHistory(reqRow.release_id,reqRow.user_id||relNow?.user_id,relNow?.status||'live','takendown',reqRow.reason||'Requested by artist');
