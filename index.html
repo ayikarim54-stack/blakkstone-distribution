@@ -6467,6 +6467,19 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
                 <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-history"></i> Broadcast history</h2></div>
                 <div id="broadcast-history" class="ax-feed"><span class="ax-sm">No broadcasts sent yet.</span></div>
               </section>
+              <section class="ax-card">
+                <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-message-2"></i> Popup to one artist</h2></div>
+                <p class="ax-hint">It appears on their dashboard, once per visit, until it has been shown the number of times you choose. No email is sent.</p>
+                <div class="ax-field"><label class="ax-lab" for="pn-to">Artist (email or account ID)</label><input id="pn-to" class="ax-in" type="text" list="pn-list" autocomplete="off" placeholder="Start typing a name or email" oninput="pnWho()"><datalist id="pn-list"></datalist><p class="ax-hint" id="pn-who" role="status"></p></div>
+                <div class="ax-field"><label class="ax-lab" for="pn-title">Title</label><input id="pn-title" class="ax-in" type="text" maxlength="80" placeholder="e.g. A note about your releases"></div>
+                <div class="ax-field"><label class="ax-lab" for="pn-body">Message</label><textarea id="pn-body" class="ax-ta" maxlength="600" placeholder="Write the popup message…" style="min-height:110px"></textarea></div>
+                <div class="ax-field"><label class="ax-lab" for="pn-times">Show it on</label><select id="pn-times" class="ax-in"><option value="1">1 visit</option><option value="2">2 visits</option><option value="3" selected>3 visits</option><option value="5">5 visits</option></select></div>
+                <button type="button" class="ax-btn primary block" id="pn-send" onclick="sendArtistPopup()"><i class="ti ti-send"></i> Send popup</button>
+              </section>
+              <section class="ax-card">
+                <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-history"></i> Popups sent</h2></div>
+                <div id="pn-history" class="ax-feed"><span class="ax-sm">No popups yet.</span></div>
+              </section>
             </div>
           </div>
 
@@ -17781,7 +17794,7 @@ function switchAdminTab(tab,el){
   if(tab==='messages')loadAdminMessages();
   if(tab==='notifications')loadNotifications();
   if(tab==='reports')loadAdminReports();
-  if(tab==='broadcast')loadBroadcastHistory();
+  if(tab==='broadcast'){loadBroadcastHistory();loadArtistPopups();}
   if(tab==='streams'){initAdminStreams();loadAdminStreamsRecent();}
   if(tab==='royalties'){initAdminRoyalties();}
   if(tab==='activitylog')loadAdminActivityLog();
@@ -19233,6 +19246,61 @@ async function copyPayoutDetails(id){
   const text=[(prof.artist_name||prof.full_name||prof.email||'')+' (ref '+payoutRef(p.id)+')',(p.method==='momo'?'Mobile Money '+(p.network||''):'Bank transfer').trim(),p.account||'','Send: GHS '+(net*rate).toFixed(2)+' ($'+net.toFixed(2)+')'].join('\n');
   try{await navigator.clipboard.writeText(text);toast('Payment details copied','ok');}
   catch(e){prompt('Copy the payment details:',text);}
+}
+// ── A popup to one artist (Admin → Broadcast) ──
+let _pnPeople=[],_pnBusy=false;
+const pnName=p=>p.artist_name||p.full_name||p.email||'Unknown';
+function pnFind(v){
+  v=String(v||'').trim().toLowerCase();if(!v)return null;
+  return _pnPeople.find(p=>String(p.email||'').toLowerCase()===v||String(p.account_id||'').toLowerCase()===v)||null;
+}
+// Says who the popup will go to, so a mistyped or look-alike address is noticed before sending.
+function pnWho(){
+  const el=document.getElementById('pn-who'),v=document.getElementById('pn-to').value;
+  const p=pnFind(v);
+  el.textContent=p?'Goes to '+pnName(p)+' · '+p.email+(p.account_id?' · '+p.account_id:''):(v.trim()?'Pick an artist from the list, or type the full email or account ID.':'');
+}
+async function loadArtistPopups(){
+  const box=document.getElementById('pn-history');if(!box)return;
+  const [people,sent]=await Promise.all([
+    sb.from('profiles').select('id,email,artist_name,full_name,account_id').order('created_at',{ascending:false}),
+    sb.from('user_notices').select('id,user_id,title,body,shows,max_shows,created_at').order('created_at',{ascending:false}).limit(30)
+  ]);
+  _pnPeople=people.data||[];
+  document.getElementById('pn-list').innerHTML=_pnPeople.map(p=>'<option value="'+esc(p.email||'')+'">'+esc(pnName(p)+(p.account_id?' · '+p.account_id:''))+'</option>').join('');
+  if(sent.error){box.innerHTML='<span class="ax-sm">Could not load the popups.</span>';return;}
+  const rows=sent.data||[];
+  box.innerHTML=rows.length?rows.map(n=>{
+    const p=_pnPeople.find(x=>x.id===n.user_id);
+    const seen=n.shows>=n.max_shows?'Finished':n.shows?'Shown '+n.shows+' of '+n.max_shows+' times':'Not seen yet';
+    return '<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><div style="font-weight:600">'+esc(n.title)+'</div>'
+      +'<div class="ax-sm">'+esc(p?pnName(p)+' · '+p.email:'Removed account')+'</div><div class="ax-sm">'+seen+'</div></div>'
+      +'<button type="button" class="ax-btn sm" onclick="removeArtistPopup(\''+esc(n.id)+'\')">Remove</button></div>';
+  }).join(''):'<span class="ax-sm">No popups yet.</span>';
+}
+async function sendArtistPopup(){
+  if(!isAdmin()||_pnBusy)return;
+  const el=i=>document.getElementById(i);
+  const p=pnFind(el('pn-to').value),title=el('pn-title').value.trim(),body=el('pn-body').value.trim();
+  const times=Math.min(5,Math.max(1,parseInt(el('pn-times').value,10)||3));
+  if(!p){toast('Pick an artist from the list','err');return;}
+  if(!title||!body){toast('Write a title and a message','err');return;}
+  if(!confirm('Send this popup to '+pnName(p)+' ('+p.email+')?'))return;
+  _pnBusy=true;el('pn-send').disabled=true;
+  try{
+    const {error}=await sb.from('user_notices').insert({user_id:p.id,title,body,max_shows:times});
+    if(error)throw error;
+    el('pn-to').value='';el('pn-title').value='';el('pn-body').value='';pnWho();
+    toast('Popup sent. They will see it on their next visit.','ok');
+    await loadArtistPopups();
+  }catch(e){console.error('Popup send error:',e);toast('Could not send the popup: '+(e.message||'please try again.'),'err');}
+  finally{_pnBusy=false;el('pn-send').disabled=false;}
+}
+async function removeArtistPopup(id){
+  if(!isAdmin()||!confirm('Remove this popup? The artist will not see it again.'))return;
+  const {data,error}=await sb.from('user_notices').delete().eq('id',id).select('id');
+  if(error||!data||!data.length){toast('Could not remove it. Refresh and try again.','err');return;}
+  toast('Popup removed','ok');loadArtistPopups();
 }
 async function loadAdminUsers(){
   const tbody=document.getElementById('admin-users-tbody');if(!tbody)return;
