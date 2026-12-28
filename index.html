@@ -16540,8 +16540,8 @@ function wzArtDrop(ev){
 // ── ONE COVER PER RELEASE ──────────────────────────────────────────────────────
 // Songs sent as one album or EP share a cover. Separate releases may not. The new picture is compared with the covers on the
 // artist's other releases (rejected and taken-down ones don't count). A re-saved or resized copy still counts as the same.
-// Each cover is reduced to a small square of colours. The same photo with another title written on it is still the same cover:
-// up to 12% of the picture may differ, as long as the rest matches closely.
+// Each cover is reduced to a small square of colours. Only the same picture counts: a different title written on the same
+// photo is enough to tell two apart, so that honest covers are not refused by mistake.
 const _coverSigs=new Map();
 const COVER_SIDE=64;
 function coverSigFromImage(img){
@@ -16556,12 +16556,12 @@ function coverSigFromImage(img){
   return out;
 }
 function coverSame(a,b){
-  let near=0,nearN=0,far=0;
+  let total=0,far=0;
   for(let i=0;i<a.length;i+=3){
     const x=Math.abs(a[i]-b[i]),y=Math.abs(a[i+1]-b[i+1]),z=Math.abs(a[i+2]-b[i+2]);
-    if(Math.max(x,y,z)>48)far++;else{near+=x+y+z;nearN++;}
+    total+=x+y+z;if(Math.max(x,y,z)>48)far++;
   }
-  return far/(a.length/3)<=0.12&&near/(nearN*3||1)<6;
+  return total/a.length<8&&far/(a.length/3)<0.004;
 }
 // source is a picked file or the address of an uploaded cover. Returns null when the picture cannot be read.
 async function coverSig(source){
