@@ -6679,6 +6679,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <div class="fg" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="er-contentid" style="accent-color:var(--gold)"><label style="margin:0">Opt in to YouTube Content Protection</label></div>
       <div class="fg"><label>Credits & Details</label><textarea id="er-notes" style="min-height:100px" placeholder="Label, copyright, featured artist, remixer, language, explicit content, or anything else worth noting"></textarea></div>
       <div id="er-hint" style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">Changes apply to this release only. Audio files are not changed here.</div>
+      <div class="fg" id="er-tell-wrap" style="display:none;align-items:center;gap:8px"><input type="checkbox" id="er-tell" style="accent-color:var(--gold)"><label for="er-tell" style="margin:0">Tell the artist with a popup on their dashboard</label></div>
       <div id="er-msg" role="alert" style="display:none;font-size:13px;line-height:1.6;margin-bottom:.75rem"></div>
       <button class="btn btn-gold" id="er-save-btn" style="width:100%;justify-content:center" onclick="saveReleaseEdits()"><i class="ti ti-device-floppy"></i> Save Changes</button>
     </div>
@@ -14236,8 +14237,9 @@ async function erPickArt(input){
 function closeEditReleaseModal(){document.getElementById('edit-release-overlay').classList.remove('open');}
 // ── ADMIN: correct any release, at any status, from Admin → Releases. Uses the same window as the artist's Edit Details.
 function erAdminMode(on){
+  const tell=document.getElementById('er-tell-wrap');if(tell)tell.style.display=on?'flex':'none';
   const h=document.getElementById('er-hint');
-  if(h)h.textContent=on?'You are editing as Blakkstone. This changes our record only, not what is already in stores. The artist is not emailed. Audio files and the royalty split are not changed here.':ER_HINT;
+  if(h)h.textContent=on?'You are editing as Blakkstone. This changes our record only, not what is already in stores. No email is sent. Audio files and the royalty split are not changed here.':ER_HINT;
 }
 async function openAdminEditRelease(id){
   if(!isAdmin())return;
@@ -14255,6 +14257,7 @@ async function openAdminEditRelease(id){
   set('er-art','');document.getElementById('er-art-img').src=r.artwork_url||'';
   document.getElementById('er-tracks').innerHTML='';document.getElementById('er-splits').innerHTML='';
   erSay('');erAdminMode(true);
+  document.getElementById('er-tell').checked=r.user_id!==user.id;
   document.getElementById('edit-release-overlay').classList.add('open');
   const {data,error}=await sb.from('release_tracks').select('id,track_number,title').eq('release_id',id).order('track_number');
   if(_er!==job)return;
@@ -14317,7 +14320,20 @@ async function adminSaveReleaseEdits(job){
     const {data:saved,error}=await sb.from('releases').update(payload).eq('id',id).select('id');
     if(error)throw error;
     if(!saved||!saved.length)throw new Error('Nothing was saved. Refresh and try again.');
-    toast('Release updated','ok');
+    // the popup names what changed; it is sent only after the change is really saved
+    let told=true;
+    if(document.getElementById('er-tell').checked){
+      const what=Object.keys(payload).filter(k=>label[k]&&k!=='notes').map(k=>label[k]);
+      if(next.notes!==(String(r.notes??'').trim()||null))what.push(label.notes);
+      if(payload.artwork_url)what.push('cover art');
+      if(retitled.length)what.push(retitled.length===1?'a track title':'track titles');
+      try{
+        const {error:nErr}=await sb.from('user_notices').insert({user_id:r.user_id,title:'We updated your release',
+          body:'We made a change to "'+next.title+'": '+what.join(', ')+'. Open Releases to check it, and message support if something looks wrong.',max_shows:1});
+        if(nErr)throw nErr;
+      }catch(e){console.error('Popup for the edit failed:',e);told=false;}
+    }
+    toast(told?'Release updated':'Release updated, but the popup could not be sent. Use Broadcast to send one.',told?'ok':'err');
     closeEditReleaseModal();
     loadAdminReleases();
   }catch(e){
