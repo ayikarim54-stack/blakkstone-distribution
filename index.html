@@ -6671,13 +6671,14 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img id="er-art-img" alt="Cover art" style="width:64px;height:64px;border-radius:10px;object-fit:cover;background:#222">
         <input id="er-art" type="file" accept="image/jpeg,image/png" onchange="erPickArt(this)" style="flex:1;min-width:180px"></div></div>
       <div id="er-tracks"></div>
+      <div id="er-splits"></div>
       <div class="fg"><label>Excluded Countries</label><input id="er-countries" type="text" placeholder="e.g. US, UK, CA — separate with commas"></div>
       <div class="fg"><label>Original Release Date (if a reissue)</label><input id="er-orig-date" type="date"></div>
       <div class="fg"><label>Playlist Pitch — Mood / Genre Tags</label><input id="er-pitch-mood" type="text"></div>
       <div class="fg"><label>Playlist Pitch — Why should a curator feature this?</label><textarea id="er-pitch-note"></textarea></div>
       <div class="fg" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="er-contentid" style="accent-color:var(--gold)"><label style="margin:0">Opt in to YouTube Content Protection</label></div>
       <div class="fg"><label>Credits & Details</label><textarea id="er-notes" style="min-height:100px" placeholder="Label, copyright, featured artist, remixer, language, explicit content, or anything else worth noting"></textarea></div>
-      <div style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">Changes apply to this release only. Audio files and the split sheet are not changed here.</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">Changes apply to this release only. Audio files are not changed here.</div>
       <div id="er-msg" role="alert" style="display:none;font-size:13px;line-height:1.6;margin-bottom:.75rem"></div>
       <button class="btn btn-gold" id="er-save-btn" style="width:100%;justify-content:center" onclick="saveReleaseEdits()"><i class="ti ti-device-floppy"></i> Save Changes</button>
     </div>
@@ -14130,11 +14131,73 @@ function openEditReleaseModal(id){
   document.getElementById('er-art').value='';
   document.getElementById('er-art-img').src=r.artwork_url||'';
   document.getElementById('er-tracks').innerHTML='';
+  document.getElementById('er-splits').innerHTML='';
   erSay('');
   document.getElementById('edit-release-overlay').classList.add('open');
   erLoadTracks(job);
+  erLoadSplits(job);
 }
 let _er=null;
+// ── ROYALTY SPLIT in Edit Details (owner only, while the release is waiting). A release shared with another Blakkstone
+// account has its own sharing, so the split sheet is not offered there. The database enforces the same limits.
+const erSplitKey=rows=>JSON.stringify((rows||[]).map(x=>[String(x.name||'').trim(),Number(x.bp)||0,String(x.email||'').trim().toLowerCase()]));
+async function erLoadSplits(job){
+  if(!user||activeAccountId()!==user.id)return;
+  // if it cannot be told whether the release is shared, the split is simply not offered
+  let data,error;
+  try{({data,error}=await sb.from('release_collaborations').select('id').eq('release_id',job.id).limit(1));}catch(e){error=e;}
+  if(_er!==job||error||(data&&data.length))return;
+  const r=_releaseMap[job.id]||{};
+  const saved=Array.isArray(r.splits)?r.splits.filter(x=>x&&x.name):[];
+  job.splits={before:erSplitKey(saved.length>1?saved:[]),rows:saved.map(x=>({name:String(x.name),email:String(x.email||''),pct:String((Number(x.bp)||0)/100)}))};
+  erDrawSplits(job);
+}
+function erDrawSplits(job){
+  const box=document.getElementById('er-splits');if(!box||!job.splits)return;
+  const rows=job.splits.rows;
+  const inp=(i,f,type,val,ph,label,extra)=>'<input type="'+type+'" value="'+esc(val)+'" placeholder="'+ph+'" aria-label="'+label+' '+(i+1)+'" oninput="erSplitSet('+i+',\''+f+'\',this.value)" '+extra+'>';
+  box.innerHTML='<div class="fg"><label>Royalty split (optional)</label>'
+    +rows.map((x,i)=>'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'
+      +inp(i,'name','text',x.name,'Name','Name of person','style="flex:2;min-width:130px" maxlength="100"')
+      +inp(i,'pct','number',x.pct,'%','Share in percent for person','style="width:84px" min="0" max="100" step="0.01" inputmode="decimal"')
+      +'<button type="button" class="btn btn-sm" onclick="erSplitRemove('+i+')" aria-label="Remove person '+(i+1)+'">×</button>'
+      +inp(i,'email','email',x.email,'Their email (optional)','Email of person','style="flex-basis:100%" autocomplete="off"')
+      +'</div>').join('')
+    +(rows.length<10?'<button type="button" class="btn btn-sm" onclick="erSplitAdd()"><i class="ti ti-plus"></i> Add person</button>':'')
+    +'<div id="er-split-total" style="font-size:12px;margin-top:6px"></div></div>';
+  erSplitTotal();
+}
+function erSplitTotal(){
+  const el=document.getElementById('er-split-total');const rows=_er&&_er.splits&&_er.splits.rows;if(!el||!rows)return;
+  if(!rows.length){el.textContent='No split: everything goes to you.';el.style.color='rgba(255,255,255,.5)';return;}
+  const bp=rows.reduce((a,x)=>a+Math.round((parseFloat(x.pct)||0)*100),0);
+  el.textContent='Total: '+(bp/100)+'%'+(bp===10000?'':'. It must be 100%.');el.style.color=bp===10000?'#34d399':'#fbbf24';
+}
+function erSplitSet(i,f,v){const x=_er&&_er.splits&&_er.splits.rows[i];if(x){x[f]=v;erSplitTotal();}}
+function erSplitAdd(){
+  const job=_er;if(!job||!job.splits)return;
+  const rows=job.splits.rows;
+  if(!rows.length)rows.push({name:document.getElementById('er-artist').value.trim(),email:'',pct:'100'});
+  rows.push({name:'',email:'',pct:''});erDrawSplits(job);
+}
+function erSplitRemove(i){const job=_er;if(!job||!job.splits)return;job.splits.rows.splice(i,1);erDrawSplits(job);}
+// {changed:false} when untouched, {error} when it cannot be saved, otherwise {changed:true,value}
+function erReadSplits(job){
+  if(!job.splits)return {changed:false};
+  const rows=job.splits.rows.filter(x=>String(x.name).trim()||String(x.email).trim()||parseFloat(x.pct));
+  const list=rows.map(x=>({name:String(x.name).trim(),bp:Math.round((parseFloat(x.pct)||0)*100),email:String(x.email).trim().toLowerCase()}));
+  const alone=list.length===1&&list[0].bp===10000;
+  const value=!list.length||alone?null:list.map(x=>x.email?x:{name:x.name,bp:x.bp});
+  if(erSplitKey(value||[])===job.splits.before)return {changed:false};
+  if(value){
+    if(value.length<2)return {error:'A split needs at least two people, adding up to 100%.'};
+    if(value.some(x=>!x.name))return {error:'Add a name for every person in the royalty split.'};
+    if(value.some(x=>x.bp<=0))return {error:'Every person in the royalty split needs a share above 0%.'};
+    if(value.some(x=>x.email&&!splitEmailOk(x.email)))return {error:'One of the royalty split emails is not a valid address.'};
+    if(value.reduce((a,x)=>a+x.bp,0)!==10000)return {error:'The royalty split must add up to 100%.'};
+  }
+  return {changed:true,value};
+}
 function erSay(text,bad){
   const el=document.getElementById('er-msg');if(!el)return;
   el.textContent=text||'';el.style.display=text?'block':'none';el.style.color=bad?'#ff8a80':'rgba(255,255,255,.7)';
@@ -14194,6 +14257,8 @@ async function saveReleaseEdits(){
     if(problem){toast('Track '+(i+1)+' title: '+problem,'err');erSay('Track '+(i+1)+' title: '+problem,true);return;}
     retitled.push({t,i,name});
   }
+  const split=erReadSplits(job);
+  if(split.error){toast(split.error,'err');erSay(split.error,true);return;}
   const picked=document.getElementById('er-art')?.files?.[0];
   if(picked&&!job.art){toast('The new cover is still being checked. Try again in a moment.','err');return;}
   job.busy=true;
@@ -14234,6 +14299,7 @@ async function saveReleaseEdits(){
     // leave a line in the notes so the team can see what changed after it was sent
     const changed=retitled.map(w=>'track '+(w.i+1)+' title was "'+String(w.t.title||'').replace(/\|/g,'/')+'"');
     if(job.art)changed.push('new cover art');
+    if(split.changed){updatePayload.splits=split.value;changed.push('royalty split');}
     if(changed.length){
       const line='Changed by artist '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})+': '+changed.join(', ');
       updatePayload.notes=[updatePayload.notes,line].filter(Boolean).join(' | ');
@@ -14241,6 +14307,8 @@ async function saveReleaseEdits(){
     const {data:saved,error:updateErr}=await sb.from('releases').update(updatePayload).eq('id',id).eq('user_id',activeAccountId()).select('id');
     if(updateErr)throw updateErr;
     if(!saved||!saved.length)throw new Error('Nothing was saved. Refresh and try again.');
+    // anyone newly added with an email is told about their share, the same as on a first submission
+    if(split.changed&&split.value&&split.value.some(x=>x.email))sb.functions.invoke('split-invite',{body:{releaseId:id}}).then(({error})=>{if(error)console.error('Split invite email error:',error);}).catch(e=>console.error('Split invite email error:',e));
     toast('Release updated','ok');
     closeEditReleaseModal();
     loadReleases();
