@@ -6678,7 +6678,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
       <div class="fg"><label>Playlist Pitch — Why should a curator feature this?</label><textarea id="er-pitch-note"></textarea></div>
       <div class="fg" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="er-contentid" style="accent-color:var(--gold)"><label style="margin:0">Opt in to YouTube Content Protection</label></div>
       <div class="fg"><label>Credits & Details</label><textarea id="er-notes" style="min-height:100px" placeholder="Label, copyright, featured artist, remixer, language, explicit content, or anything else worth noting"></textarea></div>
-      <div style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">Changes apply to this release only. Audio files are not changed here.</div>
+      <div id="er-hint" style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">Changes apply to this release only. Audio files are not changed here.</div>
       <div id="er-msg" role="alert" style="display:none;font-size:13px;line-height:1.6;margin-bottom:.75rem"></div>
       <button class="btn btn-gold" id="er-save-btn" style="width:100%;justify-content:center" onclick="saveReleaseEdits()"><i class="ti ti-device-floppy"></i> Save Changes</button>
     </div>
@@ -14112,7 +14112,9 @@ async function sendEmailCheck(){
   btn.disabled=false;btn.innerHTML='<i class="ti ti-send"></i> Send test email';
 }
 function closeDistributionModal(){document.getElementById('distribution-overlay').classList.remove('open');}
+const ER_HINT='Changes apply to this release only. Audio files are not changed here.';
 function openEditReleaseModal(id){
+  erAdminMode(false);
   const r=_releaseMap[id];
   if(!r){toast('Could not load this release','err');return;}
   if(r.status!=='pending'&&r.status!=='review'){toast('This release can no longer be edited — it\'s already moved past review','err');return;}
@@ -14213,7 +14215,7 @@ async function erLoadTracks(job){
 }
 async function erPickArt(input){
   const job=_er;if(!job)return;
-  const current=(_releaseMap[job.id]||{}).artwork_url||'';
+  const current=((job.admin?job.release:_releaseMap[job.id])||{}).artwork_url||'';
   const file=input.files&&input.files[0];job.art=null;
   const preview=document.getElementById('er-art-img');preview.src=current;
   if(!file){erSay('');return;}
@@ -14232,7 +14234,103 @@ async function erPickArt(input){
   job.art=norm;preview.src=url;erSay('');
 }
 function closeEditReleaseModal(){document.getElementById('edit-release-overlay').classList.remove('open');}
+// ── ADMIN: correct any release, at any status, from Admin → Releases. Uses the same window as the artist's Edit Details.
+function erAdminMode(on){
+  const h=document.getElementById('er-hint');
+  if(h)h.textContent=on?'You are editing as Blakkstone. This changes our record only, not what is already in stores. The artist is not emailed. Audio files and the royalty split are not changed here.':ER_HINT;
+}
+async function openAdminEditRelease(id){
+  if(!isAdmin())return;
+  const r=adminRelease(id);
+  if(!r){toast('Could not load this release','err');return;}
+  const set=(k,v)=>{document.getElementById(k).value=v;};
+  const g=document.getElementById('er-genre');
+  // keep a genre that is not in the list, so saving does not wipe it
+  if(r.genre&&![...g.options].some(o=>o.value===r.genre))g.add(new Option(r.genre,r.genre));
+  set('er-release-id',id);set('er-title',r.title||'');set('er-artist',r.artist||'');g.value=r.genre||'';
+  set('er-date',r.release_date||'');set('er-countries',r.excluded_countries||'');set('er-orig-date',r.original_release_date||'');
+  set('er-pitch-mood',r.pitch_mood||'');set('er-pitch-note',r.pitch_note||'');set('er-notes',r.notes||'');
+  document.getElementById('er-contentid').checked=!!r.content_id_opt_in;
+  const job=_er={id,art:null,tracks:[],busy:false,admin:true,release:r,loaded:false};
+  set('er-art','');document.getElementById('er-art-img').src=r.artwork_url||'';
+  document.getElementById('er-tracks').innerHTML='';document.getElementById('er-splits').innerHTML='';
+  erSay('');erAdminMode(true);
+  document.getElementById('edit-release-overlay').classList.add('open');
+  const {data,error}=await sb.from('release_tracks').select('id,track_number,title').eq('release_id',id).order('track_number');
+  if(_er!==job)return;
+  if(error){erSay('The track titles could not be loaded. Close this and try again to change them.',true);return;}
+  job.tracks=data||[];job.loaded=true;
+  document.getElementById('er-tracks').innerHTML=job.tracks.map((t,i)=>'<div class="fg"><label for="er-t-'+i+'">Track '+(i+1)+' title</label><input id="er-t-'+i+'" type="text" maxlength="200" value="'+esc(t.title||'')+'"></div>').join('');
+}
+async function adminSaveReleaseEdits(job){
+  if(!isAdmin()||job.busy)return;
+  const val=k=>document.getElementById(k).value.trim();
+  const r=job.release,id=job.id;
+  const next={title:val('er-title'),artist:val('er-artist'),genre:val('er-genre')||null,release_date:val('er-date')||null,
+    excluded_countries:val('er-countries')||null,original_release_date:val('er-orig-date')||null,
+    pitch_mood:val('er-pitch-mood')||null,pitch_note:val('er-pitch-note')||null,
+    content_id_opt_in:document.getElementById('er-contentid').checked,notes:val('er-notes')||null};
+  if(!next.title||!next.artist){toast('Title and artist are both required','err');return;}
+  // only what was really changed is written, so nothing else on the release is touched
+  const label={title:'title',artist:'artist',genre:'genre',release_date:'release date',excluded_countries:'excluded countries',original_release_date:'original release date',
+    pitch_mood:'pitch tags',pitch_note:'pitch note',content_id_opt_in:'content protection',notes:'credits and details'};
+  const payload={},changed=[];
+  for(const k of Object.keys(next)){
+    const old=k==='content_id_opt_in'?!!r[k]:(String(r[k]??'').trim()||null);
+    if(next[k]!==old){payload[k]=next[k];changed.push(label[k]+(k==='title'||k==='artist'?' was "'+String(r[k]||'').replace(/\|/g,'/')+'"':''));}
+  }
+  const retitled=[];
+  for(let i=0;i<job.tracks.length;i++){
+    const t=job.tracks[i],name=(document.getElementById('er-t-'+i)?.value||'').trim();
+    if(name===String(t.title||'').trim())continue;
+    if(!name){toast('Track '+(i+1)+' needs a title','err');return;}
+    retitled.push({t,i,name});
+  }
+  const picked=document.getElementById('er-art')?.files?.[0];
+  if(picked&&!job.art){toast('The new cover is still being checked, or it was not accepted.','err');return;}
+  if(!changed.length&&!retitled.length&&!job.art){toast('Nothing was changed','ok');return;}
+  // title rules warn here instead of blocking: you have the last word
+  const names=[next.artist,...blkCoList(r.co_artists)];
+  const warnings=[...(payload.title?[['Release title',next.title]]:[]),...retitled.map(w=>['Track '+(w.i+1),w.name])]
+    .map(([where,v])=>{const why=trackTitleProblem(v,names);return why?where+': '+why:'';}).filter(Boolean);
+  if(warnings.length&&!confirm(warnings.join('\n')+'\n\nSave anyway?'))return;
+  job.busy=true;
+  const btn=document.getElementById('er-save-btn');
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="loader" style="width:14px;height:14px"></span> Saving…';}
+  try{
+    if(job.art){
+      erSay('Uploading the cover…');
+      // stored under the admin's own folder: the storage rules only let you upload there
+      const path=user.id+'/admin/artwork_'+crypto.randomUUID()+'.'+job.art.ext;
+      const up=await sb.storage.from('artwork').upload(path,job.art.file,{contentType:job.art.type,upsert:true});
+      if(up.error)throw new Error('The cover did not upload: '+(up.error.message||'please try again.'));
+      payload.artwork_url=sb.storage.from('artwork').getPublicUrl(path).data.publicUrl;
+      changed.push('cover art');
+    }
+    for(const w of retitled){
+      const {data:done,error}=await sb.from('release_tracks').update({title:w.name}).eq('id',w.t.id).eq('release_id',id).select('id');
+      if(error||!done||!done.length)throw new Error('Track '+(w.i+1)+' title could not be saved.');
+      changed.push('track '+(w.i+1)+' title was "'+String(w.t.title||'').replace(/\|/g,'/')+'"');
+    }
+    const line='Changed by Blakkstone '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short'})+': '+changed.join(', ');
+    payload.notes=[next.notes,line].filter(Boolean).join(' | ');
+    const {data:saved,error}=await sb.from('releases').update(payload).eq('id',id).select('id');
+    if(error)throw error;
+    if(!saved||!saved.length)throw new Error('Nothing was saved. Refresh and try again.');
+    toast('Release updated','ok');
+    closeEditReleaseModal();
+    loadAdminReleases();
+  }catch(e){
+    console.error('Admin edit error:',e);
+    toast('Could not save changes: '+(e.message||'please try again.'),'err');
+    erSay('Could not save changes: '+(e.message||'please try again.'),true);
+  }finally{
+    job.busy=false;
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-device-floppy"></i> Save Changes';}
+  }
+}
 async function saveReleaseEdits(){
+  if(_er&&_er.admin)return adminSaveReleaseEdits(_er);
   if(isTeamViewerOnly()){toast('Team members can only view this account, not edit releases','err');return;}
   const id=document.getElementById('er-release-id').value;
   const title=document.getElementById('er-title').value.trim();
@@ -18883,6 +18981,7 @@ function renderAdminReleases(data){
       +'<td class="ax-c-act r"><div class="ax-acts">'
         +'<button type="button" class="ax-ib" title="Open this artist" aria-label="Open this artist" onclick="openArtistModal(\''+r.user_id+'\','+jsArg(pName)+')"><i class="ti ti-eye"></i></button>'
         +(_ccFlagged.has(r.id)?'<button type="button" class="ax-ib warn" title="Possible copyright match: open to see details" aria-label="Possible copyright match" onclick="openDistributionModal(\''+r.id+'\')"><i class="ti ti-alert-triangle"></i></button>':'')
+        +'<button type="button" class="ax-ib" title="Edit release details" aria-label="Edit release details" onclick="openAdminEditRelease(\''+r.id+'\')"><i class="ti ti-pencil"></i></button>'
         +'<button type="button" class="ax-ib gold" title="Distribution package (tracks, credits, everything needed for ONErpm)" aria-label="Distribution package" onclick="openDistributionModal(\''+r.id+'\')"><i class="ti ti-package"></i></button>'
         +'<button type="button" class="ax-ib" title="Set smart link (e.g. ONErpm)" aria-label="Set smart link" onclick="quickSetSmartLink(\''+r.id+'\')"><i class="ti ti-link"></i></button>'
         +'<button type="button" class="ax-ib danger" title="Delete this release" aria-label="Delete this release" onclick="deleteRelease(\''+r.id+'\')"><i class="ti ti-trash"></i></button>'
