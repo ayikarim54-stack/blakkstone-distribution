@@ -3022,6 +3022,26 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 #page-overview .ov2-rel-art{border-radius:16px;box-shadow:0 8px 22px rgba(0,0,0,.35);transition:box-shadow .15s,transform .18s}
 #page-overview .ov2-rel:hover .ov2-rel-art,#page-overview .ov2-rel:focus-visible .ov2-rel-art{transform:translateY(-3px);box-shadow:0 0 0 2px rgba(212,175,55,.5),0 14px 30px rgba(0,0,0,.45)}
 #page-overview .ov2-rel-title{font-size:15px;font-weight:700}
+/* b142: the artists' Overview shares the admin's look: gold-lit welcome, stone cards, Bricolage headings */
+#page-overview .ov2-head{position:relative;overflow:hidden;align-items:center;padding:28px 30px;min-height:140px;border-radius:24px;border:1px solid rgba(212,175,55,.28);background:radial-gradient(110% 170% at 88% 15%,rgba(212,175,55,.28),rgba(212,175,55,0) 55%),linear-gradient(120deg,#1B1710 0%,#121116 48%,#0C0C11 100%)}
+#page-overview .ov2-head::after{content:"";position:absolute;right:-70px;top:50%;width:300px;height:300px;margin-top:-150px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#0C0C11 0 3px,rgba(212,175,55,.85) 4px 24px,#0C0C11 25px 30px,transparent 31px),repeating-radial-gradient(circle,rgba(241,213,122,.20) 0 1px,transparent 1px 8px);-webkit-mask:radial-gradient(circle,#000 0 149px,transparent 150px);mask:radial-gradient(circle,#000 0 149px,transparent 150px)}
+#page-overview .ov2-head>div{position:relative;z-index:2}
+#page-overview .ov2-head-actions{margin-right:190px}
+#page-overview .ov2-h1,#page-overview .ov2-num,#page-overview .ov2-amount,#page-overview .ov2-next-title,#page-overview .ob-title,#page-overview .ov2-rel-title{font-family:'Bricolage Grotesque',Inter,sans-serif}
+#page-overview .ov2-card{background:linear-gradient(165deg,#17171F 0%,#101016 60%,#0E0E13 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 18px 40px -24px rgba(0,0,0,.9)}
+#page-overview .ov2-balance{background:radial-gradient(120% 150% at 0% 0%,rgba(212,175,55,.24),rgba(212,175,55,0) 58%),linear-gradient(165deg,#17171F,#0E0E13)}
+#page-overview .ov2-kpi{transition:transform .15s,border-color .15s}
+#page-overview .ov2-kpi:hover{transform:translateY(-2px);border-color:rgba(212,175,55,.35)}
+#page-overview .ov2-ico{display:inline-grid;place-items:center;width:34px;height:34px;margin-right:10px;border-radius:11px;vertical-align:middle;font-size:18px;font-style:normal;color:var(--k,#D4AF37);background:color-mix(in srgb,var(--k,#D4AF37) 15%,transparent)}
+#page-overview .ov2-btn{border-radius:999px}
+@media (max-width:768px){
+  #page-overview .ov2-head{padding:20px;min-height:112px;border-radius:20px}
+  #page-overview .ov2-head::after{right:-220px}
+  #page-overview #ov-sub{max-width:210px}
+  #page-overview .ov2-head-actions{margin-right:0}
+  #page-overview .ov2-h1{max-width:260px}
+}
+@media (prefers-reduced-motion:reduce){#page-overview .ov2-kpi{transition:none}#page-overview .ov2-kpi:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){#page-overview .ov2-rel-art{transition:none}#page-overview .ov2-rel:hover .ov2-rel-art{transform:none}}
 .au-ref{margin:-2px 0 10px}
 .au-ref-btn{font-size:13.5px;padding:6px 0;margin:0}
@@ -4357,7 +4377,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               <!-- STREAMS -->
               <section class="ov2-card ov2-kpi ov2-streams" id="ov-streams-card" aria-labelledby="ov-str-h" onclick="goPage('analytics',null)" title="View analytics">
                 <div class="ov2-row-between">
-                  <h2 id="ov-str-h" class="ov2-eyebrow">Streams, all time</h2>
+                  <h2 id="ov-str-h" class="ov2-eyebrow"><i class="ti ti-headphones ov2-ico" style="--k:#34D399" aria-hidden="true"></i>Streams, all time</h2>
                   <span id="s-streams-trend" class="ov2-tag ov2-tag-up" style="display:none"></span>
                 </div>
                 <div class="ov2-kpi-row">
@@ -4371,7 +4391,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               </section>
               <!-- RELEASES -->
               <section class="ov2-card ov2-kpi ov2-kpi-rel" aria-labelledby="ov-rel-h" onclick="goPageFilterReleases('all')" title="View all releases">
-                <h2 id="ov-rel-h" class="ov2-eyebrow">Releases</h2>
+                <h2 id="ov-rel-h" class="ov2-eyebrow"><i class="ti ti-disc ov2-ico" style="--k:#60A5FA" aria-hidden="true"></i>Releases</h2>
                 <div class="ov2-kpi-row ov2-kpi-row-rel">
                   <p class="ov2-num" id="s-total">—</p>
                   <div class="ov2-dist">
