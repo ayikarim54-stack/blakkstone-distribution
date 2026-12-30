@@ -6949,6 +6949,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
     <h3 id="un-h"></h3>
     <p class="sd-lead" id="un-body" style="margin-top:.5rem;white-space:pre-line"></p>
     <div class="sd-actions">
+      <button class="btn btn-gold" id="un-act" style="display:none" onclick="closeUserNotice();pushEnable()"><i class="ti ti-bell"></i> Turn on alerts</button>
       <button class="btn btn-gold" id="un-ok" onclick="closeUserNotice()">Got it</button>
     </div>
   </div>
@@ -22976,15 +22977,22 @@ async function maybeShowUserNotice(){
     if(sessionStorage.getItem('_adminOriginalSession'))return;   // an admin looking at someone's account must not use up a showing
     const box=document.getElementById('un-overlay');
     if(!box||box.classList.contains('open')||document.getElementById('tc-overlay')?.classList.contains('open'))return;
-    const {data,error}=await sb.from('user_notices').select('id,title,body,shows,max_shows,expires_at').eq('user_id',user.id).order('created_at');
+    const {data,error}=await sb.from('user_notices').select('id,title,body,shows,max_shows,expires_at,action').eq('user_id',user.id).order('created_at');
     if(error||!Array.isArray(data))return;
-    const n=data.find(x=>x.shows<x.max_shows&&(!x.expires_at||new Date(x.expires_at)>new Date())&&!sessionStorage.getItem('blk_notice_'+x.id));
+    const due=data.filter(x=>x.shows<x.max_shows&&(!x.expires_at||new Date(x.expires_at)>new Date())&&!sessionStorage.getItem('blk_notice_'+x.id));
+    // a notice about phone alerts gets a one-tap button, and is skipped on a device that already has them on
+    const alerts=due.some(x=>x.action==='alerts')&&pushAllowedHere()?await pushState():'';
+    const n=due.find(x=>!(x.action==='alerts'&&alerts==='on'));
     if(!n)return;
+    if(box.classList.contains('open')||document.getElementById('tc-overlay')?.classList.contains('open'))return;
     sessionStorage.setItem('blk_notice_'+n.id,'1');
+    const offer=n.action==='alerts'&&alerts==='off';
+    document.getElementById('un-act').style.display=offer?'':'none';
+    const ok=document.getElementById('un-ok');ok.textContent=offer?'Not now':'Got it';ok.className=offer?'btn adm-btn-sec':'btn btn-gold';
     document.getElementById('un-h').textContent=n.title;
     document.getElementById('un-body').textContent=n.body;
     box.classList.add('open');
-    setTimeout(()=>{try{document.getElementById('un-ok')?.focus();}catch(e){}},50);
+    setTimeout(()=>{try{document.getElementById(offer?'un-act':'un-ok')?.focus();}catch(e){}},50);
     const {error:seenErr}=await sb.rpc('blk_notice_seen',{p_id:n.id});
     if(seenErr)console.error('Could not count the notice:',seenErr);
   }catch(e){console.error('Notice check failed (continuing):',e);}
