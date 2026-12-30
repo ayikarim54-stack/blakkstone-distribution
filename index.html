@@ -3554,6 +3554,27 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
   #page-admin .ax-kpis{gap:10px}
   #page-admin .ax-kpi-v{font-size:26px}
 }
+/* b141: the other admin screens match the Dashboard */
+#page-admin .ax-main:not(:has(#admin-dashboard.active)) .ax-head{position:relative;overflow:hidden;align-items:center;padding:22px 26px;border-radius:22px;border:1px solid rgba(212,175,55,.24);background:radial-gradient(90% 180% at 92% 0%,rgba(212,175,55,.24),rgba(212,175,55,0) 60%),linear-gradient(120deg,#1B1710 0%,#121116 50%,#0C0C11 100%)}
+#page-admin .ax-main:not(:has(#admin-dashboard.active)) .ax-head>*{position:relative;z-index:1}
+#page-admin .ax-head .ax-sub{color:rgba(255,255,255,.6)}
+#page-admin .ax-main:not(:has(#admin-dashboard.active)) .ax-head .ax-pop{z-index:60}
+#page-admin .ax-main:not(:has(#admin-dashboard.active)) .ax-head:has([aria-expanded="true"]){overflow:visible}
+#page-admin .ax-tw{box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 18px 40px -24px rgba(0,0,0,.9)}
+#page-admin .ax-tbl th{background:rgba(212,175,55,.055);color:rgba(255,255,255,.6)}
+#page-admin .ax-tbl tbody tr:hover{background:rgba(212,175,55,.045)}
+#page-admin .ax-chip[aria-pressed=true]{background:linear-gradient(180deg,rgba(212,175,55,.26),rgba(212,175,55,.10))}
+#page-admin .ax-note{border-radius:16px}
+#page-admin .ax-bulk{border-radius:16px}
+@media (min-width:901px) and (max-width:1500px){
+  #page-admin .ax-tbl.dense{--px:7px}
+  #page-admin .ax-tbl.dense .ax-num{width:66px}
+  #page-admin .ax-tbl.dense td.ax-c-act{white-space:normal}
+}
+@media (max-width:768px){
+  #page-admin .ax-main:not(:has(#admin-dashboard.active)) .ax-head{padding:18px;border-radius:18px}
+  #page-admin .ax-kpi-v{font-size:clamp(19px,5.6vw,26px)}
+}
 @media (prefers-reduced-motion:reduce){#page-admin .ax-kpi,#page-admin .ax-q{transition:none}#page-admin .ax-kpi:hover,#page-admin .ax-q:hover{transform:none}}
 </style>
 </head>
