@@ -8847,7 +8847,7 @@ async function renderPushCards(){
     if(isAdmin()&&(state==='off'||state==='ios-install'||state==='blocked')){
       adm.style.display='block';
       adm.innerHTML='<div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-bell"></i> Alerts on this device</h2></div><p class="ax-p">'
-        +(state==='off'?'Get a notification for new releases, support messages, payout requests and subscription payments.'
+        +(state==='off'?'Get a notification for new releases, releases due soon, support messages, payout requests and subscription payments.'
           :state==='blocked'?'Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.'
           :'On iPhone, first tap Share, choose Add to Home Screen, then open Blakkstone from that icon and turn alerts on here.')+'</p>'
         +(state==='off'?'<button type="button" class="ax-btn primary" onclick="pushEnable(this)"><i class="ti ti-bell"></i> Turn on alerts</button>':'');
