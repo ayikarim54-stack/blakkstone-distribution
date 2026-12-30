@@ -28,6 +28,7 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     // an open tab is only brought forward: reloading it could lose a half-filled release
     const open = list.find((c) => 'focus' in c);
-    return open ? open.focus() : self.clients.openWindow(e.notification.data && e.notification.data.url === '/?alert=royalties' ? '/?alert=royalties' : '/?alert=releases');
+    const url = e.notification.data && e.notification.data.url;
+    return open ? open.focus() : self.clients.openWindow(['/?alert=royalties', '/?alert=admin'].includes(url) ? url : '/?alert=releases');
   }));
 });

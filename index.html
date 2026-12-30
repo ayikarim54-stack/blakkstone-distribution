@@ -5988,6 +5988,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
 
           <!-- ── DASHBOARD ── -->
           <div class="admin-section active" id="admin-dashboard">
+            <section class="ax-card" id="adm-push" style="display:none;margin-bottom:14px"></section>
             <section class="ax-hero" aria-labelledby="ax-hero-t">
               <div>
                 <p class="ax-hero-d" id="ax-hero-d"></p>
@@ -8835,7 +8836,7 @@ async function renderPushCards(){
   try{
     const u=new URL(window.location.href);
     const to=u.searchParams.get('alert');
-    if(user&&(to==='releases'||to==='royalties')){u.searchParams.delete('alert');history.replaceState(history.state,'',u.pathname+u.search+u.hash);goPage(to,null);}
+    if(user&&(to==='releases'||to==='royalties'||(to==='admin'&&isAdmin()))){u.searchParams.delete('alert');history.replaceState(history.state,'',u.pathname+u.search+u.hash);goPage(to,null);}
   }catch(e){}
   const state=pushAllowedHere()?await pushState():'unsupported';
   if(card){
@@ -8846,6 +8847,18 @@ async function renderPushCards(){
         +'<button type="button" class="ov2-ref-x" onclick="pushDismiss()" aria-label="Hide this">×</button></div>'
         +'<div class="ov2-ref-row"><button type="button" class="ov2-btn ov2-btn-gold" onclick="pushEnable(this)"><i class="ti ti-bell"></i> Turn on alerts</button></div>';
     }else{card.style.display='none';card.innerHTML='';}
+  }
+  const adm=document.getElementById('adm-push');
+  if(adm){
+    // your own alerts, offered at the top of the admin dashboard until this device has them
+    if(isAdmin()&&(state==='off'||state==='ios-install'||state==='blocked')){
+      adm.style.display='block';
+      adm.innerHTML='<div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-bell"></i> Alerts on this device</h2></div><p class="ax-p">'
+        +(state==='off'?'Get a notification for new releases, support messages, payout requests and subscription payments.'
+          :state==='blocked'?'Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.'
+          :'On iPhone, first tap Share, choose Add to Home Screen, then open Blakkstone from that icon and turn alerts on here.')+'</p>'
+        +(state==='off'?'<button type="button" class="ax-btn primary" onclick="pushEnable(this)"><i class="ti ti-bell"></i> Turn on alerts</button>':'');
+    }else{adm.style.display='none';adm.innerHTML='';}
   }
   if(prof){
     if(state==='unsupported'){prof.style.display='none';prof.innerHTML='';return;}
@@ -9227,7 +9240,7 @@ function goPage(id,el){
   if(id==='myartists'){closeMyArtistDetail();loadMyArtistsGrid();}
   if(id==='profile'){renderPushCards();loadProfileStats();if(!teamContext&&profile?.plan==='label')loadTeamMembers();}
   if(id==='upgrade')refreshProfileAndUpgradePage();
-  if(id==='admin'){loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();loadAdminDashboard();loadAdminActionQueue();switchAdminTab('dashboard',document.getElementById('atab-dashboard'));}
+  if(id==='admin'){renderPushCards();loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();loadAdminDashboard();loadAdminActionQueue();switchAdminTab('dashboard',document.getElementById('atab-dashboard'));}
   const mobMap={overview:'mob-overview',releases:'mob-music',submit:'mob-submit',royalties:'mob-royalties',profile:'mob-profile'};
   if(mobMap[id])setMobNav(mobMap[id]);
   finishPageProgress();
