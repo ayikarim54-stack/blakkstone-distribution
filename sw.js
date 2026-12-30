@@ -14,3 +14,20 @@ self.addEventListener('fetch', (e) => {
   if (r.mode !== 'navigate') return;               // only page opens; everything else goes straight to the network
   e.respondWith(fetch(r).catch(() => caches.match('/offline.html').then((x) => x || Response.error())));
 });
+
+// Phone alerts: show what the server sent, and open the releases list when it is tapped.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Blakkstone', {
+    body: d.body || 'There is news about your release.', tag: d.tag, icon: '/favicon-192x192.png', badge: '/favicon-96x96.png',
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    // an open tab is only brought forward: reloading it could lose a half-filled release
+    const open = list.find((c) => 'focus' in c);
+    return open ? open.focus() : self.clients.openWindow('/?alert=releases');
+  }));
+});

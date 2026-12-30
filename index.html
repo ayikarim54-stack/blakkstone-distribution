@@ -4394,6 +4394,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
         </div>
 
         <!-- INSTALL THE APP (phones and computers that can add it to the home screen). Outside the hidden part, so new artists see it too. -->
+        <section id="ov-push" class="ov2-card ov2-ref" style="display:none"></section>
         <section id="ov-install" class="ov2-card ov2-ref" style="display:none"></section>
 
         <!-- EVERYTHING BELOW IS HIDDEN WHILE THE ACCOUNT HAS NO RELEASES AT ALL -->
@@ -5698,6 +5699,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
         <div class="divhr" id="myartists-pointer-divider" style="display:none"></div>
         <p id="myartists-pointer" style="display:none;font-size:12px;color:rgba(255,255,255,.4)">Managing multiple artists? Add and remove names on the <a onclick="goPage('myartists',null)" style="color:var(--gold);cursor:pointer">My Artists</a> page.</p>
         </section>
+        <section class="pc" id="prof-push" style="display:none" aria-live="polite"></section>
         <section class="pc">
         <div class="slabel"><i class="ti ti-lock"></i> Change Password</div>
         <div class="fg"><label for="p-pw">New Password</label><input id="p-pw" type="password" autocomplete="new-password" placeholder="At least 6 characters" aria-describedby="p-pw-req"><ul class="pw-req" id="p-pw-req" data-for="p-pw" aria-label="Password needs"></ul></div>
@@ -8769,8 +8771,96 @@ function paywallPay(plan){
   }
   updateRateNote();
 }
+// ── Phone alerts (release approved / live) ──
+// The server side is the release-push function; this only asks permission and tells it which device to reach.
+function pushSupported(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
+function pushKey(){return 'blk_push_user';}
+function pushMine(){try{return !!(user&&localStorage.getItem(pushKey())===user.id);}catch(e){return false;}}
+function pushHideKey(){return 'blk_push_hidden_'+(user&&user.id||'');}
+function pushAllowedHere(){
+  // never while an admin is signed in as someone else: the admin's phone would start receiving that artist's alerts
+  try{return !!user&&!sessionStorage.getItem('_impersonatingName');}catch(e){return !!user;}
+}
+async function pushSubscription(){const reg=await navigator.serviceWorker.getRegistration();return reg?reg.pushManager.getSubscription():null;}
+async function pushState(){
+  if(!pushSupported())return (pwaIOS()&&!pwaStandalone())?'ios-install':'unsupported';
+  if(Notification.permission==='denied')return 'blocked';
+  try{return (Notification.permission==='granted'&&pushMine()&&await pushSubscription())?'on':'off';}catch(e){return 'off';}
+}
+async function pushCall(body){
+  const {data,error}=await sb.functions.invoke('release-push',{body});
+  if(error||!data||data.error)throw (error||new Error((data&&data.error)||'no answer'));
+  return data;
+}
+function pushBytes(b64){const t=atob((b64+'='.repeat((4-b64.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(t,c=>c.charCodeAt(0));}
+async function pushEnable(btn){
+  if(!pushAllowedHere())return;
+  if(btn)btn.disabled=true;
+  try{
+    // asked first, straight from the tap: phones refuse the question otherwise
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Alerts were not allowed. You can allow them in your phone settings for this site.','err');return;}
+    const {key}=await pushCall({action:'key'});
+    await navigator.serviceWorker.register('/sw.js');
+    const reg=await navigator.serviceWorker.ready;
+    const old=await reg.pushManager.getSubscription();
+    if(old&&!pushMine())await old.unsubscribe();
+    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushBytes(key)});
+    await pushCall({action:'subscribe',subscription:sub.toJSON()});
+    localStorage.setItem(pushKey(),user.id);
+    toast('Alerts are on for this device','ok');
+  }catch(e){console.error('Alerts on error:',e);toast('Could not turn on alerts. Please try again.','err');}
+  finally{if(btn)btn.disabled=false;renderPushCards();}
+}
+async function pushDisable(quiet){
+  try{
+    const sub=pushSupported()?await pushSubscription():null;
+    if(sub){try{await pushCall({action:'unsubscribe',endpoint:sub.endpoint});}catch(e){console.error('Alerts off error:',e);}await sub.unsubscribe();}
+    localStorage.removeItem(pushKey());
+    if(!quiet)toast('Alerts are off for this device','ok');
+  }catch(e){console.error('Alerts off error:',e);if(!quiet)toast('Could not turn off alerts. Please try again.','err');}
+  if(!quiet)renderPushCards();
+}
+async function pushTest(btn){
+  if(btn)btn.disabled=true;
+  try{const r=await pushCall({action:'test'});toast(r.sent?'Test sent. It should arrive in a moment.':'No device received it. Turn alerts off and on again.',r.sent?'ok':'err');}
+  catch(e){console.error('Alert test error:',e);toast('Could not send the test.','err');}
+  finally{if(btn)btn.disabled=false;}
+}
+function pushDismiss(){try{localStorage.setItem(pushHideKey(),'1');}catch(e){}renderPushCards();}
+async function renderPushCards(){
+  const card=document.getElementById('ov-push'),prof=document.getElementById('prof-push');
+  // a tapped alert opens the site with ?alert=releases
+  try{
+    const u=new URL(window.location.href);
+    if(user&&u.searchParams.get('alert')==='releases'){u.searchParams.delete('alert');history.replaceState(history.state,'',u.pathname+u.search+u.hash);goPage('releases',null);}
+  }catch(e){}
+  const state=pushAllowedHere()?await pushState():'unsupported';
+  if(card){
+    let hidden=false;try{hidden=localStorage.getItem(pushHideKey())==='1';}catch(e){}
+    if(state==='off'&&!hidden&&!isAdmin()&&activeAccountId()===user.id){
+      card.style.display='block';
+      card.innerHTML='<div class="ov2-ref-top"><div><h2>Get an alert when your song is live</h2><p>We can notify this phone when a release is approved or reaches stores.</p></div>'
+        +'<button type="button" class="ov2-ref-x" onclick="pushDismiss()" aria-label="Hide this">×</button></div>'
+        +'<div class="ov2-ref-row"><button type="button" class="ov2-btn ov2-btn-gold" onclick="pushEnable(this)"><i class="ti ti-bell"></i> Turn on alerts</button></div>';
+    }else{card.style.display='none';card.innerHTML='';}
+  }
+  if(prof){
+    if(state==='unsupported'){prof.style.display='none';prof.innerHTML='';return;}
+    const words={on:'Alerts are on for this device. We notify you when a release is approved or goes live.',
+      off:'Get a notification on this device when a release is approved or goes live.',
+      blocked:'Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.',
+      'ios-install':'On iPhone, first tap the Share button in Safari and choose Add to Home Screen. Then open Blakkstone from that icon and turn alerts on here.'};
+    const btns=state==='on'?'<button type="button" class="btn btn-gold btn-sm" onclick="pushTest(this)">Send me a test</button> <button type="button" class="btn adm-btn-sec btn-sm" onclick="pushDisable()">Turn off</button>'
+      :state==='off'?'<button type="button" class="btn btn-gold btn-sm" onclick="pushEnable(this)"><i class="ti ti-bell"></i> Turn on alerts</button>':'';
+    prof.style.display='';
+    prof.innerHTML='<div class="slabel"><i class="ti ti-bell"></i> Phone alerts</div><p style="font-size:13px;line-height:1.6;color:rgba(255,255,255,.65);margin:0 0 .9rem">'+words[state]+'</p>'+(btns?'<div style="display:flex;gap:8px;flex-wrap:wrap">'+btns+'</div>':'');
+  }
+}
 async function logout(){
   supResetState();
+  // the next person on this phone must not get this artist's alerts (never hold up logging out for it)
+  try{if(pushMine())await Promise.race([pushDisable(true),new Promise(r=>setTimeout(r,3000))]);}catch(e){}
   await sb.auth.signOut();user=null;profile=null;
   const lr=document.getElementById('lnav-right');
   if(lr) lr.innerHTML='<button class="btn btn-ghost btn-sm" onclick="showAuth(\'login\')">Log in</button><button class="btn btn-gold btn-sm" onclick="showAuth(\'signup\')"><i class="ti ti-rocket"></i> Get started</button>';
@@ -9133,7 +9223,7 @@ function goPage(id,el){
   if(id==='royalties'){loadRoyalties();}
   if(id==='payout')loadPayout();
   if(id==='myartists'){closeMyArtistDetail();loadMyArtistsGrid();}
-  if(id==='profile'){loadProfileStats();if(!teamContext&&profile?.plan==='label')loadTeamMembers();}
+  if(id==='profile'){renderPushCards();loadProfileStats();if(!teamContext&&profile?.plan==='label')loadTeamMembers();}
   if(id==='upgrade')refreshProfileAndUpgradePage();
   if(id==='admin'){loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();loadAdminDashboard();loadAdminActionQueue();switchAdminTab('dashboard',document.getElementById('atab-dashboard'));}
   const mobMap={overview:'mob-overview',releases:'mob-music',submit:'mob-submit',royalties:'mob-royalties',profile:'mob-profile'};
@@ -9718,6 +9808,7 @@ async function loadReleases(){
   renderMilestone();
   renderOverviewReferral();
   renderInstallCard();
+  renderPushCards();
   renderOverviewPlan();
   updateOnboarding();
   _cachedDraftsForMusicTab=await loadAllDrafts();
@@ -9744,7 +9835,7 @@ function renderInstallCard(){
     w.innerHTML='<div class="ov2-ref-top"><div><h2 id="ov-inst-h">Add Blakkstone to your home screen</h2>'
       +'<p>Open it like an app, with your own icon and no app store.'+(canPrompt?'':' On iPhone: tap the Share button in Safari, then tap <b>Add to Home Screen</b>.')+'</p></div>'
       +'<button type="button" class="ov2-ref-x" onclick="pwaDismiss()" aria-label="Hide this">×</button></div>'
-      +(canPrompt?'<div class="ov2-ref-row"><button type="button" class="ax-btn primary" id="pwa-install-btn" onclick="pwaInstall()"><i class="ti ti-download"></i> Install app</button></div>':'');
+      +(canPrompt?'<div class="ov2-ref-row"><button type="button" class="ov2-btn ov2-btn-gold" id="pwa-install-btn" onclick="pwaInstall()"><i class="ti ti-download"></i> Install app</button></div>':'');
   }catch(e){hide();}
 }
 async function pwaInstall(){
