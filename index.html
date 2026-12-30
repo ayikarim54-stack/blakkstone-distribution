@@ -3597,9 +3597,9 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 }
 @media (prefers-reduced-motion:reduce){#page-admin .ax-kpi,#page-admin .ax-q{transition:none}#page-admin .ax-kpi:hover,#page-admin .ax-q:hover{transform:none}}
 /* b143: the other artist pages share the Overview look */
-#page-releases .ph,#page-analytics .ph,#page-royalties .ph,#page-profile .ph{position:relative;overflow:hidden;align-items:center;padding:24px 30px;min-height:128px;border-radius:24px;border:1px solid rgba(212,175,55,.28);background:radial-gradient(110% 170% at 88% 15%,rgba(212,175,55,.26),rgba(212,175,55,0) 55%),linear-gradient(120deg,#1B1710 0%,#121116 48%,#0C0C11 100%)}
-#page-releases .ph::after,#page-analytics .ph::after,#page-royalties .ph::after,#page-profile .ph::after{content:"";position:absolute;right:-70px;top:50%;width:260px;height:260px;margin-top:-130px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#0C0C11 0 3px,rgba(212,175,55,.85) 4px 22px,#0C0C11 23px 28px,transparent 29px),repeating-radial-gradient(circle,rgba(241,213,122,.20) 0 1px,transparent 1px 8px);-webkit-mask:radial-gradient(circle,#000 0 129px,transparent 130px);mask:radial-gradient(circle,#000 0 129px,transparent 130px)}
-#page-releases .ph>*,#page-analytics .ph>*,#page-royalties .ph>*,#page-profile .ph>*{position:relative;z-index:2}
+#page-releases .ph,#page-analytics .ph,#page-royalties .ph,#page-profile .ph,#page-myartists .ph{position:relative;overflow:hidden;align-items:center;padding:24px 30px;min-height:128px;border-radius:24px;border:1px solid rgba(212,175,55,.28);background:radial-gradient(110% 170% at 88% 15%,rgba(212,175,55,.26),rgba(212,175,55,0) 55%),linear-gradient(120deg,#1B1710 0%,#121116 48%,#0C0C11 100%)}
+#page-releases .ph::after,#page-analytics .ph::after,#page-royalties .ph::after,#page-profile .ph::after,#page-myartists .ph::after{content:"";position:absolute;right:-70px;top:50%;width:260px;height:260px;margin-top:-130px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#0C0C11 0 3px,rgba(212,175,55,.85) 4px 22px,#0C0C11 23px 28px,transparent 29px),repeating-radial-gradient(circle,rgba(241,213,122,.20) 0 1px,transparent 1px 8px);-webkit-mask:radial-gradient(circle,#000 0 129px,transparent 130px);mask:radial-gradient(circle,#000 0 129px,transparent 130px)}
+#page-releases .ph>*,#page-analytics .ph>*,#page-royalties .ph>*,#page-profile .ph>*,#page-myartists .ph>*{position:relative;z-index:2}
 #page-releases .ph>.btn,#page-analytics .ph>div:last-child{margin-right:170px}
 #page-releases .ph .btn{border-radius:999px}
 #page-releases h1,#page-analytics h1,#page-royalties h1,#page-profile h1,#page-releases h2,#page-analytics h2,#page-royalties h2,#page-profile h2,#page-releases h3,#page-analytics h3,#page-royalties h3,#page-profile h3,#page-releases .rg-title,#page-analytics .rg-title,#page-royalties .rg-title,#page-profile .rg-title,#page-releases .prof-name,#page-analytics .prof-name,#page-royalties .prof-name,#page-profile .prof-name,#page-releases .prof-sv,#page-analytics .prof-sv,#page-royalties .prof-sv,#page-profile .prof-sv{font-family:'Bricolage Grotesque',Inter,sans-serif}
@@ -3607,11 +3607,11 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 #page-releases .chart-card,#page-analytics .chart-card,#page-royalties .chart-card,#page-profile .chart-card{border-radius:20px;background:linear-gradient(165deg,#17171F 0%,#101016 60%,#0E0E13 100%)}
 #page-releases .rg-card{border-radius:20px;background:linear-gradient(165deg,#17171F,#0E0E13)}
 @media (max-width:768px){
-#page-releases .ph,#page-analytics .ph,#page-royalties .ph,#page-profile .ph{padding:20px;min-height:104px;border-radius:20px}
-#page-releases .ph::after,#page-analytics .ph::after,#page-royalties .ph::after,#page-profile .ph::after{right:-190px}
+#page-releases .ph,#page-analytics .ph,#page-royalties .ph,#page-profile .ph,#page-myartists .ph{padding:20px;min-height:104px;border-radius:20px}
+#page-releases .ph::after,#page-analytics .ph::after,#page-royalties .ph::after,#page-profile .ph::after,#page-myartists .ph::after{right:-190px}
 #page-releases .ph>.btn,#page-analytics .ph>div:last-child{margin-right:0}
-#page-releases .ph p,#page-analytics .ph p,#page-royalties .ph p,#page-profile .ph p{max-width:210px}
-#page-releases .ph h1,#page-analytics .ph h1,#page-royalties .ph h1,#page-profile .ph h1{font-size:28px}
+#page-releases .ph p,#page-analytics .ph p,#page-royalties .ph p,#page-profile .ph p,#page-myartists .ph p{max-width:210px}
+#page-releases .ph h1,#page-analytics .ph h1,#page-royalties .ph h1,#page-profile .ph h1,#page-myartists .ph h1{font-size:28px}
 }
 @media (max-width:480px){
 #page-profile .prof-stat{gap:10px;padding:.85rem .75rem;min-width:0}
@@ -3619,6 +3619,24 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 #page-profile .prof-sv{font-size:19px}
 #page-royalties .rs-table th,#page-royalties .rs-table td{padding-left:4px;padding-right:4px}
 #page-royalties .rs-table th{font-size:10px;letter-spacing:0}
+}
+/* b144: Submit, My Artists and Upgrade join the new look */
+#page-myartists h1,#page-myartists h2,#page-upgrade h1,#page-upgrade h2,#page-submit .wz-ph h2,#page-submit .wz-card-h,#page-submit .wz-drop-t{font-family:'Bricolage Grotesque',Inter,sans-serif}
+#page-myartists #roster-limit-note{margin-right:170px;color:#E9DCB0!important}
+#page-upgrade .ug-head{position:relative;overflow:hidden;box-sizing:border-box;min-height:128px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:24px 190px 24px 30px;border-radius:24px;border:1px solid rgba(212,175,55,.28);background:radial-gradient(110% 170% at 88% 15%,rgba(212,175,55,.26),rgba(212,175,55,0) 55%),linear-gradient(120deg,#1B1710 0%,#121116 48%,#0C0C11 100%)}
+#page-upgrade .ug-head::after{content:"";position:absolute;right:-70px;top:50%;width:260px;height:260px;margin-top:-130px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#0C0C11 0 3px,rgba(212,175,55,.85) 4px 22px,#0C0C11 23px 28px,transparent 29px),repeating-radial-gradient(circle,rgba(241,213,122,.20) 0 1px,transparent 1px 8px);-webkit-mask:radial-gradient(circle,#000 0 129px,transparent 130px);mask:radial-gradient(circle,#000 0 129px,transparent 130px)}
+#page-upgrade .paywall-grid>*{box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 18px 40px -24px rgba(0,0,0,.9)}
+#page-upgrade .paywall-grid button{border-radius:999px}
+#page-submit .wz-card{border-radius:20px;background:linear-gradient(165deg,#17171F 0%,#101016 60%,#0E0E13 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 18px 40px -24px rgba(0,0,0,.9)}
+#page-submit .wz-drop{border-radius:24px;background:radial-gradient(120% 140% at 50% 0%,rgba(212,175,55,.2),rgba(212,175,55,0) 62%),linear-gradient(165deg,#17171F,#0E0E13)}
+#page-submit .wz-drop:hover,#page-submit .wz-drop:focus-visible{border-color:rgba(212,175,55,.8)}
+#page-submit .wz .btn{border-radius:999px}
+@media (max-width:768px){
+#page-myartists #roster-limit-note{margin-right:0}
+#page-upgrade .ug-head{padding:20px;min-height:104px;border-radius:20px}
+#page-upgrade .ug-head::after{right:-190px}
+#page-upgrade .ug-head h1{font-size:26px;line-height:32px}
+#page-upgrade .ug-head p{max-width:230px}
 }
 </style>
 </head>
@@ -5059,7 +5077,7 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
             <input type="file" accept="image/*" style="display:none" onchange="uploadArtistDetailAvatar(this)">
           </label>
           <h2 id="artdet-name" style="font-size:20px;font-weight:800;color:#fff;margin-bottom:.5rem"></h2>
-          <span style="display:inline-block;background:#7a6ff0;color:#fff;font-size:11px;font-weight:800;letter-spacing:.5px;padding:3px 10px;border-radius:6px;text-transform:uppercase;margin-bottom:1.25rem">Roster Artist</span>
+          <span style="display:inline-block;background:rgba(212,175,55,.14);color:#E3C25A;font-size:11px;font-weight:800;letter-spacing:.5px;padding:3px 10px;border-radius:999px;text-transform:uppercase;margin-bottom:1.25rem">Roster Artist</span>
           <div class="artdet-page" id="artdet-page-btns">
             <button type="button" class="btn adm-btn-sec btn-sm" onclick="copyRosterArtistLink(_currentArtistDetailId)"><i class="ti ti-link"></i> Copy page link</button>
             <button type="button" class="btn adm-btn-sec btn-sm" onclick="viewRosterArtistPage(_currentArtistDetailId)"><i class="ti ti-eye"></i> View page</button>
@@ -13020,21 +13038,21 @@ function renderMyArtistsGrid(counts){
     const n=counts[a.name]||0;
     const locked=n>0;
     const stats=(_rosterStreams[a.name]||0).toLocaleString()+' streams · $'+(_rosterEarnings[a.name]||0).toFixed(2);
-    const lockIcon=locked?'<div title="Locked — this artist has releases already submitted" style="background:rgba(0,0,0,.06);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(0,0,0,.35)"><i class="ti ti-lock" style="font-size:12px"></i></div>':'';
-    const editDeleteIcons=locked?'':'<button onclick="event.stopPropagation();startEditRosterArtist(\''+a.id+'\')" title="Edit name" style="background:rgba(0,0,0,.06);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center"><i class="ti ti-pencil" style="font-size:12px"></i></button>'
-      +'<button onclick="event.stopPropagation();deleteRosterArtist(\''+a.id+'\')" title="Remove" style="background:rgba(0,0,0,.06);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center"><i class="ti ti-trash" style="font-size:12px"></i></button>';
-    const shareIcon='<button onclick="event.stopPropagation();copyRosterArtistLink(\''+a.id+'\')" title="Copy public page link" style="background:rgba(0,0,0,.06);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center"><i class="ti ti-link" style="font-size:12px"></i></button>';
+    const lockIcon=locked?'<div title="Locked — this artist has releases already submitted" style="background:rgba(255,255,255,.07);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.45)"><i class="ti ti-lock" style="font-size:12px"></i></div>':'';
+    const editDeleteIcons=locked?'':'<button onclick="event.stopPropagation();startEditRosterArtist(\''+a.id+'\')" title="Edit name" style="background:rgba(255,255,255,.07);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center"><i class="ti ti-pencil" style="font-size:12px"></i></button>'
+      +'<button onclick="event.stopPropagation();deleteRosterArtist(\''+a.id+'\')" title="Remove" style="background:rgba(255,255,255,.07);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center"><i class="ti ti-trash" style="font-size:12px"></i></button>';
+    const shareIcon='<button onclick="event.stopPropagation();copyRosterArtistLink(\''+a.id+'\')" title="Copy public page link" style="background:rgba(255,255,255,.07);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center"><i class="ti ti-link" style="font-size:12px"></i></button>';
     const actions='<div style="position:absolute;top:10px;right:10px;display:flex;gap:4px">'+lockIcon+shareIcon+editDeleteIcons+'</div>';
     const nameDisplay=locked
-      ?'<div id="rname-'+a.id+'" style="font-size:15px;font-weight:700;color:#15151a">'+esc(a.name)+'</div>'
-      :'<div id="rname-'+a.id+'"><div id="rname-view-'+a.id+'" style="font-size:15px;font-weight:700;color:#15151a">'+esc(a.name)+'</div><div id="rname-edit-'+a.id+'" style="display:none"><input id="rname-input-'+a.id+'" type="text" value="'+esc(a.name)+'" onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')saveEditRosterArtist(\''+a.id+'\');if(event.key===\'Escape\')cancelEditRosterArtist(\''+a.id+'\')" style="width:100%;text-align:center;font-size:14px;font-weight:700;border:1px solid #7a6ff0;border-radius:6px;padding:4px 8px;margin-bottom:6px"><div style="display:flex;gap:4px;justify-content:center" onclick="event.stopPropagation()"><button onclick="saveEditRosterArtist(\''+a.id+'\')" class="btn btn-gold btn-sm" style="padding:3px 10px;font-size:11px">Save</button><button onclick="cancelEditRosterArtist(\''+a.id+'\')" class="btn btn-sm" style="padding:3px 10px;font-size:11px;background:rgba(0,0,0,.06);color:rgba(0,0,0,.5)">Cancel</button></div></div></div>';
-    const lockedNote=locked?'<div style="font-size:11px;color:rgba(0,0,0,.35);margin-top:2px">Locked</div>':'';
-    const avatarInner=a.avatar_url?'<img src="'+esc(a.avatar_url)+'" alt="'+esc(a.name)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<i class="ti ti-user" style="font-size:34px;color:#a8a3d8"></i>';
+      ?'<div id="rname-'+a.id+'" style="font-size:15px;font-weight:700;color:#fff;font-family:\'Bricolage Grotesque\',Inter,sans-serif">'+esc(a.name)+'</div>'
+      :'<div id="rname-'+a.id+'"><div id="rname-view-'+a.id+'" style="font-size:15px;font-weight:700;color:#fff;font-family:\'Bricolage Grotesque\',Inter,sans-serif">'+esc(a.name)+'</div><div id="rname-edit-'+a.id+'" style="display:none"><input id="rname-input-'+a.id+'" type="text" value="'+esc(a.name)+'" onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')saveEditRosterArtist(\''+a.id+'\');if(event.key===\'Escape\')cancelEditRosterArtist(\''+a.id+'\')" style="width:100%;text-align:center;font-size:14px;font-weight:700;border:1px solid #D4AF37;background:#0B0B10;color:#fff;border-radius:6px;padding:4px 8px;margin-bottom:6px"><div style="display:flex;gap:4px;justify-content:center" onclick="event.stopPropagation()"><button onclick="saveEditRosterArtist(\''+a.id+'\')" class="btn btn-gold btn-sm" style="padding:3px 10px;font-size:11px">Save</button><button onclick="cancelEditRosterArtist(\''+a.id+'\')" class="btn btn-sm" style="padding:3px 10px;font-size:11px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.7)">Cancel</button></div></div></div>';
+    const lockedNote=locked?'<div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px">Locked</div>':'';
+    const avatarInner=a.avatar_url?'<img src="'+esc(a.avatar_url)+'" alt="'+esc(a.name)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<i class="ti ti-user" style="font-size:34px;color:#D4AF37"></i>';
     const avatar='<div style="position:relative;width:80px;height:80px;margin:0 auto 1rem">'
-      +'<div style="width:80px;height:80px;border-radius:50%;background:#eceaf8;display:flex;align-items:center;justify-content:center;overflow:hidden">'+avatarInner+'</div>'
-      +'<label onclick="event.stopPropagation()" title="Upload photo" style="position:absolute;bottom:-2px;right:-2px;width:26px;height:26px;border-radius:50%;background:#7a6ff0;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid #fff"><i class="ti ti-camera" style="font-size:12px;color:#fff"></i><input type="file" accept="image/*" style="display:none" onchange="uploadRosterAvatar(\''+a.id+'\',this)"></label>'
+      +'<div style="width:80px;height:80px;border-radius:50%;background:rgba(212,175,55,.12);display:flex;align-items:center;justify-content:center;overflow:hidden">'+avatarInner+'</div>'
+      +'<label onclick="event.stopPropagation()" title="Upload photo" style="position:absolute;bottom:-2px;right:-2px;width:26px;height:26px;border-radius:50%;background:#D4AF37;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid #121218"><i class="ti ti-camera" style="font-size:12px;color:#111"></i><input type="file" accept="image/*" style="display:none" onchange="uploadRosterAvatar(\''+a.id+'\',this)"></label>'
       +'</div>';
-    return '<div onclick="openMyArtistDetail(\''+a.id+'\')" style="background:#fff;border-radius:14px;padding:1.5rem 1rem;text-align:center;position:relative;cursor:pointer">'+actions+avatar+nameDisplay+'<div style="font-size:12px;color:#7a6ff0;font-weight:600;margin-top:4px">'+n+' Release'+(n===1?'':'s')+'</div><div style="font-size:11px;color:rgba(0,0,0,.4);margin-top:2px">'+stats+'</div>'+lockedNote+'</div>';
+    return '<div onclick="openMyArtistDetail(\''+a.id+'\')" style="background:linear-gradient(165deg,#17171F,#0E0E13);border:1px solid rgba(212,175,55,.22);border-radius:20px;padding:1.5rem 1rem;text-align:center;position:relative;cursor:pointer">'+actions+avatar+nameDisplay+'<div style="font-size:12px;color:#E3C25A;font-weight:600;margin-top:4px">'+n+' Release'+(n===1?'':'s')+'</div><div style="font-size:11px;color:rgba(255,255,255,.55);margin-top:2px">'+stats+'</div>'+lockedNote+'</div>';
   }).join('');
   const addTile=((_rosterCache.length<max||canExceedRosterMax())&&!isTeamViewerOnly())?'<div onclick="document.getElementById(\'myartist-add-name\').focus()" style="border:2px dashed rgba(255,255,255,.15);border-radius:14px;padding:1.5rem 1rem;text-align:center;cursor:text;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:178px"><div style="width:60px;height:60px;border-radius:50%;border:2px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;margin-bottom:.75rem"><i class="ti ti-plus" style="font-size:24px;color:rgba(255,255,255,.6)"></i></div><input id="myartist-add-name" type="text" placeholder="Artist name" onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')addRosterArtist()" style="background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:#fff;font-size:13px;width:100%;text-align:center;margin-bottom:8px"><button id="roster-add-btn" onclick="event.stopPropagation();addRosterArtist()" class="btn btn-gold btn-sm" style="width:100%;justify-content:center">Add Artist</button></div>':'';
   grid.innerHTML=(cards||'')+addTile;
