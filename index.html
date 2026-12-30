@@ -9179,8 +9179,9 @@ function releaseGridCard(r){
     const art=r.artUrl?'<img src="'+esc(r.artUrl)+'" alt="art">':'<i class="ti ti-file-music"></i>';
     return '<div class="rg-card" onclick="resumeDraftFromMusic(\''+r.id+'\')"><div class="rg-art">'+art+'<span class="rg-badge" style="background:rgba(212,175,55,.9);color:var(--black)">Draft</span><button onclick="event.stopPropagation();deleteDraftFromMusic(\''+r.id+'\')" title="Delete draft" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.65);border:none;border-radius:6px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#f87171;z-index:2"><i class="ti ti-trash" style="font-size:13px"></i></button></div><div class="rg-info"><div class="rg-title">'+esc(r.title||'Untitled release')+'</div><div class="rg-meta">Saved '+ago+'</div></div></div>';
   }
-  const bc={pending:'rg-badge-pending',review:'rg-badge-review',approved:'rg-badge-approved',live:'rg-badge-live',rejected:'rg-badge-rejected',takendown:'rg-badge-takendown'}[r.status]||'rg-badge-pending';
-  const bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+  let bc={pending:'rg-badge-pending',review:'rg-badge-review',approved:'rg-badge-approved',live:'rg-badge-live',rejected:'rg-badge-rejected',takendown:'rg-badge-takendown'}[r.status]||'rg-badge-pending';
+  let bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+  if(withStores(r)){bc='rg-badge-review';bl='With stores';}
   const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art">':'<i class="ti ti-music"></i>';
   _releaseMap[r.id]=r;
   const needsAttention=(r.status==='rejected'||r.status==='takendown')&&r.status_reason;
@@ -9191,9 +9192,9 @@ function releaseGridCard(r){
 // Where a submitted release is on its way to the stores: Submitted → In review → Approved → Live. Shown on in-progress releases only
 // (the same four steps as the Overview's next-release tracker).
 function relProgress(r){
-  const at={pending:1,review:2,approved:3}[r&&r.status];
+  const at=withStores(r)?3:{pending:1,review:2,approved:3}[r&&r.status];
   if(!at)return '';
-  const labels=['Submitted','In review','Approved','Live'];
+  const labels=['Submitted','In review',withStores(r)?'With stores':'Approved','Live'];
   let bars='';for(let i=1;i<=4;i++)bars+='<i'+(i<=at?' class="on"':'')+'></i>';
   return '<div class="rg-prog" role="img" aria-label="Step '+at+' of 4: '+labels[at-1]+'"><span class="rg-prog-bars" aria-hidden="true">'+bars+'</span><span class="rg-prog-txt" aria-hidden="true">Step '+at+' of 4 · '+labels[at-1]+'</span></div>';
 }
@@ -9203,8 +9204,9 @@ function releaseRow(r){
     const art=r.artUrl?'<img src="'+esc(r.artUrl)+'" alt="art">':'<i class="ti ti-file-music"></i>';
     return '<div class="rr" onclick="resumeDraftFromMusic(\''+r.id+'\')" style="cursor:pointer"><div class="r-art">'+art+'</div><div class="r-info"><div class="r-title">'+esc(r.title||'Untitled release')+'</div><div class="r-meta">Draft · saved '+ago+'</div></div><span class="badge" style="background:rgba(212,175,55,.12);color:var(--gold);border:1px solid rgba(212,175,55,.3)">Draft</span><i class="ti ti-player-play" style="color:var(--gold);font-size:15px;flex-shrink:0" title="Resume"></i></div>';
   }
-  const bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
-  const bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+  let bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
+  let bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+  if(withStores(r)){bc='b-review';bl='With stores';}
   const d=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
   const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art">':'<i class="ti ti-music"></i>';
   _releaseMap[r.id]=r;
@@ -9823,7 +9825,7 @@ function ovRelMeta(r){
 }
 function ovRelCard(r){
   _releaseMap[r.id]=r;
-  const st=OV_STATUS[r.status]||OV_STATUS.pending;
+  const st=withStores(r)?{label:'With stores',color:OV_STATUS.review.color}:(OV_STATUS[r.status]||OV_STATUS.pending);
   const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="" loading="lazy">':'<i class="ti ti-music" aria-hidden="true"></i>';
   const pill=cls=>'<span class="ov2-pill '+cls+'" style="color:'+st.color+'"><span class="ov2-dot" style="background:'+st.color+'" aria-hidden="true"></span>'+esc(st.label)+'</span>';
   const m=ovRelMeta(r);
@@ -9863,9 +9865,9 @@ function renderOvReleases(){
 }
 
 // Four-step progress for the next release: Submitted → In review → Approved → Live on stores.
-function ovStepper(status){
-  const steps=['Submitted','In review','Approved','Live<span class="ov2-hide-m"> on stores</span>'];
-  const at={pending:0,review:1,approved:2,live:3}[status];
+function ovStepper(status,stores){
+  const steps=['Submitted','In review',stores?'With stores':'Approved','Live<span class="ov2-hide-m"> on stores</span>'];
+  const at=stores?2:{pending:0,review:1,approved:2,live:3}[status];
   const idx=at==null?0:at;
   const allDone=status==='live';
   return '<ol class="ov2-steps" aria-label="Release progress">'+steps.map((s,i)=>{
@@ -9893,7 +9895,7 @@ function renderUpcomingReleaseBanner(){
   wrap.style.display='flex';
   wrap.innerHTML='<span class="ov2-next-art">'+art+'</span>'
     +'<div class="ov2-next-text"><h2 id="ov-next-h" class="ov2-eyebrow ov2-eyebrow-gold">Next up · drops '+esc(when)+'</h2><p class="ov2-next-title">'+esc(next.title||'Untitled release')+'</p><p class="ov2-next-meta">'+meta+'</p></div>'
-    +ovStepper(next.status)
+    +ovStepper(next.status,withStores(next))
     +'<button type="button" class="ov2-btn ov2-btn-ghost ov2-next-btn" aria-label="View release '+esc(next.title||'')+'" onclick="openReleaseFromCard('+jsArg(next.id)+')"><span class="ov2-btn-text">View release</span><i class="ti ti-chevron-right"></i></button>';
 }
 
@@ -10235,6 +10237,28 @@ function openReleaseFromCard(id){
   if(!alreadyOnReleasesPage)goPage('releases',null);
   openReleaseById(id);
 }
+// Sent on to the stores and waiting for them. Once it is live, rejected or taken down the normal status takes over.
+function withStores(r){return !!(r&&r.sent_to_stores_at)&&['pending','review','approved'].includes(r.status);}
+function storesDate(r){return new Date(r.sent_to_stores_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+async function toggleSentToStores(id){
+  if(!isAdmin())return;
+  const r=adminRelease(id);
+  if(!r){toast('Could not load this release','err');return;}
+  const sending=!r.sent_to_stores_at;
+  if(!confirm(sending?'Mark "'+r.title+'" as sent to the stores?\n\nThe artist sees "With stores", gets a popup, and can no longer edit or cancel it.':'Remove "With stores" from "'+r.title+'"? The artist will be able to edit it again.'))return;
+  const {data,error}=await sb.from('releases').update({sent_to_stores_at:sending?new Date().toISOString():null}).eq('id',id).select('id');
+  if(error||!data||!data.length){toast('Could not save that: '+((error&&error.message)||'refresh and try again.'),'err');return;}
+  let told=true;
+  if(sending&&r.user_id!==user.id){
+    try{
+      const {error:nErr}=await sb.from('user_notices').insert({user_id:r.user_id,title:'Your release is with the stores',
+        body:'We have sent "'+r.title+'" to the stores and are waiting for their approval. It can take a few days. We will let you know when it is live.',max_shows:1});
+      if(nErr)throw nErr;
+    }catch(e){console.error('Popup for sent-to-stores failed:',e);told=false;}
+  }
+  toast(!sending?'Removed':told?'Marked as with the stores':'Marked, but the popup could not be sent',told?'ok':'err');
+  loadAdminReleases();
+}
 function openReleaseModal(r,updateUrl){
   if(updateUrl===undefined)updateUrl=true;
   _currentModalReleaseId=r.id;
@@ -10247,11 +10271,12 @@ function openReleaseModal(r,updateUrl){
   const gp=document.getElementById('rel-modal-genre-pill');if(gp) gp.textContent=r.genre||'';
   const pb=document.getElementById('rel-modal-priority-badge');
   if(pb) pb.innerHTML=r.is_priority?'<span style="font-size:11px;font-weight:700;color:var(--black);background:var(--gold);padding:3px 9px;border-radius:20px"><i class="ti ti-bolt"></i> PRIORITY</span>':'';
-  const bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
-  const bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+  let bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
+  let bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+  if(withStores(r)){bc='b-review';bl='With stores';}
   const sb2=document.getElementById('rel-modal-status-badge');if(sb2) sb2.innerHTML='<span class="badge '+bc+'" style="font-size:12px;padding:4px 12px">'+bl+'</span>';
-  const cancelBtn=document.getElementById('rel-modal-cancel-btn');if(cancelBtn) cancelBtn.style.display=r.status==='pending'?'inline-flex':'none';
-  const editBtn=document.getElementById('rel-modal-edit-btn');if(editBtn) editBtn.style.display=(!isTeamViewerOnly()&&(r.status==='pending'||r.status==='review'))?'inline-flex':'none';
+  const cancelBtn=document.getElementById('rel-modal-cancel-btn');if(cancelBtn) cancelBtn.style.display=(r.status==='pending'&&!withStores(r))?'inline-flex':'none';
+  const editBtn=document.getElementById('rel-modal-edit-btn');if(editBtn) editBtn.style.display=(!isTeamViewerOnly()&&!withStores(r)&&(r.status==='pending'||r.status==='review'))?'inline-flex':'none';
   const fixBtn=document.getElementById('rel-modal-fix-btn');if(fixBtn) fixBtn.style.display=canFixRelease(r)?'inline-flex':'none';
   const reasonBanner=document.getElementById('rel-modal-reason-banner');
   if(reasonBanner){
@@ -10259,6 +10284,9 @@ function openReleaseModal(r,updateUrl){
       const heading=r.status==='rejected'?'Why this was rejected':'Why this was taken down';
       reasonBanner.style.display='block';
       reasonBanner.innerHTML='<div style="font-size:12px;font-weight:700;color:#f87171;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px"><i class="ti ti-alert-circle"></i> '+heading+'</div><div style="font-size:13px;color:rgba(255,255,255,.75);line-height:1.6">'+esc(r.status_reason)+'</div>';
+    } else if(withStores(r)){
+      reasonBanner.style.display='block';
+      reasonBanner.innerHTML='<div style="font-size:12px;font-weight:700;color:#60a5fa;margin-bottom:4px"><i class="ti ti-truck-delivery"></i> Waiting for the stores</div><div style="font-size:13px;color:rgba(255,255,255,.75);line-height:1.6">We sent this release to the stores on '+esc(storesDate(r))+' and are waiting for their approval, so it can no longer be edited or cancelled here. Message support if something needs to change.</div>';
     } else {
       reasonBanner.style.display='none';reasonBanner.innerHTML='';
     }
@@ -10357,7 +10385,7 @@ async function renderTracklistSection(r){
   }
 }
 // Lyrics on a submitted release: artists can add or change them while it is Pending or In review (same rule as Edit Details).
-function lyrCanEdit(t){return !!t.id&&['pending','review'].includes(_relTracklistRelease.status)&&!isTeamViewerOnly();}
+function lyrCanEdit(t){return !!t.id&&['pending','review'].includes(_relTracklistRelease.status)&&!withStores(_relTracklistRelease)&&!isTeamViewerOnly();}
 function lyrCtl(t){
   const has=!!String(t.lyrics||'').trim();
   if(lyrCanEdit(t))return '<button type="button" class="lyr-btn" onclick="openLyricsEdit(\''+esc(String(t.id))+'\')"><i class="ti ti-'+(has?'pencil':'plus')+'" aria-hidden="true"></i> '+(has?'Edit lyrics':'Add lyrics')+'</button>';
@@ -11501,8 +11529,9 @@ function renderReleasesTable(){
   tbody.innerHTML=all.map(r=>{
     _releaseMap[r.id]=r;
     const pct=total>0?Math.round(((r.streams||0)/total)*100):0;
-    const bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
-    const bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+    let bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
+    let bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+    if(withStores(r)){bc='b-review';bl='With stores';}
     const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art" style="width:32px;height:32px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:8px">':'';
     return '<tr onclick="openReleaseFromAnalytics(\''+r.id+'\')" style="cursor:pointer"><td>'+art+'<strong style="color:#fff">'+esc(r.title)+'</strong></td><td style="color:rgba(255,255,255,.5)">'+esc(r.artist)+'</td><td style="color:rgba(255,255,255,.4);font-size:12px">'+esc(r.genre||'—')+'</td><td style="font-weight:700;color:#fff">'+(r.streams||0).toLocaleString()+'</td><td><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:4px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden"><div style="width:'+pct+'%;height:100%;background:#D4AF37"></div></div><span style="font-size:11px;color:rgba(255,255,255,.35);width:28px">'+pct+'%</span></div></td><td><span class="badge '+bc+'">'+bl+'</span></td></tr>';
   }).join('');
@@ -11896,8 +11925,9 @@ async function loadRoyalties(){
   if(tbody){
     if(!allRel.length){tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:rgba(255,255,255,.3);padding:2rem">No releases yet.</td></tr>';return;}
     tbody.innerHTML=allRel.map(r=>{
-      const bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
-      const bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+      let bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
+      let bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+      if(withStores(r)){bc='b-review';bl='With stores';}
       const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art" style="width:30px;height:30px;border-radius:5px;object-fit:cover;vertical-align:middle;margin-right:7px">':'';
       return '<tr><td>'+art+'<strong style="color:#fff">'+esc(r.title)+'</strong><div style="font-size:11px;color:rgba(255,255,255,.35);margin-top:1px'+(r.artwork_url?';margin-left:37px':'')+'">'+esc(r.artist)+'</div></td><td style="color:rgba(255,255,255,.6)">'+(r.streams||0).toLocaleString()+'</td><td style="color:#34d399;font-weight:700">$'+(r.earnings||0).toFixed(2)+'</td><td><span class="badge '+bc+'">'+bl+'</span></td></tr>';
     }).join('');
@@ -15159,8 +15189,9 @@ function renderViewAsArtist(profileData,releases,payoutsData,referralEarnings){
     +'<div class="ov-card ov-card-4"><div class="ov-card-icon"><i class="ti ti-clock"></i></div><div style="flex:1"><div class="ov-card-label">Pending Review</div><div class="ov-card-value">'+pending+'</div><div class="ov-card-sub">Awaiting distribution</div></div></div>'
   +'</div>';
   const releaseRows=releases.length?releases.map(r=>{
-    const bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
-    const bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+    let bc={pending:'b-pending',review:'b-review',approved:'b-approved',live:'b-live',rejected:'b-rejected',takendown:'b-takendown'}[r.status]||'b-pending';
+    let bl={pending:'Pending',review:'In Review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken Down'}[r.status]||r.status;
+    if(withStores(r)){bc='b-review';bl='With stores';}
     const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="'+esc(r.title||'Release')+' cover art" style="width:40px;height:40px;border-radius:7px;object-fit:cover">':'<div style="width:40px;height:40px;border-radius:7px;background:var(--panel);display:flex;align-items:center;justify-content:center"><i class="ti ti-music" style="font-size:16px;color:rgba(255,255,255,.2)"></i></div>';
     const d=r.release_date?new Date(r.release_date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'—';
     return '<div style="display:flex;align-items:center;gap:.875rem;padding:.75rem 1rem;background:var(--surface2);border:1px solid var(--line);border-radius:10px;margin-bottom:6px">'+art+'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.title)+'</div><div style="font-size:11px;color:rgba(255,255,255,.35)">'+esc(r.artist||'')+' · '+esc(r.genre||'')+' · '+d+'</div></div><div style="text-align:right;flex-shrink:0"><div style="font-size:13px;font-weight:700;color:#fff">'+(r.streams||0).toLocaleString()+'</div><div style="font-size:11px;color:rgba(255,255,255,.3)">streams</div></div><span class="badge '+bc+'" style="flex-shrink:0">'+bl+'</span></div>';
@@ -15400,13 +15431,14 @@ function relShareRowHtml(r){
 function renderRelStepper(r,entries){
   const box=document.getElementById('rel-modal-stepper');if(!box)return;
   if(!r||!r.status){box.innerHTML='';return;}
-  const steps=[['pending','Submitted'],['review','In review'],['approved','Approved'],['live','Live']];
+  const steps=[['pending','Submitted'],['review','In review'],['approved',withStores(r)?'With stores':'Approved'],['live','Live']];
   const idx={pending:0,review:1,approved:2,live:3};
   const first={};
   (entries||[]).forEach(e=>{if(e&&e.new_status&&e.changed_at&&first[e.new_status]===undefined)first[e.new_status]=e.changed_at;});
   if(!first.pending&&r.submitted_at)first.pending=r.submitted_at;
   const ended=r.status==='rejected'||r.status==='takendown';
-  let reached=idx[r.status];
+  if(withStores(r))first.approved=r.sent_to_stores_at;
+  let reached=withStores(r)?2:idx[r.status];
   if(ended){reached=0;(entries||[]).forEach(e=>{if(idx[e.new_status]!==undefined)reached=Math.max(reached,idx[e.new_status]);});}
   const fmt=v=>{if(!v)return '';const d=new Date(v);return isNaN(d)?'':d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});};
   let html=steps.map(([k,label],i)=>{
@@ -15507,6 +15539,7 @@ async function cancelPendingRelease(releaseId){
   if(isTeamViewerOnly()){toast('Team members can only view this account, not cancel releases','err');return;}
   const r=_releaseMap[releaseId];
   if(!r){toast('Could not find that release','err');return;}
+  if(withStores(r)){toast('This release is already with the stores. Message Support to change or stop it.','err');return;}
   if(r.status!=='pending'){toast('Only releases still pending review can be cancelled this way — message Support if it\'s already started review.','err');return;}
   if(!confirm('Cancel this submission? "'+(r.title||'This release')+'" will be removed completely. This can\'t be undone — you can always resubmit using Duplicate as New Release.'))return;
   try{
@@ -19005,12 +19038,13 @@ function renderAdminReleases(data){
       +'<td class="ax-c-sel"><input type="checkbox" class="ax-cb rel-cb" data-id="'+r.id+'" aria-label="Select '+ttl+'" onchange="axSyncBulk(\'rel\')"></td>'
       +'<td class="ax-c-main" data-l="Release"><div class="ax-rel ax-rel-open" role="button" tabindex="0" aria-label="Review '+ttl+'" onclick="openDistributionModal(\''+r.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openDistributionModal(\''+r.id+'\')}">'+cover+'<div class="ax-who"><b>'+esc(r.title)+(r.is_priority?'<span class="ax-tag"><i class="ti ti-bolt"></i> PRIORITY</span>':'')+'</b><span class="ax-by">'+esc(pName)+' · <span class="ax-id">'+esc(accId)+'</span></span>'+((r.genre||note)?'<small>'+esc(r.genre||'')+(r.genre&&note?' · ':'')+(note?'Note: '+esc(note):'')+'</small>':'')+axFlagsHtml(r)+'</div></div></td>'
       +'<td data-l="Status"><select class="ax-pillsel" data-s="'+esc(r.status||'')+'" aria-label="Status of '+ttl+'" onchange="updateStatus(\''+r.id+'\',this.value,this)">'+axOpts(AX_REL_LABEL,r.status)+'</select></td>'
-      +'<td data-l="Dates"><div class="ax-dates"><span><small>Submitted</small>'+sub+'</span><span><small>Release</small>'+rd+'</span>'+axWaitHtml(r)+'</div></td>'
+      +'<td data-l="Dates"><div class="ax-dates"><span><small>Submitted</small>'+sub+'</span><span><small>Release</small>'+rd+'</span>'+axWaitHtml(r)+(withStores(r)?'<span class="ax-wait ok">With stores since '+storesDate(r)+'</span>':'')+'</div></td>'
       +'<td class="r" data-l="Streams"><input type="number" class="ax-in ax-num" value="'+(r.streams||0)+'" min="0" aria-label="Streams for '+ttl+'" onchange="updateField(\''+r.id+'\',\'streams\',this.value)"></td>'
       +'<td class="r" data-l="Earnings ($)"><input type="number" class="ax-in ax-num" value="'+(r.earnings||0)+'" min="0" step="0.01" aria-label="Earnings for '+ttl+'" onchange="updateField(\''+r.id+'\',\'earnings\',this.value)"></td>'
       +'<td class="ax-c-act r"><div class="ax-acts">'
         +'<button type="button" class="ax-ib" title="Open this artist" aria-label="Open this artist" onclick="openArtistModal(\''+r.user_id+'\','+jsArg(pName)+')"><i class="ti ti-eye"></i></button>'
         +(_ccFlagged.has(r.id)?'<button type="button" class="ax-ib warn" title="Possible copyright match: open to see details" aria-label="Possible copyright match" onclick="openDistributionModal(\''+r.id+'\')"><i class="ti ti-alert-triangle"></i></button>':'')
+        +(FLAG_STATUSES.includes(r.status)?'<button type="button" class="ax-ib'+(r.sent_to_stores_at?' gold':'')+'" title="'+(r.sent_to_stores_at?'With the stores: tap to undo':'Mark as sent to the stores')+'" aria-label="'+(r.sent_to_stores_at?'Undo sent to the stores':'Mark as sent to the stores')+'" aria-pressed="'+!!r.sent_to_stores_at+'" onclick="toggleSentToStores(\''+r.id+'\')"><i class="ti ti-truck-delivery"></i></button>':'')
         +'<button type="button" class="ax-ib" title="Edit release details" aria-label="Edit release details" onclick="openAdminEditRelease(\''+r.id+'\')"><i class="ti ti-pencil"></i></button>'
         +'<button type="button" class="ax-ib gold" title="Distribution package (tracks, credits, everything needed for ONErpm)" aria-label="Distribution package" onclick="openDistributionModal(\''+r.id+'\')"><i class="ti ti-package"></i></button>'
         +'<button type="button" class="ax-ib" title="Set smart link (e.g. ONErpm)" aria-label="Set smart link" onclick="quickSetSmartLink(\''+r.id+'\')"><i class="ti ti-link"></i></button>'
@@ -19165,7 +19199,7 @@ function axDaysSince(iso){
 function axDaysText(n){return n===0?'today':n===1?'1 day':n+' days';}
 function axRelDue(r){      // 'risk' = still waiting for review and due within 3 days (or late); 'soon' = approved and due within 7 days
   const st=r.status,d=axDaysUntil(r.release_date);if(d===null)return '';
-  if((st==='pending'||st==='review')&&d<=3)return 'risk';
+  if((st==='pending'||st==='review')&&d<=3&&!r.sent_to_stores_at)return 'risk';
   if(st==='approved'&&d<=7)return 'soon';
   return '';
 }
