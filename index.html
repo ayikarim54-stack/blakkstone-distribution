@@ -8840,15 +8840,15 @@ async function renderPushCards(){
     let hidden=false;try{hidden=localStorage.getItem(pushHideKey())==='1';}catch(e){}
     if(state==='off'&&!hidden&&!isAdmin()&&activeAccountId()===user.id){
       card.style.display='block';
-      card.innerHTML='<div class="ov2-ref-top"><div><h2>Get an alert when your song is live</h2><p>We can notify this phone when a release is approved or reaches stores.</p></div>'
+      card.innerHTML='<div class="ov2-ref-top"><div><h2>Get alerts about your releases</h2><p>We can notify this phone when a release is approved, goes live or needs changes.</p></div>'
         +'<button type="button" class="ov2-ref-x" onclick="pushDismiss()" aria-label="Hide this">×</button></div>'
         +'<div class="ov2-ref-row"><button type="button" class="ov2-btn ov2-btn-gold" onclick="pushEnable(this)"><i class="ti ti-bell"></i> Turn on alerts</button></div>';
     }else{card.style.display='none';card.innerHTML='';}
   }
   if(prof){
     if(state==='unsupported'){prof.style.display='none';prof.innerHTML='';return;}
-    const words={on:'Alerts are on for this device. We notify you when a release is approved or goes live.',
-      off:'Get a notification on this device when a release is approved or goes live.',
+    const words={on:'Alerts are on for this device. We notify you when a release is approved, goes live or needs changes.',
+      off:'Get a notification on this device when a release is approved, goes live or needs changes.',
       blocked:'Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.',
       'ios-install':'On iPhone, first tap the Share button in Safari and choose Add to Home Screen. Then open Blakkstone from that icon and turn alerts on here.'};
     const btns=state==='on'?'<button type="button" class="btn btn-gold btn-sm" onclick="pushTest(this)">Send me a test</button> <button type="button" class="btn adm-btn-sec btn-sm" onclick="pushDisable()">Turn off</button>'
