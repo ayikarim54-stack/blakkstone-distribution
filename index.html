@@ -5896,10 +5896,6 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
             <div class="faq-q">What audio formats do you accept? <i class="ti ti-chevron-down"></i></div>
             <div class="faq-a">WAV, FLAC, or AIFF are best — lossless masters preserve full quality. We recommend 16-bit, 44.1kHz stereo. MP3 is also accepted, but its quality loss is permanent and can't be recovered, so use a lossless file if you have one.</div>
           </div>
-          <div class="faq-item" onclick="toggleFaq(this)">
-            <div class="faq-q">How do I add a team member? <i class="ti ti-chevron-down"></i></div>
-            <div class="faq-a">Label plan accounts can invite a Manager or Viewer from Profile → Team Access. Neither can touch billing or payouts.</div>
-          </div>
         </div>
         </div>
         <div id="sup-list" style="display:none"></div>
@@ -8119,17 +8115,8 @@ let myOwnProfile=null; // this login's own, real profile — captured before it'
 let teamContextSuspended=false; // true when a team member has chosen to temporarily view their own account instead of the one they manage
 async function checkTeamMembership(){
   try{
-    // Accept any pending invite matching this login's email — converts a
-    // pending row (member_id still null, since it was created before this
-    // person had an account, or before they logged in with it) into an
-    // active one tied to this real authenticated user.
-    const {error:acceptErr}=await sb.from('team_members')
-      .update({member_id:user.id,status:'active',accepted_at:new Date().toISOString()})
-      .eq('member_email',(user.email||'').toLowerCase())
-      .is('member_id',null)
-      .eq('status','pending');
-    if(acceptErr&&!/relation .* does not exist/i.test(acceptErr.message||''))console.error('Team invite accept error:',acceptErr);
-
+    // Invitations are never accepted here by themselves: joining someone's
+    // account has to be the invited person's own choice.
     const {data,error}=await sb.from('team_members').select('owner_id,role,status').eq('member_id',user.id).eq('status','active').limit(1).maybeSingle();
     if(error){
       // Table not migrated yet, or some other read issue — team access is opt-in,
@@ -9070,7 +9057,7 @@ function enterDashboard(){
     // owner managing their own team — not for a team member who's logged
     // in managing someone else's account, and not for non-Label plans.
     const teamSection=document.getElementById('team-access-section');
-    if(teamSection)teamSection.style.display=(!teamContext&&profile?.plan==='label')?'block':'none';
+    if(teamSection)teamSection.style.display=(TEAM_INVITES&&!teamContext&&profile?.plan==='label')?'block':'none';
     const submitNav=document.getElementById('submit-nav');
     if(submitNav)submitNav.style.display=isTeamViewerOnly()?'none':'';
     // Populates the unread support badge on login, not just when a new
@@ -9238,7 +9225,7 @@ function goPage(id,el){
   if(id==='royalties'){loadRoyalties();}
   if(id==='payout')loadPayout();
   if(id==='myartists'){closeMyArtistDetail();loadMyArtistsGrid();}
-  if(id==='profile'){renderPushCards();loadProfileStats();if(!teamContext&&profile?.plan==='label')loadTeamMembers();}
+  if(id==='profile'){renderPushCards();loadProfileStats();if(TEAM_INVITES&&!teamContext&&profile?.plan==='label')loadTeamMembers();}
   if(id==='upgrade')refreshProfileAndUpgradePage();
   if(id==='admin'){renderPushCards();loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();loadAdminDashboard();loadAdminActionQueue();switchAdminTab('dashboard',document.getElementById('atab-dashboard'));}
   const mobMap={overview:'mob-overview',releases:'mob-music',submit:'mob-submit',royalties:'mob-royalties',profile:'mob-profile'};
@@ -12832,6 +12819,8 @@ async function sendPayoutNotificationEmail(amount,method,network,account){
 
 
 // ── PROFILE ──────────────────────────────────────────────
+// Hidden until an invited person can accept and open the label's account.
+const TEAM_INVITES=false;
 async function loadTeamMembers(){
   const list=document.getElementById('team-members-list');if(!list)return;
   list.innerHTML='<div style="color:rgba(255,255,255,.3);font-size:12px"><span class="loader"></span></div>';
@@ -14043,7 +14032,6 @@ const FAQ_GROUPS=[
   ['page','Your artist page and links',[
     ['What is a smart link?',['Every approved release gets one link that opens it on every store, so fans can choose where to listen. Share it on WhatsApp, Instagram and TikTok.']],
     ['What is my artist page?',['A public page with your photo, bio, music, booking contact and press photos. Paid artists get one straight away; it shows "Music coming soon" until your first release is out. Fill it in under Profile, then Public Artist Page, and share it with "Copy My Page Link".']],
-    ['Can my manager or team help run my account?',['Label plan accounts can invite a Manager or Viewer from Profile, then Team Access. Team members cannot change billing or request payouts.']],
     ['How do I contact you?',['Open Support inside your dashboard and a real person will answer, or email <a href="mailto:support@blakkstonemusic.com">support@blakkstonemusic.com</a>.']]
   ]]
 ];
@@ -20908,7 +20896,7 @@ async function ixSend(){
       const file=_ix.file;
       const ext=(file.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin';
       const path=user.id+'/support/'+Date.now()+'.'+ext;
-      const {error:upErr}=await sb.storage.from('attachments').upload(path,file);
+      const {error:upErr}=await sb.storage.from('attachments').upload(path,attachmentBody(file));
       if(upErr)throw new Error('Attachment upload failed: '+upErr.message);
       const {data}=sb.storage.from('attachments').getPublicUrl(path);
       attachmentUrl=data.publicUrl;attachmentName=file.name;
@@ -21030,7 +21018,7 @@ async function sendAdminMessage(){
       const file=_adminMsgAttachmentFile;
       const ext=file.name.split('.').pop();
       const path=user.id+'/support/'+Date.now()+'.'+ext;
-      const {error:upErr}=await sb.storage.from('attachments').upload(path,file);
+      const {error:upErr}=await sb.storage.from('attachments').upload(path,attachmentBody(file));
       if(upErr)throw new Error('Attachment upload failed: '+upErr.message);
       const {data}=sb.storage.from('attachments').getPublicUrl(path);
       attachmentUrl=data.publicUrl;
@@ -21139,7 +21127,7 @@ async function sendBroadcast(){
       const file=_bcAttachmentFile;
       const ext=file.name.split('.').pop();
       const path=user.id+'/broadcast/'+Date.now()+'.'+ext;
-      const {error:upErr}=await sb.storage.from('attachments').upload(path,file);
+      const {error:upErr}=await sb.storage.from('attachments').upload(path,attachmentBody(file));
       if(upErr)throw new Error('Attachment upload failed: '+upErr.message);
       const {data}=sb.storage.from('attachments').getPublicUrl(path);
       attachmentUrl=data.publicUrl;
@@ -21608,7 +21596,19 @@ function supDrop(e){
   const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
   if(f&&!isTeamViewerOnly())supSetAttachment(f);
 }
+// The attachments store takes photos, PDF and Word files only (the database
+// enforces the same list), so say so before trying to upload.
+const ATTACH_TYPES={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',heic:'image/heic',heif:'image/heif',bmp:'image/bmp',pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
+function attachmentType(file){
+  if(Object.values(ATTACH_TYPES).includes(file.type))return file.type;
+  return ATTACH_TYPES[(file.name||'').split('.').pop().toLowerCase()]||'';
+}
+function attachmentBody(file){
+  const t=attachmentType(file);
+  return file.type===t?file:new Blob([file],{type:t});
+}
 function validateAttachmentFile(file){
+  if(!attachmentType(file))return 'That type of file cannot be sent. Use a photo, a PDF or a Word document.';
   const maxBytes=10*1024*1024;
   if(file.size>maxBytes){
     return 'That file is too large ('+(file.size/1024/1024).toFixed(1)+'MB) — please choose one under 10MB.';
@@ -21659,7 +21659,7 @@ async function sendSupportMessage(){
       const file=_supAttachmentFile;
       const ext=(file.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'').slice(0,8)||'bin';
       const path=activeAccountId()+'/support/'+Date.now()+'.'+ext;
-      const {error:upErr}=await sb.storage.from('attachments').upload(path,file);
+      const {error:upErr}=await sb.storage.from('attachments').upload(path,attachmentBody(file));
       if(upErr)throw new Error('Attachment upload failed: '+upErr.message);
       const {data}=sb.storage.from('attachments').getPublicUrl(path);
       attachmentUrl=data.publicUrl;attachmentName=file.name;
