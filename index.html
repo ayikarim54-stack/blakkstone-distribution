@@ -3517,6 +3517,44 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .frn-empty{font-size:13px;color:rgba(255,255,255,.5);padding:6px 2px}
 .ur-res{margin-top:-4px}.ur-last{margin:0 0 14px;font-size:13px;color:rgba(255,255,255,.6)}.ur-last.bad{color:#fbbf24}
 @media(max-width:560px){.ur-stats{grid-template-columns:1fr}}
+/* ── ADMIN LOOK (b140): stone surfaces lit with gold, Bricolage for headings and figures ── */
+#page-admin{--ax-r:20px;--ax-card:linear-gradient(165deg,#17171F 0%,#101016 60%,#0E0E13 100%);--ax-line:rgba(255,255,255,.075)}
+#page-admin .ax-title,#page-admin .ax-card-t,#page-admin .ax-kpi-v,#page-admin .ax-q-n,#page-admin .ax-hero-t,#page-admin .ax-bar-r .v{font-family:'Bricolage Grotesque',Inter,sans-serif}
+#page-admin .ax-title{font-size:30px}
+#page-admin .ax-card{box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 18px 40px -24px rgba(0,0,0,.9)}
+#page-admin .ax-card-t{font-size:17px}
+#page-admin .ax-card-h .ax-card-t>i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:rgba(212,175,55,.12);box-shadow:inset 0 0 0 1px rgba(212,175,55,.22)}
+#page-admin .ax-btn{border-radius:999px}
+#page-admin .atab{border-radius:12px}
+#page-admin .atab.active{background:linear-gradient(90deg,rgba(212,175,55,.26),rgba(212,175,55,.04));box-shadow:inset 0 0 0 1px rgba(212,175,55,.3)}
+#page-admin .ax-search input{border-radius:999px}
+#page-admin .ax-hero{position:relative;overflow:hidden;display:flex;align-items:center;min-height:168px;margin-bottom:18px;padding:28px 30px;border-radius:24px;border:1px solid rgba(212,175,55,.28);background:radial-gradient(120% 150% at 88% 20%,rgba(212,175,55,.30),rgba(212,175,55,0) 55%),linear-gradient(120deg,#1B1710 0%,#121116 48%,#0C0C11 100%)}
+#page-admin .ax-hero::after{content:"";position:absolute;right:-70px;top:50%;width:300px;height:300px;margin-top:-150px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#0C0C11 0 3px,rgba(212,175,55,.85) 4px 24px,#0C0C11 25px 30px,transparent 31px),repeating-radial-gradient(circle,rgba(241,213,122,.20) 0 1px,transparent 1px 8px);-webkit-mask:radial-gradient(circle,#000 0 149px,transparent 150px);mask:radial-gradient(circle,#000 0 149px,transparent 150px)}
+#page-admin .ax-hero>div{position:relative;z-index:1;max-width:calc(100% - 170px)}
+#page-admin .ax-hero-d{margin:0 0 8px;font-size:13.5px;font-weight:600;color:#E3C566}
+#page-admin .ax-hero-t{margin:0 0 16px;font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.02em;color:#fff}
+#page-admin .ax-kpis{gap:12px;background:none;border:0;border-radius:0;overflow:visible}
+#page-admin .ax-kpi{position:relative;background:var(--ax-card);border:1px solid var(--ax-line);border-radius:18px;padding:16px 16px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);transition:transform .15s,border-color .15s}
+#page-admin .ax-kpi:hover{transform:translateY(-2px);border-color:rgba(212,175,55,.35)}
+#page-admin .ax-kpi>i{display:grid;place-items:center;width:36px;height:36px;margin-bottom:14px;border-radius:12px;font-size:19px;color:var(--k,#D4AF37);background:color-mix(in srgb,var(--k,#D4AF37) 15%,transparent)}
+#page-admin .ax-kpi-v{font-size:32px}
+#page-admin .ax-q{border-radius:16px;background:rgba(255,255,255,.025);transition:transform .15s,border-color .15s,background .15s}
+#page-admin .ax-q:hover{transform:translateX(3px);border-color:rgba(212,175,55,.35)}
+#page-admin .ax-q-ico{border-radius:13px}
+#page-admin .ax-q-n{font-size:26px}
+#page-admin .ax-feed-i{position:relative;border-bottom:0}
+#page-admin .ax-feed-i:not(:last-child)::before{content:"";position:absolute;left:3.5px;top:24px;bottom:-12px;width:1px;background:rgba(255,255,255,.12)}
+#page-admin .ax-feed-i:first-child:not(:last-child)::before{top:14px}
+#page-admin .ax-bar-r .t{height:10px}
+@media (max-width:768px){
+  #page-admin .ax-hero{padding:20px;min-height:148px;border-radius:20px}
+  #page-admin .ax-hero::after{right:-190px}
+  #page-admin .ax-hero>div{max-width:100%}
+  #page-admin .ax-hero-t{font-size:26px;max-width:260px}
+  #page-admin .ax-kpis{gap:10px}
+  #page-admin .ax-kpi-v{font-size:26px}
+}
+@media (prefers-reduced-motion:reduce){#page-admin .ax-kpi,#page-admin .ax-q{transition:none}#page-admin .ax-kpi:hover,#page-admin .ax-q:hover{transform:none}}
 </style>
 </head>
 <body>
@@ -5863,13 +5901,20 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 
           <!-- ── DASHBOARD ── -->
           <div class="admin-section active" id="admin-dashboard">
+            <section class="ax-hero" aria-labelledby="ax-hero-t">
+              <div>
+                <p class="ax-hero-d" id="ax-hero-d"></p>
+                <h2 class="ax-hero-t" id="ax-hero-t">Your label at a glance</h2>
+                <button type="button" class="ax-btn primary" onclick="document.getElementById('ax-att-t').scrollIntoView({behavior:'smooth',block:'start'})"><i class="ti ti-list-check"></i> See what's waiting</button>
+              </div>
+            </section>
             <div class="ax-kpis">
-              <div class="ax-kpi"><div class="ax-kpi-l">Artists</div><div class="ax-kpi-v" id="adm-artists">—</div><div class="ax-kpi-s" id="adm-artists-sub">— new this month</div></div>
-              <div class="ax-kpi"><div class="ax-kpi-l">Releases</div><div class="ax-kpi-v" id="adm-releases">—</div><div class="ax-kpi-s" id="adm-releases-sub">— live on DSPs</div></div>
-              <div class="ax-kpi"><div class="ax-kpi-l">Awaiting review</div><div class="ax-kpi-v" id="adm-pending">—</div><div class="ax-kpi-s">Pending or in review</div></div>
-              <div class="ax-kpi"><div class="ax-kpi-l">Paid plans</div><div class="ax-kpi-v" id="adm-paid">—</div><div class="ax-kpi-s" id="adm-revenue-sub">— total revenue</div></div>
-              <div class="ax-kpi"><div class="ax-kpi-l">Pending payouts</div><div class="ax-kpi-v" id="adm-payouts">—</div><div class="ax-kpi-s" id="adm-payout-amount">— total pending</div></div>
-              <div class="ax-kpi"><div class="ax-kpi-l">Total streams</div><div class="ax-kpi-v" id="adm-streams">—</div><div class="ax-kpi-s">Across all releases</div></div>
+              <div class="ax-kpi"><i class="ti ti-users" aria-hidden="true"></i><div class="ax-kpi-l">Artists</div><div class="ax-kpi-v" id="adm-artists">—</div><div class="ax-kpi-s" id="adm-artists-sub">— new this month</div></div>
+              <div class="ax-kpi" style="--k:#60A5FA"><i class="ti ti-disc" aria-hidden="true"></i><div class="ax-kpi-l">Releases</div><div class="ax-kpi-v" id="adm-releases">—</div><div class="ax-kpi-s" id="adm-releases-sub">— live on DSPs</div></div>
+              <div class="ax-kpi" style="--k:#FBBF24"><i class="ti ti-hourglass" aria-hidden="true"></i><div class="ax-kpi-l">Awaiting review</div><div class="ax-kpi-v" id="adm-pending">—</div><div class="ax-kpi-s">Pending or in review</div></div>
+              <div class="ax-kpi" style="--k:#C084FC"><i class="ti ti-crown" aria-hidden="true"></i><div class="ax-kpi-l">Paid plans</div><div class="ax-kpi-v" id="adm-paid">—</div><div class="ax-kpi-s" id="adm-revenue-sub">— total revenue</div></div>
+              <div class="ax-kpi" style="--k:#FB923C"><i class="ti ti-wallet" aria-hidden="true"></i><div class="ax-kpi-l">Pending payouts</div><div class="ax-kpi-v" id="adm-payouts">—</div><div class="ax-kpi-s" id="adm-payout-amount">— total pending</div></div>
+              <div class="ax-kpi" style="--k:#34D399"><i class="ti ti-headphones" aria-hidden="true"></i><div class="ax-kpi-l">Total streams</div><div class="ax-kpi-v" id="adm-streams">—</div><div class="ax-kpi-s">Across all releases</div></div>
             </div>
             <div class="ax-grid2 lead">
               <section class="ax-card" aria-labelledby="ax-att-t">
@@ -7194,11 +7239,13 @@ function renderLineChart(canvasId,labels,data,color,prefix){
     const label=prefix==='$'?'$'+val.toFixed(0):val>=1000?(val/1000).toFixed(1)+'k':val.toFixed(0);
     ctx.fillText(label,2,y+4);
   }
-  ctx.beginPath();ctx.moveTo(pts[0].x,padT+cH);pts.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(pts[pts.length-1].x,padT+cH);ctx.closePath();
+  const soft=canvasId.indexOf('adm-')===0;
+  const trace=()=>pts.forEach((p,i)=>{if(!i)return;if(!soft){ctx.lineTo(p.x,p.y);return;}const q=pts[i-1],mx=(q.x+p.x)/2;ctx.bezierCurveTo(mx,q.y,mx,p.y,p.x,p.y);});
+  ctx.beginPath();ctx.moveTo(pts[0].x,padT+cH);ctx.lineTo(pts[0].x,pts[0].y);trace();ctx.lineTo(pts[pts.length-1].x,padT+cH);ctx.closePath();
   const grad=ctx.createLinearGradient(0,padT,0,padT+cH);grad.addColorStop(0,color+'55');grad.addColorStop(1,color+'05');
   ctx.fillStyle=grad;ctx.fill();
   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.lineJoin='round';
-  pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));ctx.stroke();
+  ctx.moveTo(pts[0].x,pts[0].y);trace();if(soft){ctx.shadowColor=color;ctx.shadowBlur=12;}ctx.stroke();ctx.shadowBlur=0;
   pts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle='var(--card)';ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();});
   if(labels&&labels.length){
     ctx.fillStyle='rgba(255,255,255,.3)';ctx.font='10px Inter';
@@ -18342,7 +18389,14 @@ async function loadAdminStats(){
     axBadge('payout-alert',pendingPay.length);axBadge('ax-n-releases',pendingRel);
   }catch(e){console.warn('loadAdminStats:',e);}
 }
+function axHero(n){
+  const d=document.getElementById('ax-hero-d'),t=document.getElementById('ax-hero-t');if(!d||!t)return;
+  const now=new Date(),h=now.getHours();
+  d.textContent=(h<12?'Good morning':h<17?'Good afternoon':'Good evening')+'. '+now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  t.textContent=n===null?'Your label at a glance':n===0?'You are all caught up':n+(n===1?' thing needs you':' things need you')+' today';
+}
 async function loadAdminActionQueue(){
+  axHero(null);
   const container=document.getElementById('adm-needs-attention');if(!container)return;
   try{
     const renewalCutoff=new Date(Date.now()+14*24*60*60*1000).toISOString();
@@ -18384,6 +18438,7 @@ async function loadAdminActionQueue(){
     ];
     const total=items.filter(i=>!i.info).reduce((a,i)=>a+i.count,0);   // 'going live' is good news, so it never stops the 'all caught up' message
     const rowHtml=i=>'<button type="button" class="ax-q" data-tone="'+i.tone+'" onclick="switchAdminTab(\''+i.tab+'\',findAdminTabEl(\''+i.tab+'\'))'+(i.due?';_relDue=\'\';axSetDue(\''+i.due+'\')':'')+'"><span class="ax-q-ico"><i class="ti '+i.icon+'"></i></span><span class="ax-q-txt"><b>'+i.label+'</b><small>'+i.sub+'</small></span><span class="ax-q-n">'+i.count+'</span><i class="ti ti-chevron-right"></i></button>';
+    axHero(items.filter(i=>!i.info&&i.count>0).length);
     const shown=items.filter(i=>i.count>0).map(rowHtml).join('');
     container.innerHTML=total===0?'<div class="ax-empty ok"><i class="ti ti-circle-check"></i> All caught up — nothing needs attention.</div>'+shown:shown;
   }catch(e){
