@@ -6316,7 +6316,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
                 <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-plus"></i> Add royalty entry</h2></div>
                 <p class="ax-p">Enter real earnings per store for a period.</p>
                 <div class="ax-field"><label class="ax-lab" for="roy-user-select">Artist</label><select id="roy-user-select" class="ax-sel"><option value="">Select artist…</option></select></div>
-                <div class="ax-field"><label class="ax-lab" for="roy-release-select">Release</label><select id="roy-release-select" class="ax-sel"><option value="">Select release…</option></select></div>
+                <div class="ax-field"><label class="ax-lab" for="roy-release-select">Release (required)</label><select id="roy-release-select" class="ax-sel" aria-required="true"><option value="">Select release…</option></select></div>
                 <div class="ax-row2">
                   <div class="ax-field"><label class="ax-lab" for="roy-date-start">Period start</label><input type="date" id="roy-date-start" class="ax-in"></div>
                   <div class="ax-field"><label class="ax-lab" for="roy-date-end">Period end</label><input type="date" id="roy-date-end" class="ax-in"></div>
@@ -22261,6 +22261,8 @@ async function submitRoyaltyEntry(){
   const dateStart=document.getElementById('roy-date-start').value;
   const dateEnd=document.getElementById('roy-date-end').value;
   if(!userId||!dateStart||!dateEnd){toast('Select an artist and period','err');return;}
+  // the artist's balance is worked out from release totals, so money saved without a release would never reach it
+  if(!releaseId){toast('Choose the release. Without one the money does not reach the artist\u2019s balance.','err');document.getElementById('roy-release-select').focus();return;}
   if(dateEnd<dateStart){toast('Period end must be after period start','err');return;}
 
   if(releaseId){
