@@ -20,7 +20,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data.json(); } catch (x) {}
   e.waitUntil(self.registration.showNotification(d.title || 'Blakkstone', {
-    body: d.body || 'There is news about your release.', tag: d.tag, icon: '/favicon-192x192.png', badge: '/favicon-96x96.png',
+    body: d.body || 'There is news about your release.', tag: d.tag, data: { url: d.url }, icon: '/favicon-192x192.png', badge: '/favicon-96x96.png',
   }));
 });
 self.addEventListener('notificationclick', (e) => {
@@ -28,6 +28,6 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     // an open tab is only brought forward: reloading it could lose a half-filled release
     const open = list.find((c) => 'focus' in c);
-    return open ? open.focus() : self.clients.openWindow('/?alert=releases');
+    return open ? open.focus() : self.clients.openWindow(e.notification.data && e.notification.data.url === '/?alert=royalties' ? '/?alert=royalties' : '/?alert=releases');
   }));
 });
