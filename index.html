@@ -2003,6 +2003,8 @@ html:has(#page-admin.active){scroll-padding-top:86px}
 .ov2-next-text{flex:1 1 220px;min-width:0}
 .ov2-next-title{margin-top:4px;font-size:20px;line-height:26px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ov2-next-meta{margin-top:2px;font-size:13px;line-height:18px;color:var(--o-t2)}
+.ov2-ms-actions{display:flex;align-items:center;gap:8px;order:3}
+#ov-milestone .ov2-next-title{white-space:normal;overflow-wrap:anywhere}
 .ov2-steps{flex:2 1 360px;min-width:0;list-style:none;display:flex;align-items:flex-start}
 .ov2-step{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;min-width:0}
 .ov2-step-line{position:absolute;top:11px;left:50%;width:100%;height:2px;background:#2F2F3B}
@@ -2148,6 +2150,7 @@ div.ob-step:hover{border-color:var(--o-line)}
   .ov2-next-title{font-size:18px;line-height:24px}
   .ov2-next-btn{order:3;min-width:36px;padding:0;border-color:transparent}
   .ov2-next-btn .ov2-btn-text{display:none}
+  .ov2-ms-actions{flex:1 0 100%;justify-content:space-between}
   .ov2-steps{order:4;flex:1 1 100%}
   .ov2-rel-grid{grid-template-columns:minmax(0,1fr);gap:0}
   .ov2-rel{flex-direction:row;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--o-line2);min-width:0}
@@ -4320,6 +4323,9 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
               </section>
             </div>
           </div>
+
+          <!-- STREAM MILESTONE (shown when a live release passes one, until the artist closes it) -->
+          <section id="ov-milestone" class="ov2-card ov2-next" style="display:none;border-color:rgba(212,175,55,.45)" aria-labelledby="ov-ms-h"></section>
 
           <!-- NEXT UP (shown only if a future release date exists) -->
           <section id="ov-upcoming-banner" class="ov2-card ov2-next" style="display:none" aria-labelledby="ov-next-h"></section>
@@ -9577,6 +9583,7 @@ async function loadReleases(){
   _ovReferralCache=refEarn;
   renderOverviewStats();
   renderUpcomingReleaseBanner();
+  renderMilestone();
   renderOverviewReferral();
   renderInstallCard();
   renderOverviewPlan();
@@ -9685,6 +9692,7 @@ function setOvViewingArtist(name){
   if(btn)btn.innerHTML='<i class="ti ti-user"></i> Viewing: '+(name?esc(name):'All Artists')+' <i class="ti ti-chevron-down" style="font-size:12px"></i>';
   renderOverviewStats();
   renderUpcomingReleaseBanner();
+  renderMilestone();
   const searchInput=document.getElementById('ov-search-input');
   if(searchInput&&searchInput.value.trim())filterOvSearch();
 }
@@ -9877,6 +9885,28 @@ function ovStepper(status,stores){
     const line=i<steps.length-1?'<span class="ov2-step-line'+(done?' done':'')+'" aria-hidden="true"></span>':'';
     return '<li class="ov2-step'+(done?' is-done':cur?' is-cur':'')+'"'+(cur?' aria-current="step"':'')+'>'+line+mark+'<span class="ov2-step-label">'+s+'</span></li>';
   }).join('')+'</ol>';
+}
+// ── Stream milestones: celebrate the biggest one not yet closed. Closing is remembered in this browser only.
+const STREAM_MILESTONES=[100,500,1000,5000,10000,50000,100000,500000,1000000];
+function streamMilestone(n){return STREAM_MILESTONES.filter(m=>(Number(n)||0)>=m).pop()||0;}
+function milestoneSeen(id){try{return Number(localStorage.getItem('blk_ms:'+id))||0;}catch(e){return (_msClosed[id]||0);}}
+let _msClosed={};
+function closeMilestone(id,m){_msClosed[id]=m;try{localStorage.setItem('blk_ms:'+id,String(m));}catch(e){}renderMilestone();}
+function renderMilestone(){
+  const wrap=document.getElementById('ov-milestone');if(!wrap)return;
+  const base=ovViewingArtist?(allRelData||[]).filter(r=>r.artist===ovViewingArtist):(allRelData||[]);
+  const hit=base.filter(r=>r.status==='live').map(r=>({r:r,m:streamMilestone(r.streams)}))
+    .filter(x=>x.m&&x.m>Math.max(milestoneSeen(x.r.id),_msClosed[x.r.id]||0))
+    .sort((a,b)=>b.m-a.m||(b.r.streams||0)-(a.r.streams||0))[0];
+  if(!hit){wrap.style.display='none';wrap.innerHTML='';return;}
+  const r=hit.r,n=hit.m.toLocaleString('en-US');
+  _releaseMap[r.id]=r;
+  const art=r.artwork_url?'<img src="'+esc(r.artwork_url)+'" alt="">':'<i class="ti ti-music" aria-hidden="true"></i>';
+  wrap.style.display='flex';
+  wrap.innerHTML='<span class="ov2-next-art">'+art+'</span>'
+    +'<div class="ov2-next-text" style="flex:1"><h2 id="ov-ms-h" class="ov2-eyebrow ov2-eyebrow-gold">Milestone reached</h2><p class="ov2-next-title">'+esc(r.title||'Your release')+' passed '+n+' streams</p><p class="ov2-next-meta">Congratulations. Share it with your fans.</p></div>'
+    +'<div class="ov2-ms-actions"><button type="button" class="btn btn-gold btn-sm" onclick="openShareCard('+jsArg(r.id)+','+hit.m+')"><i class="ti ti-share-3"></i> Share</button>'
+    +'<button type="button" class="ov2-btn ov2-btn-ghost" aria-label="Close milestone" onclick="closeMilestone('+jsArg(r.id)+','+hit.m+')"><i class="ti ti-x"></i></button></div>';
 }
 function renderUpcomingReleaseBanner(){
   const wrap=document.getElementById('ov-upcoming-banner');if(!wrap)return;
@@ -10669,14 +10699,15 @@ function shareCardWhen(r){
   if(d&&!isNaN(d)&&d.getTime()>Date.now()+12*3600e3)return {soon:true,text:d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})};
   return {soon:false,text:''};
 }
-function shareCardCaption(r){
+function shareCardCaption(r,ms){
   const w=shareCardWhen(r),t=r.title||'my new release',a=r.artist_name||r.artist||'';
+  if(ms)return t+(a?' by '+a:'')+' just passed '+ms.toLocaleString('en-US')+' streams. Thank you for listening!\nListen here: '+shareCardLink(r);
   return t+(a?' by '+a:'')+(w.soon?' is coming '+w.text+'.':' is out now.')+'\nListen here: '+shareCardLink(r);
 }
-function openShareCard(id){
+function openShareCard(id,milestone){
   const r=_releaseMap[id];if(!r)return;
-  _sc={id:id,kind:'square',busy:0,canvas:null,art:null,fail:false};
-  document.getElementById('sc-cap').value=shareCardCaption(r);
+  _sc={id:id,kind:'square',busy:0,canvas:null,art:null,fail:false,ms:milestone||0};
+  document.getElementById('sc-cap').value=shareCardCaption(r,_sc.ms);
   document.getElementById('sc-err').style.display='none';
   document.getElementById('sharecard-overlay').classList.add('open');
   shareCardSize('square');
@@ -10746,8 +10777,8 @@ async function drawShareCard(){
   c.textAlign=sq?'left':'center';
   c.fillStyle='#fff';const tt=scFit(c,title,tw,sq?76:92,40,'800');c.fillText(tt,tx,ty);
   if(artist){c.fillStyle=GOLD;const at=scFit(c,artist,tw,sq?42:52,26,'600');c.fillText(at,tx,ty+(sq?64:78));}
-  c.fillStyle='rgba(255,255,255,.85)';c.font='600 '+(sq?32:40)+'px '+F;
-  c.fillText(w.soon?'Out '+w.text:'Out now',tx,ty+(sq?(artist?128:70):(artist?150:80)));
+  c.fillStyle=_sc.ms?GOLD:'rgba(255,255,255,.85)';c.font=(_sc.ms?'800 ':'600 ')+(sq?(_sc.ms?40:32):(_sc.ms?52:40))+'px '+F;
+  c.fillText(_sc.ms?_sc.ms.toLocaleString('en-US')+'+ streams':w.soon?'Out '+w.text:'Out now',tx,ty+(sq?(artist?128:70):(artist?150:80)));
   if(!sq){c.fillStyle='rgba(255,255,255,.7)';c.font='600 34px '+F;c.textAlign='center';c.fillText('Scan to listen',W/2,qy+qrSize+56);}
   c.fillStyle='rgba(255,255,255,.45)';c.font='600 26px '+F;c.textAlign=sq?'right':'center';
   c.fillText('blakkstonemusic.com',sq?W-P:W/2,H-(sq?44:60));
@@ -10762,7 +10793,7 @@ function downloadShareCard(){
   _sc.canvas.toBlob(b=>{
     if(!b){toast('Could not make the image. Try again.','err');return;}
     const safe=(r.title||'release').replace(/[^\w\- ]/g,'').trim()||'release';
-    const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=safe+' - '+(kind==='story'?'Story':'Post')+' card.png';a.click();
+    const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=safe+' - '+(_sc.ms?_sc.ms+' streams ':'')+(kind==='story'?'Story':'Post')+' card.png';a.click();
     setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Card downloaded','ok');
   },'image/png');
 }
