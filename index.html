@@ -3104,7 +3104,7 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .wz-sname::placeholder{color:rgba(255,255,255,.3)}
 .wz-srow-primary .wz-sname{font-weight:700;color:var(--gold)}
 .wz-spct{display:flex;align-items:center;gap:6px;flex-shrink:0;font-size:12px;color:rgba(255,255,255,.35)}
-.wz-sbp{width:84px;min-height:38px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:700 13px Inter,sans-serif;color:#fff;text-align:right}
+.wz-sbp{width:102px;min-height:38px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:700 13px Inter,sans-serif;color:#fff;text-align:right}
 .wz-sbp:focus,.wz-sname:focus{outline:none;border-color:rgba(212,175,55,.6)}
 .wz-sdel{width:36px;height:36px;border:0;border-radius:10px;background:none;color:rgba(255,255,255,.35);font-size:20px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 .wz-sdel:hover{color:#f87171;background:rgba(239,68,68,.1)}
@@ -16156,14 +16156,14 @@ async function setupPrimaryArtistField(){
     const roster=data||[];
     if(!roster.length){
       if(select)select.innerHTML='<option value="">No artists yet</option>';
-      if(note)note.innerHTML='You haven\'t added any artist names yet. Add one in <a onclick="goPage(\'profile\',null)" style="color:var(--gold);cursor:pointer">Profile Settings</a> before submitting.';
+      if(note)note.innerHTML='You haven\'t added any artist names yet. Add one in <a onclick="goPage(\'myartists\',null)" style="color:var(--gold);cursor:pointer">My Artists</a> before submitting.';
       return;
     }
     if(select){
       select.innerHTML=roster.map(a=>'<option value="'+esc(a.name)+'" data-rid="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
       select.value=roster[0].name;
     }
-    if(note)note.innerHTML='Choose which of your roster artists this release is under. Manage your roster in <a onclick="goPage(\'profile\',null)" style="color:var(--gold);cursor:pointer">Profile Settings</a>.';
+    if(note)note.innerHTML='Choose which of your roster artists this release is under. Manage your roster in <a onclick="goPage(\'myartists\',null)" style="color:var(--gold);cursor:pointer">My Artists</a>.';
   }catch(e){
     console.error('Roster fetch error (wizard):',e);
     if(select)select.innerHTML='<option value="">Could not load roster</option>';
