@@ -1326,6 +1326,23 @@ tr:hover td{background:rgba(255,255,255,.02)}
 :is(#page-admin,.axm) .ax-bulk[data-n]:not([data-n="0"]){border-color:rgba(212,175,55,.5);background:rgba(212,175,55,.06)}
 
 /* cards, key numbers, queue */
+#page-admin .stg-meter{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0}
+#page-admin .stg-meter span{display:block;height:100%;background:var(--ax-gold)}
+#page-admin .stg-meter span[data-s="warn"]{background:var(--ax-warn)}
+#page-admin .stg-meter span[data-s="bad"]{background:var(--ax-bad)}
+#page-admin .stg-big{font-size:24px;font-weight:700;color:var(--ax-t1)}
+#page-admin .stg-g{margin-top:22px}
+#page-admin .stg-gh{display:flex;align-items:flex-start;gap:12px;padding:0 4px 8px}
+#page-admin .stg-gh b{display:block;font-size:15px;color:var(--ax-t1)}
+#page-admin .stg-gh small{display:block;font-size:13px;color:var(--ax-t3);line-height:1.5}
+#page-admin .stg-r{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 4px;border-top:1px solid var(--ax-line)}
+#page-admin .stg-r b{display:block;font-size:14px;font-weight:600;color:var(--ax-t1);overflow-wrap:anywhere}
+#page-admin .stg-r small{display:block;font-size:12px;color:var(--ax-t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-admin .stg-n{font-size:13px;color:var(--ax-t2);white-space:nowrap;font-variant-numeric:tabular-nums}
+#page-admin .stg-cb{width:20px;height:20px;accent-color:#D4AF37;margin:0;cursor:pointer}
+#page-admin .stg-bar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap;margin-top:16px;padding:12px 4px;background:var(--ax-card);border-top:1px solid var(--ax-line2);font-size:14px;color:var(--ax-t2)}
+#page-admin .stg-bar[hidden]{display:none}
+@media(max-width:768px){#page-admin .stg-bar{bottom:calc(76px + env(safe-area-inset-bottom,0px));padding-right:76px}}
 :is(#page-admin,.axm) .ax-card{background:var(--ax-card);border:1px solid var(--ax-line);border-radius:var(--ax-r);padding:20px}
 :is(#page-admin,.axm) .ax-card+.ax-card,:is(#page-admin,.axm) .ax-gap{margin-top:18px}
 :is(#page-admin,.axm) .ax-card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
@@ -5952,6 +5969,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
               <button type="button" class="atab" id="atab-streams" onclick="switchAdminTab('streams',this)"><i class="ti ti-wave-sine"></i> Streams</button>
               <button type="button" class="atab" id="atab-reports" onclick="switchAdminTab('reports',this)"><i class="ti ti-file-analytics"></i> Reports</button>
               <button type="button" class="atab" id="atab-activitylog" onclick="switchAdminTab('activitylog',this)"><i class="ti ti-history"></i> Activity log</button>
+              <button type="button" class="atab" id="atab-storage" onclick="switchAdminTab('storage',this)"><i class="ti ti-database"></i> Storage</button>
             </div>
           </div>
         </nav>
@@ -6644,6 +6662,21 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
             </div>
             <section class="ax-card"><div id="activity-log-list" class="ax-feed"></div></section>
           </div>
+          <div class="admin-section" id="admin-storage">
+            <section class="ax-card">
+              <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-database"></i> Space used</h2><button type="button" class="ax-btn sm" onclick="loadAdminStorage()"><i class="ti ti-refresh"></i> Check again</button></div>
+              <div id="stg-usage" aria-live="polite"></div>
+            </section>
+            <section class="ax-card">
+              <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-file-off"></i> Unused files</h2></div>
+              <p class="ax-p">Nothing on the site points to these files. Anything changed in the last 30 days is locked, because an artist may still be working on it.</p>
+              <div id="stg-list"></div>
+              <div class="stg-bar" id="stg-bar" hidden>
+                <button type="button" class="ax-btn danger" id="stg-del" onclick="stgAskDelete()" disabled><i class="ti ti-trash"></i> Delete ticked</button>
+                <span id="stg-sel" aria-live="polite">Nothing ticked</span>
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </div>
@@ -6723,6 +6756,23 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
 </div>
 
 <!-- DISTRIBUTION PACKAGE MODAL (admin) — everything needed to actually send a release to ONErpm or any other DSP aggregator -->
+<div class="overlay axm" id="stg-overlay" style="z-index:720" onclick="if(event.target===this)stgClose()">
+  <div class="modal sm" role="dialog" aria-modal="true" aria-labelledby="stg-title">
+    <div class="axm-h">
+      <span class="axm-ico" aria-hidden="true"><i class="ti ti-trash"></i></span>
+      <div class="axm-t"><h3 id="stg-title">Delete files?</h3></div>
+      <button type="button" class="axm-x" onclick="stgClose()" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="axm-b">
+      <p class="axm-p" id="stg-text"></p>
+      <p class="axm-p" id="stg-warn" hidden></p>
+      <div class="axm-f">
+        <button type="button" class="ax-btn" id="stg-cancel" onclick="stgClose()">Cancel</button>
+        <button type="button" class="ax-btn danger" id="stg-go" onclick="stgDelete()">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="overlay axm" id="reason-overlay" style="z-index:720" onclick="if(event.target===this)axReasonClose(null)">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="reason-title" style="max-width:540px">
     <div class="axm-h">
@@ -9113,7 +9163,7 @@ function enterDashboard(){
       if(target)switchRoyTab(pathSub,target);
     }
     if(page==='admin'){
-      const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog'];
+      const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage'];
       if(adminTabs.includes(pathSub)){
         const target=findAdminTabEl(pathSub);
         if(target)switchAdminTab(pathSub,target);
@@ -9144,6 +9194,130 @@ const WZ_LABELS=['Upload','Details','Schedule','Stores','Review'];
 const WZ_NEXT=['Next: Details','Next: Schedule','Next: Stores','Next: Review',''];
 let _analyticsTickTimer=null;
 let _supportRealtimeChannel=null;
+// ── ADMIN: STORAGE — files nothing points to. The database decides what may be deleted, not this page. ──
+let _stgFiles=[],_stgSeq=0,_stgBusy=false,_stgPick=[];
+const STG_GROUPS=[
+  ['copy','Spare copies','An identical file is in use and stays.'],
+  ['dup','Not used, with duplicates','None of the copies is in use. Download one if you may need it.'],
+  ['only','Not used, only copy','This is the only one. Download it first if you may need it.'],
+  ['locked','Recent, locked','Changed in the last 30 days.']
+];
+function stgSize(b){const m=(Number(b)||0)/1048576;return m>0&&m<0.1?'under 0.1 MB':m.toLocaleString('en-GB',{maximumFractionDigits:m<10?1:0})+' MB';}
+function stgKey(f){return f.bucket+'/'+f.name;}
+function stgKind(f){
+  if(/\/avatar\.[^/]+$/i.test(f.name))return 'Profile photo';
+  if(/\/roster\//.test(f.name))return 'Roster artist photo';
+  if(/\/press\//.test(f.name))return 'Press photo';
+  if(/\.(mp3|wav|flac|m4a|aac|ogg)$/i.test(f.name))return 'Song';
+  if(f.bucket==='attachments')return 'Attachment';
+  return f.bucket==='artwork'?'Cover art':'Picture';
+}
+async function loadAdminStorage(){
+  const use=document.getElementById('stg-usage'),list=document.getElementById('stg-list'),bar=document.getElementById('stg-bar');
+  if(!use||!list||!bar)return;
+  const seq=++_stgSeq;
+  _stgFiles=[];bar.hidden=true;list.innerHTML='';
+  use.innerHTML='<div class="ax-empty" style="border:0"><span class="loader"></span></div>';
+  let data=null,error=null;
+  try{({data,error}=await sb.rpc('admin_storage_report'));}catch(e){error=e;}
+  if(seq!==_stgSeq)return;
+  if(error||!data){use.innerHTML=axEmpty('ti-alert-triangle','Could not check storage: '+((error&&error.message)||'no answer')+'. Press Check again.','err');return;}
+  _stgFiles=data.files||[];
+  const total=Number(data.total_bytes)||0,pct=total/1073741824*100;
+  const unused=_stgFiles.reduce((n,f)=>n+(Number(f.bytes)||0),0);
+  use.innerHTML='<div class="stg-big">'+stgSize(total)+' of 1 GB</div>'
+    +'<div class="stg-meter" role="img" aria-label="'+Math.round(pct)+' percent of the free space used"><span data-s="'+(pct>=90?'bad':pct>=75?'warn':'')+'" style="width:'+Math.min(100,pct)+'%"></span></div>'
+    +'<p class="ax-p" style="margin:0">'+(Number(data.total_files)||0)+' files. '+stgSize(unused)+' of this is not used. The free plan includes 1 GB, and Supabase averages it over the month, so its own figure drops slowly after you delete.</p>';
+  stgRender();
+}
+function stgRender(){
+  const list=document.getElementById('stg-list'),bar=document.getElementById('stg-bar');
+  if(!_stgFiles.length){list.innerHTML=axEmpty('ti-circle-check','No unused files. Everything stored is in use.');bar.hidden=true;return;}
+  list.innerHTML=STG_GROUPS.map(([g,title,note])=>{
+    const rows=_stgFiles.map((f,i)=>[f,i]).filter(([f])=>g==='locked'?f.locked:(!f.locked&&f.grp===g));
+    if(!rows.length)return '';
+    const size=rows.reduce((n,[f])=>n+(Number(f.bytes)||0),0),lock=g==='locked';
+    return '<div class="stg-g" data-g="'+g+'"><div class="stg-gh">'
+      +(lock?'<i class="ti ti-lock" style="width:20px;font-size:19px;color:var(--ax-t3)" aria-hidden="true"></i>':'<input type="checkbox" class="stg-cb" aria-label="Tick all: '+title+'" onchange="stgTickAll(this)">')
+      +'<div><b>'+title+': '+rows.length+(rows.length===1?' file, ':' files, ')+stgSize(size)+'</b><small>'+note+'</small></div></div>'
+      +rows.map(([f,i])=>'<div class="stg-r">'
+        +(lock?'<span></span>':'<input type="checkbox" class="stg-cb stg-f" data-i="'+i+'" aria-label="Tick '+esc(stgKind(f))+' from '+esc(f.owner)+'" onchange="stgSync()">')
+        +'<div style="min-width:0"><b>'+esc(f.owner)+'</b><small>'+esc(stgKind(f))+', '+esc(new Date(f.changed).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}))+'</small></div>'
+        +'<span class="stg-n">'+stgSize(f.bytes)+'</span>'
+        +'<button type="button" class="ax-ib" title="Download a copy" aria-label="Download a copy" onclick="stgDownload('+i+')"><i class="ti ti-download"></i></button></div>').join('')
+      +'</div>';
+  }).join('');
+  bar.hidden=!_stgFiles.some(f=>!f.locked);
+  stgSync();
+}
+function stgTicked(){return Array.from(document.querySelectorAll('#stg-list .stg-f:checked')).map(c=>_stgFiles[Number(c.dataset.i)]).filter(f=>f&&!f.locked);}
+function stgTickAll(box){box.closest('.stg-g').querySelectorAll('.stg-f').forEach(c=>{c.checked=box.checked;});stgSync();}
+function stgSync(){
+  document.querySelectorAll('#stg-list .stg-g').forEach(g=>{
+    const head=g.querySelector('.stg-gh .stg-cb');if(!head)return;
+    const all=g.querySelectorAll('.stg-f'),on=g.querySelectorAll('.stg-f:checked');
+    head.checked=all.length===on.length;head.indeterminate=on.length>0&&on.length<all.length;
+  });
+  const t=stgTicked(),size=t.reduce((n,f)=>n+(Number(f.bytes)||0),0);
+  document.getElementById('stg-sel').textContent=t.length?t.length+(t.length===1?' file ticked, ':' files ticked, ')+stgSize(size):'Nothing ticked';
+  document.getElementById('stg-del').disabled=!t.length||_stgBusy;
+}
+async function stgDownload(i){
+  const f=_stgFiles[i];if(!f)return;
+  const save=(f.owner+'-'+f.name.split('/').pop()).replace(/[^\w.-]+/g,'-');
+  let data=null,error=null;
+  try{({data,error}=await sb.storage.from(f.bucket).createSignedUrl(f.name,300,{download:save}));}catch(e){error=e;}
+  if(error||!data||!data.signedUrl){toast('Could not download: '+((error&&error.message)||'please try again.'),'err');return;}
+  const a=document.createElement('a');a.href=data.signedUrl;a.download=save;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+}
+function stgAskDelete(){
+  const t=stgTicked();if(!t.length||_stgBusy)return;
+  _stgPick=t.map(stgKey);
+  const n=t.length,word=n===1?' file':' files';
+  document.getElementById('stg-title').textContent='Delete '+n+word+'?';
+  document.getElementById('stg-text').textContent='This frees '+stgSize(t.reduce((s,f)=>s+(Number(f.bytes)||0),0))+' and cannot be undone.';
+  const lone=t.filter(f=>f.grp!=='copy').length,w=document.getElementById('stg-warn');
+  w.hidden=!lone;
+  w.innerHTML=lone?'<strong class="bad">'+lone+' of them '+(lone===1?'has':'have')+' no copy in use on the site.</strong> Download any you want to keep first.':'';
+  document.getElementById('stg-go').textContent='Delete '+n+word;
+  stgBusy(false);
+  document.getElementById('stg-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('stg-cancel').focus(),30);
+}
+function stgBusy(on){
+  _stgBusy=on;
+  ['stg-go','stg-cancel'].forEach(id=>{document.getElementById(id).disabled=on;});
+  if(on)document.getElementById('stg-go').textContent='Deleting…';
+}
+function stgClose(){if(_stgBusy)return;document.getElementById('stg-overlay').classList.remove('open');_stgPick=[];}
+async function stgDelete(){
+  if(_stgBusy||!_stgPick.length)return;
+  stgBusy(true);
+  const want=_stgPick.slice();let done=0,bytes=0,problem='';const owners=new Set();
+  try{
+    // look again first: something ticked a while ago may be in use by now
+    const {data,error}=await sb.rpc('admin_storage_report');
+    if(error||!data)throw new Error((error&&error.message)||'could not check the files again');
+    const now=new Map((data.files||[]).map(f=>[stgKey(f),f]));
+    const go=want.map(k=>now.get(k)).filter(f=>f&&!f.locked);
+    for(const bucket of [...new Set(go.map(f=>f.bucket))]){
+      const mine=go.filter(f=>f.bucket===bucket);
+      for(let i=0;i<mine.length;i+=10){
+        const part=mine.slice(i,i+10);
+        const {data:gone,error:e}=await sb.storage.from(bucket).remove(part.map(f=>f.name));
+        if(e)throw new Error(e.message);
+        const ok=new Set((gone||[]).map(x=>x.name));
+        part.forEach(f=>{if(ok.has(f.name)){done++;bytes+=Number(f.bytes)||0;owners.add(f.owner);}});
+      }
+    }
+  }catch(e){problem=e.message||'please try again.';}
+  if(done)logAudit(null,null,'files_deleted',null,done+(done===1?' file, ':' files, ')+stgSize(bytes)+', from '+[...owners].join(', '));
+  stgBusy(false);stgClose();
+  const left=want.length-done;
+  if(!left)toast('Deleted '+done+(done===1?' file':' files')+' and freed '+stgSize(bytes),'ok');
+  else toast((done?'Deleted '+done+', but ':'')+left+(left===1?' file was':' files were')+' not deleted'+(problem?': '+problem:'. They may be in use now.'),'err',7000);
+  loadAdminStorage();
+}
 function findAdminTabEl(tab){
   return Array.from(document.querySelectorAll('.atab')).find(t=>(t.getAttribute('onclick')||'').includes("'"+tab+"'"));
 }
@@ -9283,7 +9457,7 @@ window.addEventListener('popstate',function(e){
   if(page==='upgrade')refreshProfileAndUpgradePage();
   if(page==='admin'){
     loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();
-    const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog'];
+    const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage'];
     if(adminTabs.includes(sub)){
       const target=findAdminTabEl(sub);
       if(target)switchAdminTab(sub,target);
@@ -18070,7 +18244,8 @@ const AX_TABS={
   broadcast:['Broadcast','Send one announcement to many artists at once.'],
   notifications:['Alerts','Requests and items that are waiting for you.'],
   storelinks:['Store links','Add each release\'s store links by hand. Fans see them on its smart link.'],
-  activitylog:['Activity log','A record of what admins changed, and when.']
+  activitylog:['Activity log','A record of what admins changed, and when.'],
+  storage:['Storage','How full your file space is, and which files nothing is using.']
 };
 const AX_REL_LABEL={pending:'Pending',review:'In review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken down'};
 const AX_PAY_LABEL={pending:'Pending',processing:'Processing',paid:'Paid',failed:'Failed',cancelled:'Cancelled'};
@@ -18126,6 +18301,7 @@ document.addEventListener('keydown',function(e){
   const open=id=>{const el=document.getElementById(id);return !!el&&el.classList.contains('open');};
   if(open('reason-overlay'))axReasonClose(null);      // the reason box sits on top of everything else, so it closes first
   else if(open('admin-delete-user-overlay'))closeAdminDeleteUserModal();
+  else if(open('stg-overlay'))stgClose();
   else if(open('imp-confirm-overlay'))closeImpersonateConfirm();
   else if(open('echeck-overlay'))closeEmailCheck();
   else if(open('distribution-overlay'))closeDistributionModal();
@@ -18328,6 +18504,7 @@ function switchAdminTab(tab,el){
   if(tab==='streams'){initAdminStreams();loadAdminStreamsRecent();}
   if(tab==='royalties'){initAdminRoyalties();}
   if(tab==='activitylog')loadAdminActivityLog();
+  if(tab==='storage')loadAdminStorage();
   if(tab==='storelinks')loadStoreLinks();
   finishPageProgress();
 }
@@ -18523,7 +18700,7 @@ async function loadAdminActivityLog(){
       plan:'Plan changed',streams:'Streams edited',earnings:'Earnings edited',
       message_deleted:'Message deleted',conversation_deleted:'Conversation deleted',
       broadcast_sent:'Broadcast sent',account_deletion:'Account deletion processed',
-      impersonation:'Admin logged in as artist'
+      impersonation:'Admin logged in as artist',files_deleted:'Unused files deleted'
     };
     container.innerHTML=logs.map(l=>{
       const label=fieldLabels[l.field]||l.field;
