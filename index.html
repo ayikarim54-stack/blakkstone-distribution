@@ -547,6 +547,7 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa).active),body:has(:is(#
 .au-link{padding:6px 4px;margin:-6px -4px;border:0;background:none;font:inherit;font-weight:600;color:var(--au-gold2);cursor:pointer;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color .15s}
 .au-link:hover{text-decoration-color:currentColor}
 .au-hint{margin:-8px 0 14px;font-size:14px;line-height:1.5;color:var(--au-body)}
+.au-hint.au-linkmsg{margin:-10px 0 20px;padding:12px 14px;border:1px solid rgba(212,175,55,.4);border-radius:12px;background:rgba(212,175,55,.08)}
 .au-hint[hidden]{display:none}
 .au-hint strong{color:var(--au-text);font-weight:600;word-break:break-all}
 .au-hint .au-link{margin-left:6px}
@@ -4021,6 +4022,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
       <div class="au-card">
         <h1 class="au-title" id="auth-title">Create your account</h1>
         <p class="au-sub" id="auth-sub">Free to join. You only pick a plan when you submit a release.</p>
+        <p class="au-hint au-linkmsg" id="auth-link-msg" role="alert" hidden></p>
         <div id="signup-fields">
           <div class="au-row">
             <div class="au-field"><label for="fn">First name</label><input id="fn" type="text" placeholder="Kwame" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('ln').focus()"></div>
@@ -7283,6 +7285,9 @@ function calculateUpgradeDiscount(targetPlan){
   return {monthsRemaining,creditAmount,currentPlanLabel:PLANS[currentPlanKey]?.label||currentPlan};
 }
 
+// Read before the library tidies the address: a dead e-mail link comes back as #error=…&error_code=…
+const AUTH_LINK_ERROR=/[#&]error_code=|[#&]error=access_denied/.test(window.location.hash);
+const AUTH_LINK_MSG='That email link has expired or was already used. Only the newest email works. Log in below: if your email still needs confirming, we will offer to send a new link. To reset a password, tap “Forgot password?”.';
 const sb=supabase.createClient(SB_URL,SB_KEY);
 
 // ── DSP STORES + CHART ──────────────────────────────────
@@ -7667,6 +7672,7 @@ document.addEventListener('input',e=>{const id=e.target&&e.target.id;if(id==='pw
 document.addEventListener('DOMContentLoaded',()=>{['pw','new-pw','p-pw'].forEach(pwReqRender);});
 function showAuth(mode){
   authMode=mode;
+  const linkMsg=document.getElementById('auth-link-msg');if(linkMsg)linkMsg.hidden=true;
   const isSignup=mode==='signup';
   const isForgot=mode==='forgot';
   const pwInput=document.getElementById('pw');
@@ -11406,7 +11412,9 @@ async function exportPresaveEmails(releaseId){
     // Confirm this release actually belongs to the current account before
     // exporting anyone's email address — this is fans' personal data, not
     // the artist's own, so this check matters even more than usual.
-    const {data:rel,error:relErr}=await sb.from('releases').select('id,title').eq('id',releaseId).eq('user_id',activeAccountId()).single();
+    let relQ=sb.from('releases').select('id,title').eq('id',releaseId);
+    if(!isAdmin())relQ=relQ.eq('user_id',activeAccountId());
+    const {data:rel,error:relErr}=await relQ.single();
     if(relErr||!rel){toast('Could not verify this release','err');return;}
     const {data:signups,error}=await sb.from('presave_signups').select('email,created_at').eq('release_id',releaseId).order('created_at',{ascending:true});
     if(error){toast('Could not load signups: '+error.message,'err');return;}
@@ -13540,14 +13548,14 @@ async function loadSmartLinkStats(releaseId){
   try{
     const [evRes,psRes]=await Promise.all([
       sb.from('smartlink_events').select('event_type,store').eq('release_id',releaseId),
-      sb.from('presave_signups').select('id',{count:'exact',head:true}).eq('release_id',releaseId)
+      sb.rpc('fan_signup_count',{p_release:releaseId})
     ]);
     if(evRes.error)throw evRes.error;
     const events=evRes.data||[];
     const views=events.filter(e=>e.event_type==='view').length;
     const clicks=events.filter(e=>e.event_type==='click');
     const ctr=views>0?Math.round((clicks.length/views)*100):0;
-    const psCount=psRes.error?null:(psRes.count||0);
+    const psCount=psRes.error?null:Number(psRes.data||0);
     const byStore={};clicks.forEach(c=>{if(c.store)byStore[c.store]=(byStore[c.store]||0)+1;});
     const maxClicks=Math.max(...Object.values(byStore),1);
     const storeRows=Object.entries(byStore).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([st,n])=>
@@ -13560,7 +13568,7 @@ async function loadSmartLinkStats(releaseId){
       +stat(psCount===null?'—':psCount.toLocaleString(),'Pre-save Signups','#34d399')
       +'</div>'+storeRows
       +(!views&&!clicks.length?'<div style="font-size:11px;color:rgba(255,255,255,.25);margin-top:.5rem">No activity yet — share this release\'s smart link to start collecting stats.</div>':'')
-      +(psCount>0?'<button class="btn adm-btn-sec btn-sm" style="margin-top:.75rem;width:100%;justify-content:center" onclick="exportPresaveEmails(\''+releaseId+'\')"><i class="ti ti-download"></i> Export Fan Emails (CSV)</button>':'');
+      +(psCount>0&&isAdmin()?'<button class="btn adm-btn-sec btn-sm" style="margin-top:.75rem;width:100%;justify-content:center" onclick="exportPresaveEmails(\''+releaseId+'\')"><i class="ti ti-download"></i> Export Fan Emails (CSV)</button>':'');
   }catch(e){
     console.error('Smart link stats error:',e);
     el.innerHTML='<div style="font-size:12px;color:rgba(255,255,255,.3)">Run the smart link analytics SQL in Supabase to enable this.</div>';
@@ -23766,6 +23774,11 @@ function renderSplitRows(){
       }
     } else if(session?.user){
       await loadProfile(session.user);
+      if(AUTH_LINK_ERROR){history.replaceState(history.state,'',window.location.pathname+window.location.search);toast('That email link has expired or was already used. You are already logged in.','err',9000);}
+    } else if(AUTH_LINK_ERROR){
+      history.replaceState(history.state,'',window.location.pathname+window.location.search);
+      showAuth('login');
+      const n=document.getElementById('auth-link-msg');if(n){n.textContent=AUTH_LINK_MSG;n.hidden=false;}
     } else {
       // A direct /signup visit (e.g. from a Google Ads campaign) goes
       // straight to the signup form instead of the plain landing page —
