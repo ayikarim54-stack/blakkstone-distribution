@@ -6024,6 +6024,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
               <button type="button" class="atab" id="atab-reports" onclick="switchAdminTab('reports',this)"><i class="ti ti-file-analytics"></i> Reports</button>
               <button type="button" class="atab" id="atab-activitylog" onclick="switchAdminTab('activitylog',this)"><i class="ti ti-history"></i> Activity log</button>
               <button type="button" class="atab" id="atab-storage" onclick="switchAdminTab('storage',this)"><i class="ti ti-database"></i> Storage</button>
+              <button type="button" class="atab" id="atab-backup" style="display:none" onclick="switchAdminTab('backup',this)"><i class="ti ti-download"></i> Backup</button>
               <button type="button" class="atab" id="atab-errors" onclick="switchAdminTab('errors',this)"><i class="ti ti-bug"></i> Site errors <span class="ax-count" id="err-alert" data-tone="bad" style="display:none"></span></button>
             </div>
           </div>
@@ -6722,6 +6723,16 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
               <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-bug"></i> What broke</h2><button type="button" class="ax-btn sm" onclick="loadAdminErrors()"><i class="ti ti-refresh"></i> Refresh</button></div>
               <p class="ax-p">Faults that happened on people's phones and computers. Tap <b>Copy details</b> and send them to whoever fixes the site, then <b>Mark fixed</b>. A fault that comes back shows up again.</p>
               <div id="err-list" aria-live="polite"></div>
+            </section>
+          </div>
+          <div class="admin-section" id="admin-backup">
+            <section class="ax-card">
+              <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-download"></i> Save a copy of your records</h2></div>
+              <p class="ax-p">One file with your accounts, releases, tracks, lyrics, royalties, subscriptions, payout details and messages. Audio and cover files are <b>not</b> in it, only their names.</p>
+              <p class="ax-p">Keep it somewhere private: it has your artists' emails and payout numbers. Make a new one every week.</p>
+              <p class="ax-p" id="bk-last" aria-live="polite"></p>
+              <button type="button" class="ax-btn primary" onclick="downloadBackup(this)"><i class="ti ti-download"></i> Download backup</button>
+              <div id="bk-done" aria-live="polite" style="margin-top:12px"></div>
             </section>
           </div>
           <div class="admin-section" id="admin-storage">
@@ -9195,6 +9206,7 @@ function enterDashboard(){
     set('tnav-account-id',profile?.account_id||'');
     setAvatarDisplay(initials,profile?.avatar_url);
     const adminNav=document.getElementById('admin-nav');if(adminNav) adminNav.style.display=adminNow?'flex':'none';
+    const bkTab=document.getElementById('atab-backup');if(bkTab) bkTab.style.display=user?.email===ADMIN_EMAIL?'':'none';
     const mobAdmin=document.getElementById('mob-admin');if(mobAdmin) mobAdmin.style.display=adminNow?'flex':'none';
     const isMaxedOut=profile?.plan==='label';
     const upgradeNav=document.getElementById('upgrade-nav');
@@ -9231,7 +9243,7 @@ function enterDashboard(){
       if(target)switchRoyTab(pathSub,target);
     }
     if(page==='admin'&&pathPage==='admin'){
-      const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage','errors'];
+      const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage','errors','backup'];
       if(adminTabs.includes(pathSub)){
         const target=findAdminTabEl(pathSub);
         if(target)switchAdminTab(pathSub,target);
@@ -9533,7 +9545,7 @@ window.addEventListener('popstate',function(e){
   if(page==='upgrade')refreshProfileAndUpgradePage();
   if(page==='admin'){
     loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();
-    const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage','errors'];
+    const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage','errors','backup'];
     if(adminTabs.includes(sub)){
       const target=findAdminTabEl(sub);
       if(target)switchAdminTab(sub,target);
@@ -18404,6 +18416,7 @@ const AX_TABS={
   storelinks:['Store links','Add each release\'s store links by hand. Fans see them on its smart link.'],
   activitylog:['Activity log','A record of what admins changed, and when.'],
   storage:['Storage','How full your file space is, and which files nothing is using.'],
+  backup:['Backup','A copy of your records that you keep yourself.'],
   errors:['Site errors','When something on the site breaks for someone, it is listed here.']
 };
 const AX_REL_LABEL={pending:'Pending',review:'In review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken down'};
@@ -18664,6 +18677,7 @@ function switchAdminTab(tab,el){
   if(tab==='royalties'){initAdminRoyalties();}
   if(tab==='activitylog')loadAdminActivityLog();
   if(tab==='storage')loadAdminStorage();
+  if(tab==='backup')loadAdminBackup();
   if(tab==='errors')loadAdminErrors();
   if(tab==='storelinks')loadStoreLinks();
   finishPageProgress();
@@ -18860,7 +18874,7 @@ async function loadAdminActivityLog(){
       plan:'Plan changed',streams:'Streams edited',earnings:'Earnings edited',
       message_deleted:'Message deleted',conversation_deleted:'Conversation deleted',
       broadcast_sent:'Broadcast sent',account_deletion:'Account deletion processed',
-      impersonation:'Admin logged in as artist',files_deleted:'Unused files deleted'
+      impersonation:'Admin logged in as artist',files_deleted:'Unused files deleted',backup:'Backup made'
     };
     container.innerHTML=logs.map(l=>{
       const label=fieldLabels[l.field]||l.field;
@@ -18951,6 +18965,13 @@ async function loadAdminActionQueue(){
     const goingLive=(releases||[]).filter(r=>axRelDue(r)==='soon');
     const {count:faults}=await Promise.resolve(sb.from('site_errors').select('id',{count:'exact',head:true}).is('fixed_at',null)).catch(()=>({count:0}));
     axBadge('err-alert',faults||0);
+    let bkDue=0,bkSub='';
+    if(user?.email===ADMIN_EMAIL){
+      try{
+        const at=await lastBackup(),days=at?Math.floor((Date.now()-new Date(at))/864e5):null;
+        if(days===null||days>=7){bkDue=1;bkSub=days===null?'You have not saved one yet':'The last one was '+days+' days ago';}
+      }catch(e){console.warn('lastBackup:',e);}
+    }
     const items=[
       {label:'Site errors',sub:'Something broke for someone',count:faults||0,tab:'errors',icon:'ti-bug',tone:'bad'},
       {label:'Releases due soon, not reviewed',sub:'Release date is within 3 days (or has passed)',count:atRisk.length,tab:'releases',icon:'ti-alarm',tone:'bad',due:'risk'},
@@ -18961,7 +18982,8 @@ async function loadAdminActionQueue(){
       {label:'Deletion requests',sub:'Accounts to remove by hand',count:(deletions||[]).length,tab:'notifications',icon:'ti-user-x',tone:'orange'},
       {label:'Takedown requests',sub:'Releases to pull from the stores',count:(takedowns||[]).length,tab:'notifications',icon:'ti-broadcast-off',tone:'warn'},
       {label:'Renewals due in 14 days',sub:'Plans that end soon',count:(renewals||[]).length,tab:'subs',icon:'ti-calendar-due',tone:'warn'},
-      {label:'Live releases missing an ISRC',sub:'Add the code to each track',count:missingIsrc.length,tab:'releases',icon:'ti-barcode',tone:'violet'}
+      {label:'Live releases missing an ISRC',sub:'Add the code to each track',count:missingIsrc.length,tab:'releases',icon:'ti-barcode',tone:'violet'},
+      {label:'Back up your records',sub:bkSub,count:bkDue,tab:'backup',icon:'ti-download',tone:'warn'}
     ];
     const total=items.filter(i=>!i.info).reduce((a,i)=>a+i.count,0);   // 'going live' is good news, so it never stops the 'all caught up' message
     const rowHtml=i=>'<button type="button" class="ax-q" data-tone="'+i.tone+'" onclick="switchAdminTab(\''+i.tab+'\',findAdminTabEl(\''+i.tab+'\'))'+(i.due?';_relDue=\'\';axSetDue(\''+i.due+'\')':'')+'"><span class="ax-q-ico"><i class="ti '+i.icon+'"></i></span><span class="ax-q-txt"><b>'+i.label+'</b><small>'+i.sub+'</small></span><span class="ax-q-n">'+i.count+'</span><i class="ti ti-chevron-right"></i></button>';
@@ -18972,6 +18994,44 @@ async function loadAdminActionQueue(){
     console.warn('loadAdminActionQueue:',e);
     container.innerHTML=axEmpty('ti-alert-circle','Could not load.','err');
   }
+}
+// ── Backup (Admin) ── the database plan keeps no backups, so the label saves its own copy.
+let _bkUrl='';
+async function lastBackup(){
+  const {data,error}=await sb.from('admin_audit_log').select('changed_at').eq('field','backup').order('changed_at',{ascending:false}).limit(1);
+  if(error)throw error;
+  return data&&data[0]?data[0].changed_at:null;
+}
+async function loadAdminBackup(){
+  const el=document.getElementById('bk-last');if(!el)return;
+  try{
+    const at=await lastBackup();
+    el.textContent=at?'Last backup made: '+new Date(at).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'No backup made yet.';
+  }catch(e){el.textContent='Could not check when you last made one.';}
+}
+async function downloadBackup(btn){
+  if(user?.email!==ADMIN_EMAIL)return;
+  if(btn)btn.disabled=true;
+  const done=document.getElementById('bk-done');if(done)done.innerHTML='<span class="loader"></span>';
+  try{
+    const {data,error}=await sb.rpc('blk_backup');
+    if(error)throw error;
+    if(!data||!Array.isArray(data.accounts)||!data.tables)throw new Error('The backup came back empty');
+    const name='blakkstone-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    if(_bkUrl)URL.revokeObjectURL(_bkUrl);
+    _bkUrl=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=_bkUrl;a.download=name;a.click();
+    const n=k=>(data.tables[k]||[]).length;
+    // the link stays on screen: some phones only save a file from a direct tap
+    if(done)done.innerHTML='<p class="ax-p">'+esc(name)+': '+data.accounts.length+' accounts, '+n('releases')+' releases, '+n('messages')+' messages.</p>'
+      +'<a class="ax-btn" href="'+_bkUrl+'" download="'+esc(name)+'"><i class="ti ti-device-floppy"></i> Save the file again</a>';
+    toast('Backup made','ok');
+    loadAdminBackup();
+  }catch(e){
+    console.error('downloadBackup:',e);
+    if(done)done.innerHTML='';
+    toast('Could not make the backup: '+(e.message||'please try again.'),'err');
+  }finally{if(btn)btn.disabled=false;}
 }
 // ── Site errors (Admin) ──
 let _errRows=[];
