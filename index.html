@@ -4096,7 +4096,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
             <div class="au-field"><label for="fn">First name</label><input id="fn" type="text" placeholder="Kwame" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('ln').focus()"></div>
             <div class="au-field"><label for="ln">Last name</label><input id="ln" type="text" placeholder="Mensah" autocomplete="family-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('an').focus()"></div>
           </div>
-          <div class="au-field"><label for="an">Artist name</label><input id="an" type="text" placeholder="Your artist name" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-describedby="an-fixed" onkeydown="if(event.key==='Enter')document.getElementById('em').focus()"><p id="an-fixed" style="margin:6px 0 0;font-size:12px;line-height:1.5;opacity:.65">Your music comes out under this name. You can't change it later, so check the spelling.</p></div>
+          <div class="au-field"><label for="an">Artist name</label><input id="an" type="text" placeholder="Your artist name" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-describedby="an-fixed" onkeydown="if(event.key==='Enter')document.getElementById('em').focus()"><p id="an-fixed" style="margin:6px 0 0;font-size:12px;line-height:1.5;opacity:.65">Your music comes out under this name, so check the spelling. Only Support can fix it, and only before your first release.</p></div>
           <div class="au-ref" id="au-ref">
             <button type="button" class="au-link au-ref-btn" id="au-ref-btn" aria-expanded="false" aria-controls="au-ref-box" onclick="refToggleField()">Have a referral code?</button>
             <div class="au-field au-ref-box" id="au-ref-box" hidden>
@@ -5752,7 +5752,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
           <div class="fg"><label>Last Name</label><input id="p-ln" type="text"></div>
         </div>
         <div class="fg"><label>Artist / Label Name</label><input id="p-an" type="text"></div>
-        <p id="p-an-lock-note" style="display:none;font-size:11px;color:rgba(255,255,255,.4);margin:-.75rem 0 .875rem"><i class="ti ti-lock"></i> Your artist name was set when you signed up. Message Support if it is wrong.</p>
+        <p id="p-an-lock-note" style="display:none;font-size:11px;color:rgba(255,255,255,.4);margin:-.75rem 0 .875rem"><i class="ti ti-lock"></i> Your artist name was set when you signed up. Message Support to fix it before your first release.</p>
         <div class="fg">
           <label>Email</label>
           <div style="display:flex;gap:8px;align-items:center">
@@ -13249,7 +13249,10 @@ async function loadProfileStats(){
       anInput.readOnly=anLocked;
       anInput.style.opacity=anLocked?'.6':'';anInput.style.cursor=anLocked?'not-allowed':'';
     }
-    if(anNote)anNote.style.display=artistNameLocked()||cnt>0?'block':'none';
+    if(anNote){
+      anNote.style.display=artistNameLocked()||cnt>0?'block':'none';
+      anNote.innerHTML='<i class="ti ti-lock"></i> '+(cnt>0?'You have released under this name, so it can no longer be changed.':'Your artist name was set when you signed up. Message Support to fix it before your first release.');
+    }
   }catch(e){}
   const showPointer=getRosterMax()>0;
   const ptr=document.getElementById('myartists-pointer');if(ptr)ptr.style.display=showPointer?'block':'none';
@@ -20436,6 +20439,33 @@ async function decideArtistName(id,ok){
   }catch(e){console.warn('name popup:',e);toast((ok?'Approved':'Declined')+', but the popup could not be sent.','err');}
   loadNameRequests();
 }
+// Support can fix an artist name before the first release. After that it stays for good (the database refuses too).
+async function adminChangeArtistName(id){
+  if(!isAdmin())return;
+  const p=(allUsersCache||[]).find(x=>x.id===id);if(!p)return;
+  const old=p.artist_name||'';
+  const {data:rels,error:relErr}=await sb.from('releases').select('id').eq('user_id',id).limit(1);
+  if(relErr){toast('Could not check their releases. Please try again.','err');return;}
+  if(rels&&rels.length){toast('They have already released under "'+old+'", so this name cannot be changed.','err',7000);return;}
+  const next=String(prompt('New artist name for '+(p.email||old),old)||'').trim().slice(0,100);
+  if(!next||next===old)return;
+  if(!nameOk(next)){toast(NAME_LETTER_MSG,'err');return;}
+  const {data:blocked,error:bErr}=await sb.rpc('blk_name_blocked',{p_name:next});
+  if(bErr){toast('Could not check this name. Please try again.','err');return;}
+  if(blocked===true){toast('That name is blocked and cannot be used.','err');return;}
+  if(!confirm('Change "'+old+'" to "'+next+'"?'))return;
+  const {data,error}=await sb.from('profiles').update({artist_name:next}).eq('id',id).select('id');
+  if(error||!data||!data.length){toast('Could not change the name. '+(error?error.message:'Refresh and try again.'),'err',7000);return;}
+  // on Artist+ and Label their own name can also be listed under My Artists
+  let listed=true;
+  if(old){const {error:rErr}=await sb.from('roster_artists').update({name:next}).eq('user_id',id).eq('name',old);listed=!rErr;}
+  try{
+    const {error:nErr}=await sb.from('user_notices').insert({user_id:id,title:'Your artist name was changed',body:'Your artist name is now "'+next+'".',max_shows:1});
+    if(nErr)throw nErr;
+  }catch(e){console.warn('name popup:',e);}
+  toast(listed?'Artist name changed':'Name changed, but My Artists still shows the old one.',listed?'ok':'err');
+  loadAdminUsers();
+}
 async function loadAdminTeam(){
   const wrap=document.getElementById('admin-team-list');if(!wrap)return;
   wrap.innerHTML='<div class="ax-sm"><span class="loader"></span></div>';
@@ -20533,6 +20563,7 @@ function renderAdminUsersTable(data){
       +'<td data-l="Joined">'+joined+'</td>'
       +'<td class="ax-c-act r"><div class="ax-acts">'
         +'<button type="button" class="ax-ib" title="Open this artist" aria-label="Open this artist" onclick="openArtistModal(\''+p.id+'\','+jsArg(name)+')"><i class="ti ti-eye"></i></button>'
+        +(p.plan==='admin'?'':'<button type="button" class="ax-ib" title="Change artist name" aria-label="Change artist name" onclick="adminChangeArtistName(\''+p.id+'\')"><i class="ti ti-pencil"></i></button>')
         +(p.plan==='admin'?'':'<button type="button" class="ax-ib gold" title="Log in as this artist" aria-label="Log in as this artist" onclick="confirmImpersonateUser(\''+p.id+'\','+jsArg(name)+')"><i class="ti ti-login-2"></i></button>')
         +(p.plan==='admin'?'':'<button type="button" class="ax-ib'+(p.status_flag==='blocked'?' gold':' danger')+'" title="'+(p.status_flag==='blocked'?'Unblock this account':'Block this account')+'" aria-label="'+(p.status_flag==='blocked'?'Unblock this account':'Block this account')+'" onclick="setAccountBlocked(\''+p.id+'\','+jsArg(name)+','+(p.status_flag!=='blocked')+')"><i class="ti '+(p.status_flag==='blocked'?'ti-lock-open':'ti-ban')+'"></i></button>')
         +(p.plan==='admin'?'':'<button type="button" class="ax-ib danger" title="Permanently delete this account" aria-label="Permanently delete this account" onclick="openAdminDeleteUserModal(\''+p.id+'\','+jsArg(name)+','+jsArg(p.email||'')+')"><i class="ti ti-trash"></i></button>')
