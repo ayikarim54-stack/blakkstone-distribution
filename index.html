@@ -56,6 +56,48 @@
 <meta name="apple-mobile-web-app-title" content="Blakkstone"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
 <script>
+/* Tells the label owner when something on the site breaks. It sends the error, the screen and the kind of device,
+   never what was typed. It is the first script on the page, so it also hears a fault in any script after it.
+   The database removes tokens, emails and numbers, and limits how often the owner is alerted. */
+(function(){
+  if(!/(^|\.)blakkstonemusic\.com$/i.test(location.hostname))return;
+  var API='https://rzfnocgqcompyddlzdjy.supabase.co/rest/v1/rpc/blk_log_error',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ6Zm5vY2dxY29tcHlkZGx6ZGp5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwODg3OTcsImV4cCI6MjA5NzY2NDc5N30.mtYUXicTAfRo_GqN5R-zbJj8x12aItFAk0hE6Sb3crU',seen={},sent=0;
+  // a dropped connection, a refused permission or a browser add-on is not a fault in the site
+  var NOISE=/failed to fetch|networkerror|load failed|network ?request failed|connection (was )?(lost|dropped)|offline|abort|timed? ?out|resizeobserver|^script error\.?$|the user denied|notallowederror|not allowed by the user|quota|navigatorlock|play\(\) request|interrupted by/i;
+  function device(){
+    var u=navigator.userAgent||'';
+    var os=/iPhone|iPod/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS X/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Other';
+    var br=/EdgA?\//.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/OPR\/|Opera/.test(u)?'Opera':/FBAN|FBAV|Instagram/.test(u)?'in-app browser':/Firefox|FxiOS/.test(u)?'Firefox':/CriOS|Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'browser';
+    return os+' \u00b7 '+br;
+  }
+  function token(){
+    try{var t=JSON.parse(localStorage.getItem('sb-rzfnocgqcompyddlzdjy-auth-token')||'null');return t&&t.access_token&&t.expires_at*1000>Date.now()+5000?t.access_token:'';}catch(e){return '';}
+  }
+  function post(body,auth){
+    return fetch(API,{method:'POST',keepalive:true,headers:{apikey:KEY,Authorization:'Bearer '+(auth||KEY),'Content-Type':'application/json'},body:body});
+  }
+  window.blkReport=function(kind,err,place){
+    try{
+      var msg=String((err&&(err.message||err.error_description||err.error))||(typeof err==='string'?err:'')).slice(0,400);
+      var stack=String((err&&err.stack)||'').split(location.origin).join('').slice(0,2000);
+      if(!msg||NOISE.test(msg)||navigator.onLine===false||/(chrome|moz|safari|safari-web)-extension:/.test(stack+(place||'')))return;
+      if(seen[kind+msg]||sent>=5)return;
+      seen[kind+msg]=1;sent++;
+      var body=JSON.stringify({p_kind:kind,p_action:'',p_message:msg,p_place:place||(stack.split('\n')[1]||'').trim(),p_detail:stack,p_page:location.pathname,p_device:device()});
+      var t=token();
+      post(body,t).then(function(r){if(t&&r.status===401)return post(body,'');}).catch(function(){});
+    }catch(e){}
+  };
+  window.addEventListener('error',function(e){
+    if(!e||!e.message)return;
+    var f=e.filename||'';
+    if(f&&f.indexOf(location.origin)!==0)return;   // somebody else's script
+    window.blkReport('crash',e.error||e.message,e.lineno?'line '+e.lineno+':'+e.colno:'');
+  });
+  window.addEventListener('unhandledrejection',function(e){window.blkReport('promise',e&&e.reason,'');});
+})();
+</script>
+<script>
 /* The service worker only shows a friendly offline page. It never stores the app, so new versions appear at once.
    It has its own script tag on purpose, so nothing else on the page can stop it from registering. */
 window.addEventListener('load',function(){try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}});
@@ -5970,6 +6012,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
               <button type="button" class="atab" id="atab-reports" onclick="switchAdminTab('reports',this)"><i class="ti ti-file-analytics"></i> Reports</button>
               <button type="button" class="atab" id="atab-activitylog" onclick="switchAdminTab('activitylog',this)"><i class="ti ti-history"></i> Activity log</button>
               <button type="button" class="atab" id="atab-storage" onclick="switchAdminTab('storage',this)"><i class="ti ti-database"></i> Storage</button>
+              <button type="button" class="atab" id="atab-errors" onclick="switchAdminTab('errors',this)"><i class="ti ti-bug"></i> Site errors <span class="ax-count" id="err-alert" data-tone="bad" style="display:none"></span></button>
             </div>
           </div>
         </nav>
@@ -6661,6 +6704,13 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
               <button type="button" class="ax-btn" onclick="loadAdminActivityLog()"><i class="ti ti-refresh"></i> Reload log</button>
             </div>
             <section class="ax-card"><div id="activity-log-list" class="ax-feed"></div></section>
+          </div>
+          <div class="admin-section" id="admin-errors">
+            <section class="ax-card">
+              <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-bug"></i> What broke</h2><button type="button" class="ax-btn sm" onclick="loadAdminErrors()"><i class="ti ti-refresh"></i> Refresh</button></div>
+              <p class="ax-p">Faults that happened on people's phones and computers. Tap <b>Copy details</b> and send them to whoever fixes the site, then <b>Mark fixed</b>. A fault that comes back shows up again.</p>
+              <div id="err-list" aria-live="polite"></div>
+            </section>
           </div>
           <div class="admin-section" id="admin-storage">
             <section class="ax-card">
@@ -9163,7 +9213,7 @@ function enterDashboard(){
       if(target)switchRoyTab(pathSub,target);
     }
     if(page==='admin'){
-      const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage'];
+      const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage','errors'];
       if(adminTabs.includes(pathSub)){
         const target=findAdminTabEl(pathSub);
         if(target)switchAdminTab(pathSub,target);
@@ -9457,7 +9507,7 @@ window.addEventListener('popstate',function(e){
   if(page==='upgrade')refreshProfileAndUpgradePage();
   if(page==='admin'){
     loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();
-    const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage'];
+    const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage','errors'];
     if(adminTabs.includes(sub)){
       const target=findAdminTabEl(sub);
       if(target)switchAdminTab(sub,target);
@@ -18301,7 +18351,10 @@ function fileChosen(input,zoneId,labelId){
 
 
 // ── TOAST ──────────────────────────────────────────────
+// wording that only a fault in the site produces (not "please fill in this field" or a dropped connection)
+const FAULT_WORDS=/violates|row-level security|is not defined|is not a function|cannot read|cannot access|undefined is not|null value in column|duplicate key|permission denied|does not exist|schema cache|syntax error|invalid input|unexpected token|internal server error|non-2xx|upload failed \(\d+\)|mime type|bucket not found|\bjwt\b/i;
 function toast(msg,type,ms){
+  if(type==='err'&&window.blkReport&&FAULT_WORDS.test(String(msg)))window.blkReport('shown',String(msg).replace(/^"[^"]*"/,'"a file"'),'');
   const t=document.getElementById('toast');
   t.textContent=msg;t.className='toast'+(type==='ok'?' ok':type==='err'?' err':'');
   t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),ms||3500);
@@ -18324,7 +18377,8 @@ const AX_TABS={
   notifications:['Alerts','Requests and items that are waiting for you.'],
   storelinks:['Store links','Add each release\'s store links by hand. Fans see them on its smart link.'],
   activitylog:['Activity log','A record of what admins changed, and when.'],
-  storage:['Storage','How full your file space is, and which files nothing is using.']
+  storage:['Storage','How full your file space is, and which files nothing is using.'],
+  errors:['Site errors','When something on the site breaks for someone, it is listed here.']
 };
 const AX_REL_LABEL={pending:'Pending',review:'In review',approved:'Approved',live:'Live',rejected:'Rejected',takendown:'Taken down'};
 const AX_PAY_LABEL={pending:'Pending',processing:'Processing',paid:'Paid',failed:'Failed',cancelled:'Cancelled'};
@@ -18584,6 +18638,7 @@ function switchAdminTab(tab,el){
   if(tab==='royalties'){initAdminRoyalties();}
   if(tab==='activitylog')loadAdminActivityLog();
   if(tab==='storage')loadAdminStorage();
+  if(tab==='errors')loadAdminErrors();
   if(tab==='storelinks')loadStoreLinks();
   finishPageProgress();
 }
@@ -18868,7 +18923,10 @@ async function loadAdminActionQueue(){
     const oldestTxt=m=>m!==null&&m>=1?'. Oldest has waited '+axDaysText(m):'';
     const atRisk=waitingRel.filter(r=>axRelDue(r)==='risk');
     const goingLive=(releases||[]).filter(r=>axRelDue(r)==='soon');
+    const {count:faults}=await Promise.resolve(sb.from('site_errors').select('id',{count:'exact',head:true}).is('fixed_at',null)).catch(()=>({count:0}));
+    axBadge('err-alert',faults||0);
     const items=[
+      {label:'Site errors',sub:'Something broke for someone',count:faults||0,tab:'errors',icon:'ti-bug',tone:'bad'},
       {label:'Releases due soon, not reviewed',sub:'Release date is within 3 days (or has passed)',count:atRisk.length,tab:'releases',icon:'ti-alarm',tone:'bad',due:'risk'},
       {label:'Pending releases',sub:'Waiting for you to review'+oldestTxt(oldestOf(waitingRel,'submitted_at')),count:waitingRel.length,tab:'releases',icon:'ti-music',tone:'warn'},
       {label:'Going live within 7 days',sub:'Approved, they publish on their date',count:goingLive.length,tab:'releases',icon:'ti-rocket',tone:'info',due:'soon'},
@@ -18889,6 +18947,56 @@ async function loadAdminActionQueue(){
     container.innerHTML=axEmpty('ti-alert-circle','Could not load.','err');
   }
 }
+// ── Site errors (Admin) ──
+let _errRows=[];
+async function loadAdminErrors(){
+  const box=document.getElementById('err-list');if(!box||!isAdmin())return;
+  if(!_errRows.length)box.innerHTML='<div class="axm-center"><span class="loader" style="width:16px;height:16px"></span></div>';
+  try{
+    const {data,error}=await sb.from('site_errors').select('*').is('fixed_at',null).order('last_seen',{ascending:false}).limit(100);
+    if(error)throw error;
+    _errRows=data||[];
+    const ids=[...new Set(_errRows.map(e=>e.user_id).filter(Boolean))],who={};
+    if(ids.length){
+      const {data:people}=await sb.from('profiles').select('id,artist_name,full_name').in('id',ids);
+      (people||[]).forEach(p=>{who[p.id]=p.artist_name||p.full_name||'';});
+    }
+    _errRows.forEach(e=>{e.who=e.user_id?(who[e.user_id]||'A signed-in user'):'Someone not signed in';});
+    axBadge('err-alert',_errRows.length);
+    errRender();
+  }catch(e){
+    console.warn('loadAdminErrors:',e);
+    box.innerHTML=axEmpty('ti-alert-circle','Could not load the errors.','err');
+  }
+}
+function errRender(){
+  const box=document.getElementById('err-list');if(!box)return;
+  if(!_errRows.length){box.innerHTML='<div class="ax-empty ok"><i class="ti ti-circle-check"></i> Nothing is broken that we know of.</div>';return;}
+  const when=v=>new Date(v).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  box.innerHTML=_errRows.map((e,i)=>axReq('bad','ti-bug',esc(e.message),
+    esc([e.times===1?'Once':e.times+' times','last '+when(e.last_seen),e.who,e.device,e.page].filter(Boolean).join(' \u00b7 ')),'',
+    '<button type="button" class="ax-btn sm" onclick="errCopy('+i+')"><i class="ti ti-copy"></i> Copy details</button>'+
+    '<button type="button" class="ax-btn sm" onclick="errFixed('+i+',this)"><i class="ti ti-check"></i> Mark fixed</button>')).join('')+
+    (_errRows.length>1?'<button type="button" class="ax-btn block" onclick="errFixedAll(this)">Mark all fixed</button>':'');
+}
+function errText(e){
+  return ['Site error','What: '+e.message,'Kind: '+e.kind,e.action?'While: '+e.action:'',e.place?'Where: '+e.place:'','Screen: '+(e.page||''),'Device: '+(e.device||''),
+    'Times: '+e.times,'First: '+e.first_seen,'Last: '+e.last_seen,e.detail?'Detail:\n'+e.detail:''].filter(Boolean).join('\n');
+}
+async function errCopy(i){
+  const e=_errRows[i];if(!e)return;
+  try{await navigator.clipboard.writeText(errText(e));toast('Copied','ok');}
+  catch(x){window.prompt('Copy this:',errText(e));}
+}
+async function errMark(ids,btn){
+  if(btn)btn.disabled=true;
+  const {error}=await sb.from('site_errors').update({fixed_at:new Date().toISOString()}).in('id',ids);
+  if(error){toast('Could not save that. Please try again.','err');if(btn)btn.disabled=false;return;}
+  _errRows=_errRows.filter(e=>!ids.includes(e.id));
+  axBadge('err-alert',_errRows.length);errRender();
+}
+function errFixed(i,btn){const e=_errRows[i];if(e)errMark([e.id],btn);}
+function errFixedAll(btn){if(confirm('Mark all '+_errRows.length+' as fixed?'))errMark(_errRows.map(e=>e.id),btn);}
 // ── Upgrade reminders card (Admin > Overview) ──
 function urMsg(t,bad){const m=document.getElementById('ur-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
 let urBusy=false,urAt=0;
