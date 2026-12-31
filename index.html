@@ -7956,7 +7956,7 @@ async function doAuth(){
     }
   }catch(e){
     console.error('Auth error:',e);
-    toast(/password should/i.test(String(e.message||''))?'That password is too weak. It needs a small letter, a capital letter, a number and a symbol.':(e.message||'Login failed. Check your email and password.'),'err');
+    toast(/database error saving new user/i.test(String(e.message||''))?'We could not create this account. Please email support@blakkstonemusic.com.':/password should/i.test(String(e.message||''))?'That password is too weak. It needs a small letter, a capital letter, a number and a symbol.':(e.message||'Login failed. Check your email and password.'),'err');
   }
   btn.disabled=false;btn.textContent=authMode==='signup'?'Create account':'Log in';
 }
@@ -20357,7 +20357,7 @@ async function removeArtistPopup(id){
 // ── Blocking an account: no releases, edits or support messages, and its artist name cannot be taken again ──
 async function setAccountBlocked(id,name,block){
   if(!isAdmin())return;
-  if(!confirm(block?'Block '+name+'? They will not be able to send or edit releases or message Support, and no new account can use this artist name.':'Unblock '+name+'? They can use the account and the artist name again.'))return;
+  if(!confirm(block?'Block '+name+'? They will not be able to send or edit releases or message Support, and no new account can use this artist name, email or phone number.':'Unblock '+name+'? They can use the account and the artist name again.'))return;
   const {error}=await sb.rpc('blk_set_blocked',{p_user:id,p_blocked:block});
   if(error){toast('Could not '+(block?'block':'unblock')+' this account: '+error.message,'err');return;}
   toast(block?name+' is blocked':name+' is unblocked','ok');
@@ -20372,7 +20372,7 @@ async function loadBlockedNames(){
     +'<button type="button" class="ax-btn sm" onclick="unblockArtistName('+jsArg(n.name_key)+','+jsArg(n.name)+')">Free this name</button></div>').join('');
 }
 async function unblockArtistName(key,name){
-  if(!isAdmin()||!confirm('Let new accounts use the name "'+name+'" again?'))return;
+  if(!isAdmin()||!confirm('Let new accounts use the name "'+name+'" again, along with any email and phone number blocked with it?'))return;
   const {error}=await sb.rpc('blk_unblock_name',{p_key:key});
   if(error){toast('Could not free the name: '+error.message,'err');return;}
   toast('Name freed','ok');loadBlockedNames();
