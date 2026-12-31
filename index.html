@@ -2622,6 +2622,21 @@ html:has(#faq.active),body:has(#faq.active){background:#08080C}
    anything inside it from sticking to the screen — so while the wizard is open it lets the window do the scrolling. */
 .dash-body:has(#page-submit.active){overflow:visible}
 html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz-head-h) + 12px);scroll-padding-bottom:calc(var(--wz-mnav) + var(--wz-bar-h) + 12px)}
+.htr{box-sizing:border-box;width:calc(100% - 32px);max-width:720px;margin:12px auto;border:1px solid var(--line);border-radius:12px;background:var(--card);color:#fff}
+.htr summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;cursor:pointer;list-style:none;font-size:14px;font-weight:700}
+.htr summary::-webkit-details-marker{display:none}
+.htr summary>i:first-child{color:var(--gold);font-size:18px}.htr summary span{flex:1}
+.htr summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:12px}
+.htr-arrow{transition:transform .2s;color:rgba(255,255,255,.45)}.htr[open] .htr-arrow{transform:rotate(180deg)}
+.htr-body{padding:2px 14px 14px}
+.htr-list{list-style:none;counter-reset:htr;margin:0;padding:0;display:grid;gap:12px}
+.htr-list li{counter-increment:htr;position:relative;padding-left:34px;min-height:24px}
+.htr-list li::before{content:counter(htr);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#111;font-size:12px;font-weight:800;line-height:24px;text-align:center}
+.htr-list b{display:block;font-size:13.5px;color:#fff;line-height:24px}
+.htr-list span{display:block;font-size:13px;line-height:1.6;color:rgba(255,255,255,.65)}
+.htr-foot{margin:14px 0 0;font-size:12.5px;line-height:1.6;color:rgba(255,255,255,.55)}
+.htr-link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--gold);text-decoration:underline;cursor:pointer}
+.htr-go{margin-top:14px}
 .wz{position:relative;display:flex;flex-direction:column;color:#fff;overflow-x:clip;min-height:calc(100vh - var(--wz-nav-h) - var(--wz-mnav))}
 @supports (height:100dvh){.wz{min-height:calc(100dvh - var(--wz-nav-h) - var(--wz-mnav))}}
 .wz [hidden]{display:none!important}
@@ -4787,6 +4802,13 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
       </div>
       <div id="submit-wizard-body">
       <div id="wz-limit" role="status" style="display:none;max-width:760px;margin:0 auto 14px;padding:12px 16px;border-radius:12px;border:1px solid rgba(212,175,55,.4);background:rgba(212,175,55,.08);color:#fff;font-size:13px;line-height:1.6"></div>
+      <details class="htr" id="htr">
+        <summary><i class="ti ti-help-circle" aria-hidden="true"></i><span>New here? How to release a song</span><i class="ti ti-chevron-down htr-arrow" aria-hidden="true"></i></summary>
+        <div class="htr-body">
+          <ol class="htr-list" id="htr-list"></ol>
+          <p class="htr-foot">Your work saves as a draft, so you can stop and come back. Stuck? <button type="button" class="htr-link" onclick="openSupportChat()">Message Support</button></p>
+        </div>
+      </details>
       <div class="wz">
         <h1 class="wz-sr">Submit a new release</h1>
 
@@ -5957,6 +5979,10 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
           <div class="sup-hello"><div class="sup-hello-t">How can we help?</div><div class="sup-hello-s" id="sup-hello-s">Pick a topic and write to us. We reply here and by email.</div></div>
         <div id="support-faq" style="margin-bottom:1.25rem">
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.35);margin-bottom:.625rem">Quick Answers</div>
+          <div class="faq-item" id="sup-htr" onclick="toggleFaq(this)">
+            <div class="faq-q">How do I release a song? <i class="ti ti-chevron-down"></i></div>
+            <div class="faq-a"><ol class="htr-list" id="sup-htr-list"></ol><button type="button" class="btn btn-gold btn-sm htr-go" onclick="event.stopPropagation();closeSupportChat();goPage('submit',null)"><i class="ti ti-upload"></i> Go to Submit</button></div>
+          </div>
           <div class="faq-item" onclick="toggleFaq(this)">
             <div class="faq-q">How long until my release goes live? <i class="ti ti-chevron-down"></i></div>
             <div class="faq-a">We require at least 10 days' lead time before your release date, to process and deliver your music to stores. Spotify and Apple Music usually take 3–5 days. You'll see the status update on the release's own page, and get an email once it's live.</div>
@@ -14276,6 +14302,19 @@ function showLegalPage(page){
 }
 // ── FAQ PAGE (/?faq) ──
 // Answers only state what the app really does; keep them in step with the pricing, payouts and release rules.
+// How to release a song. One list, shown on the Submit page, in Support's quick answers and in the FAQ: keep it true to
+// what the five Submit steps actually ask for.
+const RELEASE_STEPS=[
+  ['Upload your music','Add your audio. WAV, FLAC or AIFF is best, and MP3 is accepted. One file makes a single; several make an EP or album.'],
+  ['Fill in the details','Give the title, genre, copyright holder (©) and recording owner (℗). Add cover art: a square JPG or PNG of at least 3000 × 3000 pixels that no other release of yours uses. Then open each track, add the producer and the songwriter (or mark it Instrumental), and choose Explicit or Clean.'],
+  ['Pick your release date','It must be at least 10 days from today. Friday is a good day.'],
+  ['Choose your stores','All stores are already selected, so you can just continue.'],
+  ['Check and submit','Look over everything, tick the box to agree to the terms, then tap Submit Release. We check it before it goes to stores.']
+];
+(function(){
+  const full=RELEASE_STEPS.map(([t,x])=>'<li><b>'+t+'</b><span>'+x+'</span></li>').join('');
+  ['htr-list','sup-htr-list'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=full;});
+})();
 const FAQ_GROUPS=[
   ['start','Getting started',[
     ['What does Blakkstone do?',['Blakkstone Music Distribution sends your music to Spotify, Apple Music, Boomplay, Audiomack, YouTube Music and 150+ other stores worldwide, through our distribution partner ONErpm. You keep your rights and 100% of your royalties.']],
@@ -14286,6 +14325,7 @@ const FAQ_GROUPS=[
     ['Is Blakkstone available outside Ghana?',['Yes. Artists from across Africa and worldwide can use Blakkstone. Mobile Money pays out in Ghana and Nigeria, and bank transfer with a SWIFT/BIC code pays out anywhere.']]
   ]],
   ['releases','Releases',[
+    ['How do I release a song?',['With an active plan, tap Add (on a computer, Submit) and follow five steps. Your work saves as a draft, so you can stop and come back.'].concat(RELEASE_STEPS.map(([t,x],i)=>(i+1)+'. '+t+'. '+x))],
     ['How long does it take for my music to go live?',['Choose a release date at least 10 days after you submit, so we have time to review and deliver it. Spotify and Apple Music usually take 3 to 5 days once delivered. You get an email when your release is live.']],
     ['What audio files do you accept?',['WAV, FLAC, AIFF and MP3. For the best quality on every store, use a 16-bit, 44.1 kHz stereo WAV. MP3 is accepted, but its quality loss is permanent, so use a lossless file if you have one.']],
     ['What does my cover art need?',['A square image of at least 3000 × 3000 pixels.']],
