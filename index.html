@@ -1105,6 +1105,15 @@ tr:hover td{background:rgba(255,255,255,.02)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .btn-purple{background:var(--gold);color:#111;font-weight:700}.btn-purple:hover{background:#a07d10;color:#fff}
 .btn-danger-outline{background:transparent;color:#ef4444;border:1.5px solid #ef4444;font-size:12px;padding:5px 10px;border-radius:6px;cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+/* The main admin account: Admin and Profile only */
+body.admin-only .dash-topnav-links>:not(#admin-nav):not([title="Profile"]),
+body.admin-only #mobile-nav>:not(#mob-admin):not(#mob-profile),
+body.admin-only #artist-notif-btn,
+body.admin-only #announcement-banner,
+body.admin-only #chat-widget-btn,
+body.admin-only #chat-widget-popup,
+body.admin-only #page-profile .artist-only{display:none!important}
+body.admin-only #mob-admin,body.admin-only #admin-nav{order:-1}
 /* ── MOBILE BOTTOM NAV ── */
 .mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:#000;border-top:1px solid rgba(255,255,255,.1);z-index:300;padding:.5rem 0 calc(.5rem + env(safe-area-inset-bottom));justify-content:space-around;align-items:center}
 .chat-widget-btn{position:fixed;bottom:24px;right:24px;z-index:500;width:56px;height:56px;border-radius:50%}
@@ -4362,6 +4371,9 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
     <div class="mob-nav-item" id="mob-profile" onclick="goPage('profile',null);setMobNav('mob-profile')">
       <i class="ti ti-user"></i><span>Profile</span>
     </div>
+    <div class="mob-nav-item" id="mob-admin" style="display:none" onclick="goPage('admin',null);setMobNav('mob-admin')">
+      <i class="ti ti-shield-check" style="position:relative"><b id="mob-admin-badge" style="display:none;position:absolute;top:-5px;left:14px;background:#ef4444;color:#fff;font:700 10px/1 Inter,sans-serif;padding:2px 5px;border-radius:20px"></b></i><span>Admin</span>
+    </div>
   </div>
 
   <div class="dash-body">
@@ -5725,12 +5737,12 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
             <input type="file" id="avatar-input" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
           </div>
         </div>
-        <div class="prof-stats">
+        <div class="prof-stats artist-only">
           <div class="prof-stat"><i class="ti ti-disc"></i><div><div class="prof-sv" id="prof-release-count">0</div><div class="prof-sl">Releases</div></div></div>
           <div class="prof-stat"><i class="ti ti-coin"></i><div><div class="prof-sv prof-green" id="prof-earnings">$0.00</div><div class="prof-sl">Earnings</div></div></div>
           <div class="prof-stat"><i class="ti ti-crown"></i><div><span class="prof-plan" id="prof-plan-badge">Solo</span><div id="prof-renewal-note" style="display:none;font-size:12px;margin-top:6px;line-height:1.6"></div><div class="prof-sl">Your plan</div></div></div>
         </div>
-        <div class="pf-check" id="pf-check" style="display:none"></div>
+        <div class="pf-check artist-only" id="pf-check" style="display:none"></div>
         <div class="prof-cols">
           <div class="prof-col">
         <section class="pc">
@@ -5758,7 +5770,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
         </div>
         <button class="btn btn-purple" id="save-profile-btn" onclick="saveProfile()"><i class="ti ti-device-floppy"></i> Save Changes</button>
         <div class="divhr" id="myartists-pointer-divider" style="display:none"></div>
-        <p id="myartists-pointer" style="display:none;font-size:12px;color:rgba(255,255,255,.4)">Managing multiple artists? Add and remove names on the <a onclick="goPage('myartists',null)" style="color:var(--gold);cursor:pointer">My Artists</a> page.</p>
+        <p id="myartists-pointer" style="display:none;font-size:12px;color:rgba(255,255,255,.4)" class="artist-only">Managing multiple artists? Add and remove names on the <a onclick="goPage('myartists',null)" style="color:var(--gold);cursor:pointer">My Artists</a> page.</p>
         </section>
         <section class="pc" id="prof-push" style="display:none" aria-live="polite"></section>
         <section class="pc">
@@ -5776,13 +5788,13 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
         <button class="btn" id="pf-signout-others" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.1)" onclick="pfSignOutOthers()"><i class="ti ti-device-laptop-off"></i> Sign out of all other devices</button>
         <p style="font-size:11.5px;color:rgba(255,255,255,.35);margin-top:.75rem">Want a new password too? Use "Change Password" above.</p>
         </section>
-        <section class="pc">
+        <section class="pc artist-only">
         <div class="slabel"><i class="ti ti-headset"></i> Need Help?</div>
         <button class="btn btn-outline" style="width:100%;justify-content:center" onclick="openSupportChat()"><i class="ti ti-message-circle"></i> Contact Support</button>
         </section>
           </div>
           <div class="prof-col">
-        <section class="pc">
+        <section class="pc artist-only">
         <div class="slabel"><i class="ti ti-credit-card"></i> Billing & Plan</div>
         <div style="background:var(--black);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:1.5rem">
           <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:.9rem">
@@ -5806,12 +5818,12 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
           </div>
         </div>
         </section>
-        <section class="pc" id="bp-history" style="display:none">
+        <section class="pc artist-only" id="bp-history" style="display:none">
           <div class="slabel"><i class="ti ti-receipt"></i> Payment history</div>
           <div class="ph-list" id="bp-history-list"></div>
           <p class="ph-help">Paid but your plan is not active? <button type="button" class="pw-link" onclick="openVerifyPayment()">Check my payment</button></p>
         </section>
-        <section class="pc" id="team-access-section" style="display:none">
+        <section class="pc artist-only" id="team-access-section" style="display:none">
           <div class="slabel"><i class="ti ti-users"></i> Team Access</div>
           <p style="font-size:12px;color:rgba(255,255,255,.4);margin-bottom:.875rem">Give someone their own login to view this account. Team members — Manager or Viewer — can look at everything but can't submit releases, request payouts, or change anything. Only you can do that.</p>
           <div id="team-members-list" style="margin-bottom:1rem"></div>
@@ -5828,7 +5840,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
             <button class="btn btn-gold" onclick="inviteTeamMember()" style="flex-shrink:0"><i class="ti ti-user-plus"></i> Invite</button>
           </div>
         </section>
-        <section class="pc">
+        <section class="pc artist-only">
         <div class="slabel"><i class="ti ti-world"></i> Public Artist Page</div>
         <p style="font-size:12px;color:rgba(255,255,255,.4);margin-bottom:.875rem">One link, all your music — fans see your live releases and can sign up for notifications on what's coming.</p>
         <div style="display:flex;gap:8px;margin-bottom:1.25rem">
@@ -5892,7 +5904,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
         </section>
           </div>
         </div>
-        <section class="pc pc-danger">
+        <section class="pc pc-danger artist-only">
         <div id="danger-zone-normal">
           <div class="slabel" style="color:#ef4444"><i class="ti ti-alert-triangle"></i> Danger Zone</div>
           <p style="font-size:12px;color:rgba(255,255,255,.4);margin-bottom:.875rem">Permanently delete your account and all associated data. This cannot be undone.</p>
@@ -7139,6 +7151,10 @@ function isAdmin(){
   // never swapped, so it's the only safe check for this login's own status.
   return (!teamContext&&profile?.plan==='admin')||user?.email===ADMIN_EMAIL;
 }
+// The main admin account runs the label and releases nothing itself, so it gets the Admin screen and its own profile,
+// not the artist pages. While "Log in as this artist" is on, user is the artist, so this is false and those pages are back.
+function adminOnly(){return !!user&&user.email===ADMIN_EMAIL&&!teamContext;}
+function pageFor(id){return adminOnly()&&id!=='admin'&&id!=='profile'?'admin':id;}
 // Single source of truth for "does this account have a paid plan active" —
 // was duplicated identically in two places (the Submit wizard's paywall
 // gate and the Overview welcome banner), consolidated here so it can't
@@ -9179,6 +9195,7 @@ function enterDashboard(){
     set('tnav-account-id',profile?.account_id||'');
     setAvatarDisplay(initials,profile?.avatar_url);
     const adminNav=document.getElementById('admin-nav');if(adminNav) adminNav.style.display=adminNow?'flex':'none';
+    const mobAdmin=document.getElementById('mob-admin');if(mobAdmin) mobAdmin.style.display=adminNow?'flex':'none';
     const isMaxedOut=profile?.plan==='label';
     const upgradeNav=document.getElementById('upgrade-nav');
     if(upgradeNav) upgradeNav.style.display=(adminNow||isMaxedOut)?'none':'flex';
@@ -9202,17 +9219,18 @@ function enterDashboard(){
     const maNav=document.getElementById('myartists-nav');
     const _rm=getRosterMax();
     if(maNav)maNav.style.display=_rm>0?'':'none';
+    document.body.classList.toggle('admin-only',adminOnly());
     showView('dashboard');
     const {page:pathPage,sub:pathSub}=parsePath();
     const validPages=['overview','releases','submit','myartists','analytics','royalties','payout','upgrade','profile','admin'];
-    const page=validPages.includes(pathPage)?pathPage:'overview';
+    const page=pageFor(validPages.includes(pathPage)?pathPage:'overview');
     history.replaceState({page},'',pagePath(page));
     goPage(page,null);
     if(page==='royalties'&&['sales','reports','payouts'].includes(pathSub)){
       const target=document.getElementById('rtab-'+pathSub);
       if(target)switchRoyTab(pathSub,target);
     }
-    if(page==='admin'){
+    if(page==='admin'&&pathPage==='admin'){
       const adminTabs=['dashboard','releases','storelinks','users','payouts','streams','royalties','subs','referrals','reports','messages','broadcast','notifications','activitylog','storage','errors'];
       if(adminTabs.includes(pathSub)){
         const target=findAdminTabEl(pathSub);
@@ -9227,7 +9245,11 @@ function enterDashboard(){
     });
     updateWelcomeTime();
     loadArtistNotifications();
-    if(adminNow){loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();loadAdminDashboard();loadAdminActionQueue();startRealtimeAdmin();requestNotifPermission();}
+    if(adminNow){
+      // opening on the Admin page has already loaded these
+      if(page!=='admin'){loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();loadAdminDashboard();loadAdminActionQueue();}
+      startRealtimeAdmin();requestNotifPermission();
+    }
   }catch(e){console.error('enterDashboard:',e);showView('dashboard');goPage('overview',null);loadReleases();}
 }
 
@@ -9424,6 +9446,7 @@ function finishPageProgress(){
   },150);
 }
 function goPage(id,el){
+  if(pageFor(id)!==id){id=pageFor(id);el=null;}
   // Decided before the page switches: tapping "Add" again while already in the wizard keeps the work on screen,
   // and leaving the wizard saves it as a draft.
   const _wzKeep=(id==='submit')&&wzCanKeepState();
@@ -9458,7 +9481,7 @@ function goPage(id,el){
   if(id==='profile'){renderPushCards();loadProfileStats();if(TEAM_INVITES&&!teamContext&&profile?.plan==='label')loadTeamMembers();}
   if(id==='upgrade')refreshProfileAndUpgradePage();
   if(id==='admin'){renderPushCards();loadAdminReleases();loadAdminUsers();loadAdminPayouts();loadAdminSubs();loadAdminMessages();loadNotifications();loadAdminStats();loadAdminDashboard();loadAdminActionQueue();switchAdminTab('dashboard',document.getElementById('atab-dashboard'));}
-  const mobMap={overview:'mob-overview',releases:'mob-music',submit:'mob-submit',royalties:'mob-royalties',profile:'mob-profile'};
+  const mobMap={overview:'mob-overview',releases:'mob-music',submit:'mob-submit',royalties:'mob-royalties',profile:'mob-profile',admin:'mob-admin'};
   if(mobMap[id])setMobNav(mobMap[id]);
   finishPageProgress();
 }
@@ -9475,10 +9498,13 @@ function goPageRoyaltiesTab(tab){
 window.addEventListener('popstate',function(e){
   if(!user)return;
   const {page:pathPage,sub:pathSub}=parsePath();
-  const page=e.state?.page||pathPage;
-  const sub=e.state?.sub||pathSub;
+  const asked=e.state?.page||pathPage;
   const valid=['overview','releases','submit','myartists','analytics','royalties','payout','upgrade','profile','support','admin'];
-  if(!valid.includes(page))return;
+  if(!valid.includes(asked))return;
+  const page=pageFor(asked);
+  const sub=page===asked?(e.state?.sub||pathSub):null;
+  if(page!==asked)history.replaceState({page},'',pagePath(page));
+  if(adminOnly())setMobNav(page==='profile'?'mob-profile':'mob-admin');
   const _wzKeep=(page==='submit')&&wzCanKeepState();
   if(page!=='submit')wzOnLeave();
   if(_wizardAutosaveTimer){clearInterval(_wizardAutosaveTimer);_wizardAutosaveTimer=null;}
@@ -19594,12 +19620,13 @@ async function loadAdminReleases(){
   const profMap={};(profiles||[]).forEach(p=>{profMap[p.id]=p;});
   const data=releases.map(r=>({...r,profiles:profMap[r.user_id]||null}));
   try{const {data:fl}=await sb.from('release_copyright_checks').select('release_id').eq('status','match');_ccFlagged=new Set((fl||[]).map(x=>x.release_id));}catch(e){_ccFlagged=new Set();}
+  try{const {data:ps}=await sb.from('presave_signups').select('release_id');_psReleases=new Set((ps||[]).map(x=>x.release_id));}catch(e){_psReleases=new Set();}
   _relFlags=new Map();
   allReleasesCache=data;filterReleases();
   loadReviewFlags(data);
 }
 // ── REVIEW FLAGS: problems on releases that have not gone out yet, shown in the admin list without opening each one ──
-let _relFlags=new Map(),_relFlagOnly=false,_relFlagRun=0;
+let _relFlags=new Map(),_relFlagOnly=false,_relFlagRun=0,_psReleases=new Set();
 const FLAG_STATUSES=['pending','review','approved'];
 function reviewFlags(r,tracks){
   const out=[];
@@ -19685,6 +19712,7 @@ function renderAdminReleases(data){
         +'<button type="button" class="ax-ib" title="Edit release details" aria-label="Edit release details" onclick="openAdminEditRelease(\''+r.id+'\')"><i class="ti ti-pencil"></i></button>'
         +'<button type="button" class="ax-ib gold" title="Distribution package (tracks, credits, everything needed for ONErpm)" aria-label="Distribution package" onclick="openDistributionModal(\''+r.id+'\')"><i class="ti ti-package"></i></button>'
         +'<button type="button" class="ax-ib" title="Set smart link (e.g. ONErpm)" aria-label="Set smart link" onclick="quickSetSmartLink(\''+r.id+'\')"><i class="ti ti-link"></i></button>'
+        +(_psReleases.has(r.id)?'<button type="button" class="ax-ib" title="Download pre-save fan emails" aria-label="Download pre-save fan emails" onclick="exportPresaveEmails(\''+r.id+'\')"><i class="ti ti-mail-down"></i></button>':'')
         +'<button type="button" class="ax-ib danger" title="Delete this release" aria-label="Delete this release" onclick="deleteRelease(\''+r.id+'\')"><i class="ti ti-trash"></i></button>'
       +'</div></td></tr>';
   }).join('');
@@ -20768,6 +20796,7 @@ async function loadNotifications(){
     const total=(payouts?.length||0)+(releases?.length||0)+(messages?.length||0)+(deletions?.length||0)+(takedowns?.length||0);
     const badge=document.getElementById('notif-badge');if(badge){badge.style.display=total>0?'inline':'none';badge.textContent=total;}
     axBadge('notif-badge-admin',total);
+    const mb=document.getElementById('mob-admin-badge');if(mb){mb.style.display=total>0?'inline-block':'none';mb.textContent=total>99?'99+':total;}
     let html='';
     if(deletions?.length){
       html+='<h2 class="ax-sect"><i class="ti ti-user-x" style="color:var(--ax-bad)"></i> Account deletion requests ('+deletions.length+')</h2>';
@@ -21622,6 +21651,7 @@ function supAgo(d){
   return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 }
 function openSupportChat(opts){
+  if(adminOnly()){goPage('admin',null);switchAdminTab('messages',findAdminTabEl('messages'));return;}
   const popup=document.getElementById('chat-widget-popup');
   if(!popup)return;
   popup.style.display='flex';
