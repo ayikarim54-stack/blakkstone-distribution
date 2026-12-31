@@ -5950,7 +5950,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
       </div>
       <div class="sup-scroll" id="sup-scroll">
         <div id="sup-empty" style="display:none">
-          <div class="sup-hello"><div class="sup-hello-t">How can we help?</div><div class="sup-hello-s">Pick a topic and write to us. We reply here and by email.</div></div>
+          <div class="sup-hello"><div class="sup-hello-t">How can we help?</div><div class="sup-hello-s" id="sup-hello-s">Pick a topic and write to us. We reply here and by email.</div></div>
         <div id="support-faq" style="margin-bottom:1.25rem">
           <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.35);margin-bottom:.625rem">Quick Answers</div>
           <div class="faq-item" onclick="toggleFaq(this)">
@@ -8957,7 +8957,7 @@ async function renderPushCards(){
   try{
     const u=new URL(window.location.href);
     const to=u.searchParams.get('alert');
-    if(user&&(to==='releases'||to==='royalties'||(to==='admin'&&isAdmin()))){u.searchParams.delete('alert');history.replaceState(history.state,'',u.pathname+u.search+u.hash);goPage(to,null);}
+    if(user&&(to==='releases'||to==='royalties'||to==='support'||(to==='admin'&&isAdmin()))){u.searchParams.delete('alert');history.replaceState(history.state,'',u.pathname+u.search+u.hash);if(to==='support')openSupportChat();else goPage(to,null);}
   }catch(e){}
   const state=pushAllowedHere()?await pushState():'unsupported';
   if(card){
@@ -14468,12 +14468,13 @@ async function openArtistModal(userId,name){
   const avEl=document.getElementById('artist-modal-av');
   if(avEl)avEl.textContent=String(name||'?').trim().split(/\s+/).slice(0,2).map(w=>w.charAt(0)).join('').toUpperCase()||'?';
   _currentArtistModalUserId=userId;
+  await loadSupportMailOff();
   await renderArtistOverview(userId,releases);
   await loadArtistNotes(userId);
   await loadArtistAuditLog(userId,releases.map(r=>r.id));
   // Clearly labelled actions (tiny icons in the heading were easy to miss, and hard to hit on a phone).
   const actEl=document.getElementById('artist-actions');
-  if(actEl)actEl.innerHTML='<div class="axm-acts"><button type="button" class="ax-btn primary" onclick="confirmImpersonateUser(\''+userId+'\','+jsArg(name)+')"><i class="ti ti-login-2"></i> Log in as this artist</button><button type="button" class="ax-btn" onclick="viewAsArtist(\''+userId+'\','+jsArg(name)+')"><i class="ti ti-eye"></i> View as artist (read-only)</button><button type="button" class="ax-btn" onclick="copyArtistLink(\''+userId+'\','+jsArg(name)+')"><i class="ti ti-link"></i> Copy public link</button></div>';
+  if(actEl)actEl.innerHTML='<div class="axm-acts"><button type="button" class="ax-btn primary" onclick="confirmImpersonateUser(\''+userId+'\','+jsArg(name)+')"><i class="ti ti-login-2"></i> Log in as this artist</button><button type="button" class="ax-btn" onclick="viewAsArtist(\''+userId+'\','+jsArg(name)+')"><i class="ti ti-eye"></i> View as artist (read-only)</button><button type="button" class="ax-btn" onclick="copyArtistLink(\''+userId+'\','+jsArg(name)+')"><i class="ti ti-link"></i> Copy public link</button>'+supMailBtn(userId,name||'this artist','')+'</div>';
   const bodyEl=document.getElementById('artist-modal-body');
   if(!releases.length){bodyEl.innerHTML=axEmpty('ti-music-off','No releases yet.');document.getElementById('artist-overlay').classList.add('open');return;}
   bodyEl.innerHTML='<div class="axm-sec-h"><h4><i class="ti ti-disc"></i> Releases <span class="axm-n">'+releases.length+'</span></h4></div>'+releases.map(r=>{
@@ -20335,7 +20336,7 @@ async function loadArtistPopups(){
   const box=document.getElementById('pn-history');if(!box)return;
   const [people,sent]=await Promise.all([
     sb.from('profiles').select('id,email,artist_name,full_name,account_id').order('created_at',{ascending:false}),
-    sb.from('user_notices').select('id,user_id,title,body,shows,max_shows,created_at').order('created_at',{ascending:false}).limit(30)
+    sb.from('user_notices').select('id,user_id,title,body,shows,max_shows,created_at').or('action.is.null,action.neq.support').order('created_at',{ascending:false}).limit(30)
   ]);
   _pnPeople=people.data||[];
   document.getElementById('pn-list').innerHTML=_pnPeople.map(p=>'<option value="'+esc(p.email||'')+'">'+esc(pnName(p)+(p.account_id?' · '+p.account_id:''))+'</option>').join('');
@@ -21086,6 +21087,43 @@ const IX_BUILTIN_REPLIES=[
 ];
 const _ix={convs:[],profByEmail:{},profById:{},notes:{},ctx:{},replies:[],repliesLoaded:false,status:'all',topic:'all',q:'',active:null,mode:'reply',
   legacy:false,loading:null,again:false,typingUntil:0,typingHideT:null,typingCh:null,typingKey:null,lastTyping:0,rt:null,pollT:null,file:null,sending:false,ctxOpen:false,renderKey:''};
+// ── Support email switch (per account) ──
+// An account in support_email_off keeps its support inside BlakkStone: no email to you when they write, none to them when you reply.
+let _supMailOff=null,_supMailBusy=false;   // null = not loaded, so the switch is not shown
+async function loadSupportMailOff(){
+  try{
+    const {data,error}=await sb.from('support_email_off').select('user_id');
+    if(error)throw error;
+    _supMailOff=new Set((data||[]).map(x=>x.user_id));
+  }catch(e){console.warn('Support email switch:',e);_supMailOff=null;}
+}
+function supMailIsOff(uid){return !!(uid&&_supMailOff&&_supMailOff.has(uid));}
+async function supMailOffFor(uid){
+  try{const {data,error}=await sb.from('support_email_off').select('user_id').eq('user_id',uid);return !error&&!!(data&&data.length);}
+  catch(e){return false;}
+}
+function supMailBtn(uid,name,size){
+  if(!uid||!_supMailOff)return '';
+  const off=_supMailOff.has(uid);
+  return '<button type="button" class="ax-btn'+(size?' '+size:'')+' sup-mail-btn" data-uid="'+esc(uid)+'" aria-pressed="'+off+'" onclick="toggleSupportMail('+jsArg(uid)+','+jsArg(name)+')" title="'
+    +(off?'Support email is off for this account. Press to turn it back on.':'Support messages are also emailed. Press to keep them inside BlakkStone.')+'">'
+    +'<i class="ti '+(off?'ti-mail-off':'ti-mail')+'"></i> Support email: '+(off?'Off':'On')+'</button>';
+}
+async function toggleSupportMail(uid,name){
+  if(!isAdmin()||_supMailBusy||!_supMailOff)return;
+  const off=_supMailOff.has(uid);
+  if(!off&&!confirm('Turn support email OFF for '+name+'?\n\nTheir messages will not email you, and your replies will not email them. Everything stays in BlakkStone Support. They get a pop-up, and a phone alert if they have alerts on.'))return;
+  _supMailBusy=true;
+  try{
+    const {error}=off?await sb.from('support_email_off').delete().eq('user_id',uid):await sb.from('support_email_off').insert({user_id:uid});
+    if(error&&error.code!=='23505')throw error;
+    if(off)_supMailOff.delete(uid);else _supMailOff.add(uid);
+    toast(off?'Support email is on again for '+name:'Support email is off for '+name,'ok');
+    document.querySelectorAll('.sup-mail-btn').forEach(b=>{if(b.dataset.uid===uid)b.outerHTML=supMailBtn(uid,name,b.classList.contains('sm')?'sm':'');});
+    ixRenderRows();ixRenderConv();
+  }catch(e){console.error('Support email switch:',e);toast('Could not change it: '+(e.message||'please try again.'),'err');}
+  finally{_supMailBusy=false;}
+}
 function ixActive(){return _ix.convs.find(c=>c.id===_ix.active)||null;}
 function ixFmtTime(d){return new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});}
 function ixAgo(d){
@@ -21107,7 +21145,8 @@ async function ixLoad(){
     const [mr,cr,pr]=await Promise.all([
       sb.from('messages').select('*').order('created_at',{ascending:false}).limit(600),
       sb.from('support_conversations').select('*').order('last_message_at',{ascending:false}).limit(300),
-      sb.from('profiles').select('id,artist_name,full_name,email,account_id,plan,created_at')
+      sb.from('profiles').select('id,artist_name,full_name,email,account_id,plan,created_at'),
+      loadSupportMailOff()
     ]);
     if(mr.error)throw mr.error;
     _ix.legacy=!!cr.error;
@@ -21191,6 +21230,7 @@ function ixRenderRows(){
       +'<div class="ix-sj">'+esc(c.subject||'(no subject)')+'</div>'
       +'<div class="ix-pv">'+esc(pv)+'</div>'
       +'<div class="ix-r3"><span class="ix-pill" data-s="'+esc(c.status)+'">'+esc(ixStatusText(c.status))+'</span><span class="ix-pill topic">'+esc(IX_TOPIC_LABEL[c.topic]||'General')+'</span>'
+      +(supMailIsOff(c.user_id||c.prof?.id)?'<span class="ix-pill nomail" title="Support email is off"><i class="ti ti-mail-off"></i></span>':'')
       +(c.rating?'<span class="ix-pill rate" title="Artist rating"><i class="ti ti-thumb-'+(c.rating>0?'up':'down')+'"></i></span>':'')+'</div>'
     +'</button>';
   }).join('');
@@ -21272,6 +21312,7 @@ function ixRenderConv(){
     +'<div class="ix-head-s">'+esc(c.email||'')+' · '+esc(c.subject||'(no subject)')+'</div></div>'
     +'<span class="ix-pill topic">'+esc(IX_TOPIC_LABEL[c.topic]||'General')+'</span><span class="ix-pill" data-s="'+esc(c.status)+'">'+esc(ixStatusText(c.status))+'</span>'
     +'<button type="button" class="ax-btn sm" id="ix-ctx-btn" aria-expanded="'+_ix.ctxOpen+'" onclick="ixToggleCtx()"><i class="ti ti-user-circle"></i> Artist</button>'
+    +supMailBtn(uid,c.name,'sm')
     +(dis?'':(c.status==='solved'
       ?'<button type="button" class="ax-btn sm" id="ix-status-btn" onclick="ixSetConvStatus(\'open\')"><i class="ti ti-rotate"></i> Reopen</button>'
       :'<button type="button" class="ax-btn sm" id="ix-status-btn" onclick="ixSetConvStatus(\'solved\')"><i class="ti ti-circle-check"></i> Mark solved</button>'))
@@ -21284,7 +21325,7 @@ function ixRenderConv(){
   $('ix-composer').classList.toggle('note',note);
   $('ix-mode-reply').setAttribute('aria-selected',String(!note));$('ix-mode-note').setAttribute('aria-selected',String(note));
   $('ix-mode-note').style.display=dis?'none':'';
-  $('ix-modehint').textContent=note?'Only you and your team see this. The artist never does.':'The artist gets this by email and in their chat.';
+  $('ix-modehint').textContent=note?'Only you and your team see this. The artist never does.':(supMailIsOff(uid)?'Stays in their chat. No email is sent.':'The artist gets this by email and in their chat.');
   $('ix-body').placeholder=note?'Write a private note…':'Write a reply…';
   $('ix-send-t').textContent=note?'Save note':'Send reply';
   $('ix-attach-btn').style.display=note?'none':'';
@@ -21441,8 +21482,8 @@ async function ixSend(){
     }
     if(error)throw error;
     bodyEl.value='';ixClearFile();
-    toast('Reply sent','ok');
-    notifyArtistEmail('admin_reply',{subject,body:text,conversationId:c.legacy?null:c.id},to);
+    toast(supMailIsOff(c.user_id||c.prof?.id)?'Reply sent in BlakkStone (no email)':'Reply sent','ok');
+    if(!supMailIsOff(c.user_id||c.prof?.id))notifyArtistEmail('admin_reply',{subject,body:text,conversationId:c.legacy?null:c.id},to);
     await loadAdminMessages();
     const el=document.getElementById('ix-thread');if(el)el.scrollTop=el.scrollHeight;
   }catch(e){console.error('Send reply error:',e);toast('Could not send: '+(e.message||'please try again.'),'err');}
@@ -21571,8 +21612,8 @@ async function sendAdminMessage(){
       if(convId){try{await sb.from('support_conversations').delete().eq('id',convId);}catch(_){}}
       throw error;
     }
-    document.getElementById('msg-to').value='';document.getElementById('msg-body').value='';clearAdminAttachment();toast('Message sent','ok');
-    notifyArtistEmail('admin_reply',{subject,body,conversationId:convId},to);
+    document.getElementById('msg-to').value='';document.getElementById('msg-body').value='';clearAdminAttachment();toast(supMailIsOff(target?.id)?'Message sent in BlakkStone (no email)':'Message sent','ok');
+    if(!supMailIsOff(target?.id))notifyArtistEmail('admin_reply',{subject,body,conversationId:convId},to);
     await loadAdminMessages();
     if(convId)ixOpen(convId);
   }catch(e){console.error('Send admin message error:',e);toast('Could not send: '+(e.message||'please try again.'),'err');}
@@ -21838,10 +21879,14 @@ async function supLoad(quiet){
     const email=supOwnerEmail();
     const emEl=document.getElementById('support-my-email');if(emEl)emEl.textContent=email||'your account email';
     try{
-      const [mr,cr]=await Promise.all([
+      const [mr,cr,off]=await Promise.all([
         sb.from('messages').select('*').or('to_email.eq.'+email+',from_email.eq.'+email).order('created_at',{ascending:false}).limit(300),
-        sb.from('support_conversations').select('*').eq('user_id',activeAccountId()).order('last_message_at',{ascending:false}).limit(60)
+        sb.from('support_conversations').select('*').eq('user_id',activeAccountId()).order('last_message_at',{ascending:false}).limit(60),
+        // only changes a line of wording, so a failure here must not stop the chat
+        Promise.resolve(sb.from('support_email_off').select('user_id').eq('user_id',activeAccountId())).catch(()=>null)
       ]);
+      _sup.noMail=!!(off&&!off.error&&off.data&&off.data.length);
+      const hello=document.getElementById('sup-hello-s');if(hello)hello.textContent='Pick a topic and write to us. We reply here'+(_sup.noMail?'.':' and by email.');
       if(mr.error)throw mr.error;
       _sup.legacy=!!cr.error;
       const all=(mr.data||[]);
@@ -22073,7 +22118,7 @@ function supRender(){
   $('sup-list-btn').style.display=listMode?'none':'inline-flex';
   $('sup-menu-btn').style.display=(!listMode&&c)?'inline-flex':'none';
   $('sup-title').textContent=listMode?'Conversations':(isNew?'New conversation':(c.subject||supTopic(c.topic).l));
-  $('sup-sub').textContent=listMode?(_sup.convs.length+' conversation'+(_sup.convs.length===1?'':'s')):(isNew?'We reply here and by email':supStatusText(c)+' · '+supTopic(c.topic).l);
+  $('sup-sub').textContent=listMode?(_sup.convs.length+' conversation'+(_sup.convs.length===1?'':'s')):(isNew?(_sup.noMail?'We reply here':'We reply here and by email'):supStatusText(c)+' · '+supTopic(c.topic).l);
   const ms=$('sup-menu-solve');if(ms)ms.style.display=(c&&!c.legacy&&c.status!=='solved'&&!viewer)?'flex':'none';
   // body
   $('sup-empty').style.display=(!listMode&&isNew)?'block':'none';
@@ -22216,7 +22261,8 @@ async function sendSupportMessage(){
     if(convId)_sup.active=convId;
     else _sup.active='legacy-'+supHash(normalizeSubjectKey(mailSubject));
     _sup.view='chat';
-    notifyAdminEmail('support_message',{subject:mailSubject,body:body||'(attachment)',email:user?.email,topic,conversationId:convId});
+    const mail={subject:mailSubject,body:body||'(attachment)',email:user?.email,topic,conversationId:convId};
+    supMailOffFor(activeAccountId()).then(off=>{if(!off)notifyAdminEmail('support_message',mail);});
     await supLoad(true);
     supScrollBottom();
   }catch(e){
@@ -23527,12 +23573,15 @@ async function maybeShowUserNotice(){
     const due=data.filter(x=>x.shows<x.max_shows&&(!x.expires_at||new Date(x.expires_at)>new Date())&&!sessionStorage.getItem('blk_notice_'+x.id));
     // a notice about phone alerts gets a one-tap button, and is skipped on a device that already has them on
     const alerts=due.some(x=>x.action==='alerts')&&pushAllowedHere()?await pushState():'';
-    const n=due.find(x=>!(x.action==='alerts'&&alerts==='on'));
+    const n=due.find(x=>!(x.action==='alerts'&&alerts==='on')&&!(x.action==='support'&&supIsOpen()));
     if(!n)return;
     if(box.classList.contains('open')||document.getElementById('tc-overlay')?.classList.contains('open'))return;
     sessionStorage.setItem('blk_notice_'+n.id,'1');
-    const offer=n.action==='alerts'&&alerts==='off';
-    document.getElementById('un-act').style.display=offer?'':'none';
+    const reply=n.action==='support';
+    const offer=reply||(n.action==='alerts'&&alerts==='off');
+    const act=document.getElementById('un-act');act.style.display=offer?'':'none';
+    act.innerHTML=reply?'<i class="ti ti-message-circle"></i> Open Support':'<i class="ti ti-bell"></i> Turn on alerts';
+    act.onclick=reply?()=>{closeUserNotice();openSupportChat();}:()=>{closeUserNotice();pushEnable();};
     const ok=document.getElementById('un-ok');ok.textContent=offer?'Not now':'Got it';ok.className=offer?'btn adm-btn-sec':'btn btn-gold';
     document.getElementById('un-h').textContent=n.title;
     document.getElementById('un-body').textContent=n.body;
