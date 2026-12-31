@@ -4077,7 +4077,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
         </nav>
       </div>
       <div class="lp-foot-base">
-        <p>© 2026 Blakkstone Distribution. All rights reserved.</p>
+        <p>© <span class="this-year">2026</span> Blakkstone Distribution. All rights reserved.</p>
         <p>Payments by Paystack.</p>
       </div>
     </div>
@@ -19236,7 +19236,7 @@ const frnStepName=n=>n>=6?FRN_STEPS[5]:'step '+n+', '+FRN_STEPS[n-1];
 function frnStuckHtml(r){
   if(!frnStuck)return '';
   const x=frnStuck[r.id];
-  if(!x)return '<div class="frn-stuck">Has not opened Submit since we started recording (31 Dec).</div>';
+  if(!x)return '<div class="frn-stuck">Has not opened Submit since we started recording (31 Dec 2026).</div>';
   const when=new Date(x.updated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
   return '<div class="frn-stuck">Furthest: <b>'+esc(frnStepName(x.furthest))+'</b> · last there '+esc(when)
     +(x.problem?'<br><span class="bad">Last error they saw'+(x.problem_step?' (step '+x.problem_step+')':'')+': '+esc(x.problem)+'</span>':'')+'</div>';
@@ -23607,6 +23607,8 @@ function closeVerifyPayment(){const o=document.getElementById('vp-overlay');if(o
 // TERMS_VERSION changes whenever the Terms or Privacy Policy change in a way people should accept again. People whose account
 // is older than TERMS_NOTICE_FROM are asked once; newer accounts agreed on the sign-up page, so it is just recorded for them.
 // Remembered in this browser and on the account itself (Supabase Auth user metadata, so it needs no database change).
+// The footer's © year follows the calendar.
+document.querySelectorAll('.this-year').forEach(el=>{el.textContent=new Date().getFullYear();});
 const TERMS_VERSION='2026-12-03';
 const TERMS_NOTICE_FROM='2026-12-04T00:00:00Z';
 function termsKey(uid){return 'blk_terms_'+uid+'_'+TERMS_VERSION;}
