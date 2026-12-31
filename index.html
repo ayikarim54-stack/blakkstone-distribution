@@ -4096,7 +4096,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
             <div class="au-field"><label for="fn">First name</label><input id="fn" type="text" placeholder="Kwame" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('ln').focus()"></div>
             <div class="au-field"><label for="ln">Last name</label><input id="ln" type="text" placeholder="Mensah" autocomplete="family-name" autocapitalize="words" spellcheck="false" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('an').focus()"></div>
           </div>
-          <div class="au-field"><label for="an">Artist name</label><input id="an" type="text" placeholder="Your artist name" autocomplete="off" autocapitalize="words" enterkeyhint="next" onkeydown="if(event.key==='Enter')document.getElementById('em').focus()"></div>
+          <div class="au-field"><label for="an">Artist name</label><input id="an" type="text" placeholder="Your artist name" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-describedby="an-fixed" onkeydown="if(event.key==='Enter')document.getElementById('em').focus()"><p id="an-fixed" style="margin:6px 0 0;font-size:12px;line-height:1.5;opacity:.65">Your music comes out under this name. You can't change it later, so check the spelling.</p></div>
           <div class="au-ref" id="au-ref">
             <button type="button" class="au-link au-ref-btn" id="au-ref-btn" aria-expanded="false" aria-controls="au-ref-box" onclick="refToggleField()">Have a referral code?</button>
             <div class="au-field au-ref-box" id="au-ref-box" hidden>
@@ -5138,7 +5138,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
     <!-- MY ARTISTS (roster, Artist+/Label/admin only) -->
     <div class="page" id="page-myartists">
       <div id="myartists-list-view">
-        <div class="ph"><div><h1>My Artists</h1><p>The artist names you can release under.</p></div><div id="roster-limit-note" style="font-size:12px;color:rgba(255,255,255,.4);font-weight:600"></div></div>
+        <div class="ph"><div><h1>My Artists</h1><p>The artist names you can release under. A new name needs our approval first.</p></div><div id="roster-limit-note" style="font-size:12px;color:rgba(255,255,255,.4);font-weight:600"></div></div>
         <div id="my-artists-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem"></div>
       </div>
 
@@ -5752,7 +5752,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
           <div class="fg"><label>Last Name</label><input id="p-ln" type="text"></div>
         </div>
         <div class="fg"><label>Artist / Label Name</label><input id="p-an" type="text"></div>
-        <p id="p-an-lock-note" style="display:none;font-size:11px;color:rgba(255,255,255,.4);margin:-.75rem 0 .875rem"><i class="ti ti-lock"></i> Locked — you have releases already submitted under this name.</p>
+        <p id="p-an-lock-note" style="display:none;font-size:11px;color:rgba(255,255,255,.4);margin:-.75rem 0 .875rem"><i class="ti ti-lock"></i> Your artist name was set when you signed up. Message Support if it is wrong.</p>
         <div class="fg">
           <label>Email</label>
           <div style="display:flex;gap:8px;align-items:center">
@@ -6299,6 +6299,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
               <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-crown"></i> Admin team</h2></div>
               <div id="admin-team-list"></div>
             </section>
+            <div id="name-requests"></div>
             <div class="ax-bar">
               <input id="user-search" class="ax-in grow" type="text" placeholder="Search name, email or account ID…" aria-label="Search artists" oninput="filterUsers()">
               <div class="ax-chips" id="user-chips" role="group" aria-label="Filter artists by plan"></div>
@@ -6934,7 +6935,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
       <div class="fg"><label>Playlist Pitch — Why should a curator feature this?</label><textarea id="er-pitch-note"></textarea></div>
       <div class="fg" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="er-contentid" style="accent-color:var(--gold)"><label style="margin:0">Opt in to YouTube Content Protection</label></div>
       <div class="fg"><label>Credits & Details</label><textarea id="er-notes" style="min-height:100px" placeholder="Label, copyright, featured artist, remixer, language, explicit content, or anything else worth noting"></textarea></div>
-      <div id="er-hint" style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">Changes apply to this release only. Audio files are not changed here.</div>
+      <div id="er-hint" style="font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:1rem">Changes apply to this release only. Audio files and the artist name are not changed here.</div>
       <div class="fg" id="er-tell-wrap" style="display:none;align-items:center;gap:8px"><input type="checkbox" id="er-tell" style="accent-color:var(--gold)"><label for="er-tell" style="margin:0">Tell the artist with a popup on their dashboard</label></div>
       <div id="er-msg" role="alert" style="display:none;font-size:13px;line-height:1.6;margin-bottom:.75rem"></div>
       <button class="btn btn-gold" id="er-save-btn" style="width:100%;justify-content:center" onclick="saveReleaseEdits()"><i class="ti ti-device-floppy"></i> Save Changes</button>
@@ -13244,10 +13245,11 @@ async function loadProfileStats(){
     }
     const anInput=document.getElementById('p-an');const anNote=document.getElementById('p-an-lock-note');
     if(anInput){
-      anInput.readOnly=cnt>0;
-      anInput.style.opacity=cnt>0?'.6':'';anInput.style.cursor=cnt>0?'not-allowed':'';
+      const anLocked=artistNameLocked()||cnt>0;
+      anInput.readOnly=anLocked;
+      anInput.style.opacity=anLocked?'.6':'';anInput.style.cursor=anLocked?'not-allowed':'';
     }
-    if(anNote)anNote.style.display=cnt>0?'block':'none';
+    if(anNote)anNote.style.display=artistNameLocked()||cnt>0?'block':'none';
   }catch(e){}
   const showPointer=getRosterMax()>0;
   const ptr=document.getElementById('myartists-pointer');if(ptr)ptr.style.display=showPointer?'block':'none';
@@ -13407,11 +13409,12 @@ function renderMyArtistsGrid(counts){
     const editDeleteIcons=locked?'':'<button onclick="event.stopPropagation();startEditRosterArtist(\''+a.id+'\')" title="Edit name" style="background:rgba(255,255,255,.07);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center"><i class="ti ti-pencil" style="font-size:12px"></i></button>'
       +'<button onclick="event.stopPropagation();deleteRosterArtist(\''+a.id+'\')" title="Remove" style="background:rgba(255,255,255,.07);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center"><i class="ti ti-trash" style="font-size:12px"></i></button>';
     const shareIcon='<button onclick="event.stopPropagation();copyRosterArtistLink(\''+a.id+'\')" title="Copy public page link" style="background:rgba(255,255,255,.07);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center"><i class="ti ti-link" style="font-size:12px"></i></button>';
-    const actions='<div style="position:absolute;top:10px;right:10px;display:flex;gap:4px">'+lockIcon+shareIcon+editDeleteIcons+'</div>';
+    const waiting=a.approved===false;
+    const actions='<div style="position:absolute;top:10px;right:10px;display:flex;gap:4px">'+lockIcon+(waiting?'':shareIcon)+editDeleteIcons+'</div>';
     const nameDisplay=locked
       ?'<div id="rname-'+a.id+'" style="font-size:15px;font-weight:700;color:#fff;font-family:\'Bricolage Grotesque\',Inter,sans-serif">'+esc(a.name)+'</div>'
       :'<div id="rname-'+a.id+'"><div id="rname-view-'+a.id+'" style="font-size:15px;font-weight:700;color:#fff;font-family:\'Bricolage Grotesque\',Inter,sans-serif">'+esc(a.name)+'</div><div id="rname-edit-'+a.id+'" style="display:none"><input id="rname-input-'+a.id+'" type="text" value="'+esc(a.name)+'" onclick="event.stopPropagation()" onkeydown="if(event.key===\'Enter\')saveEditRosterArtist(\''+a.id+'\');if(event.key===\'Escape\')cancelEditRosterArtist(\''+a.id+'\')" style="width:100%;text-align:center;font-size:14px;font-weight:700;border:1px solid #D4AF37;background:#0B0B10;color:#fff;border-radius:6px;padding:4px 8px;margin-bottom:6px"><div style="display:flex;gap:4px;justify-content:center" onclick="event.stopPropagation()"><button onclick="saveEditRosterArtist(\''+a.id+'\')" class="btn btn-gold btn-sm" style="padding:3px 10px;font-size:11px">Save</button><button onclick="cancelEditRosterArtist(\''+a.id+'\')" class="btn btn-sm" style="padding:3px 10px;font-size:11px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.7)">Cancel</button></div></div></div>';
-    const lockedNote=locked?'<div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px">Locked</div>':'';
+    const lockedNote=waiting?'<div style="font-size:11px;font-weight:700;color:#fbbf24;margin-top:4px">Waiting for approval</div>':locked?'<div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px">Locked</div>':'';
     const avatarInner=a.avatar_url?'<img src="'+esc(a.avatar_url)+'" alt="'+esc(a.name)+'" style="width:100%;height:100%;border-radius:50%;object-fit:cover">':'<i class="ti ti-user" style="font-size:34px;color:#D4AF37"></i>';
     const avatar='<div style="position:relative;width:80px;height:80px;margin:0 auto 1rem">'
       +'<div style="width:80px;height:80px;border-radius:50%;background:rgba(212,175,55,.12);display:flex;align-items:center;justify-content:center;overflow:hidden">'+avatarInner+'</div>'
@@ -13440,9 +13443,9 @@ async function addRosterArtist(){
   const btn=document.getElementById('roster-add-btn');
   if(btn){btn.disabled=true;btn.innerHTML='<span class="loader"></span>';}
   try{
-    const {error}=await sb.from('roster_artists').insert({user_id:activeAccountId(),name});
+    const {data:added,error}=await sb.from('roster_artists').insert({user_id:activeAccountId(),name}).select('approved');
     if(error)throw error;
-    toast('Artist added','ok');
+    toast(added?.[0]?.approved===false?'Sent for approval. You can release under it once we approve it.':'Artist added','ok');
     await loadMyArtistsGrid();
   }catch(e){
     console.error('Add roster artist error:',e);
@@ -13647,9 +13650,10 @@ async function saveEditRosterArtist(id){
   if(newName===artist.name){cancelEditRosterArtist(id);return;}
   if(!nameOk(newName)){toast(NAME_LETTER_MSG,'err');return;}
   try{
-    const {error}=await sb.from('roster_artists').update({name:newName}).eq('id',id).eq('user_id',activeAccountId());
+    const {data:renamed,error}=await sb.from('roster_artists').update({name:newName}).eq('id',id).eq('user_id',activeAccountId()).select('approved');
     if(error)throw error;
-    toast('Artist name updated','ok');
+    if(!renamed?.length)throw new Error('Nothing was changed. Refresh and try again.');
+    toast(renamed[0].approved===false?'Sent for approval. You can release under it once we approve it.':'Artist name updated','ok');
     await loadMyArtistsGrid();
   }catch(e){
     console.error('Edit roster artist error:',e);
@@ -13716,11 +13720,14 @@ async function saveEmailPreferences(){
     }
   }
 }
+// The name given at sign-up stays. Only Blakkstone changes it (the database refuses anyone else).
+function artistNameLocked(){return !!String(profile?.artist_name||'').trim()&&!isAdmin();}
 async function saveProfile(){
   if(isTeamViewerOnly()){toast('Team members can only view this account, not edit the profile','err');return;}
   const fn=document.getElementById('p-fn').value.trim();const ln=document.getElementById('p-ln').value.trim();
-  const fullName=(fn+' '+ln).trim();const artistName=document.getElementById('p-an').value.trim();
-  if(artistName&&!nameOk(artistName)){toast(NAME_LETTER_MSG,'err');document.getElementById('p-an').focus();return;}
+  const fullName=(fn+' '+ln).trim();const locked=artistNameLocked();
+  const artistName=locked?profile.artist_name:document.getElementById('p-an').value.trim();
+  if(!locked&&artistName&&!nameOk(artistName)){toast(NAME_LETTER_MSG,'err');document.getElementById('p-an').focus();return;}
   // Re-check at save time, not just at render time — the DOM's readonly state alone isn't a real guarantee
   if(artistName!==profile?.artist_name){
     const {data:rels}=await sb.from('releases').select('id').eq('user_id',activeAccountId()).limit(1);
@@ -13731,7 +13738,7 @@ async function saveProfile(){
     }
   }
   const btn=document.getElementById('save-profile-btn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>';
-  const {error}=await sb.from('profiles').update({full_name:fullName,artist_name:artistName}).eq('id',activeAccountId());
+  const {error}=await sb.from('profiles').update(locked?{full_name:fullName}:{full_name:fullName,artist_name:artistName}).eq('id',activeAccountId());
   if(error){toast('Save failed: '+error.message,'err');}
   else{
     profile={...profile,full_name:fullName,artist_name:artistName};
@@ -14668,7 +14675,7 @@ async function sendEmailCheck(){
   btn.disabled=false;btn.innerHTML='<i class="ti ti-send"></i> Send test email';
 }
 function closeDistributionModal(){document.getElementById('distribution-overlay').classList.remove('open');}
-const ER_HINT='Changes apply to this release only. Audio files are not changed here.';
+const ER_HINT='Changes apply to this release only. Audio files and the artist name are not changed here.';
 function openEditReleaseModal(id){
   erAdminMode(false);
   const r=_releaseMap[id];
@@ -14792,6 +14799,7 @@ async function erPickArt(input){
 function closeEditReleaseModal(){document.getElementById('edit-release-overlay').classList.remove('open');}
 // ── ADMIN: correct any release, at any status, from Admin → Releases. Uses the same window as the artist's Edit Details.
 function erAdminMode(on){
+  const an=document.getElementById('er-artist');if(an){an.readOnly=!on;an.style.opacity=on?'':'.6';an.style.cursor=on?'':'not-allowed';}
   const tell=document.getElementById('er-tell-wrap');if(tell)tell.style.display=on?'flex':'none';
   const h=document.getElementById('er-hint');
   if(h)h.textContent=on?'You are editing as Blakkstone. This changes our record only, not what is already in stores. No email is sent. Audio files and the royalty split are not changed here.':ER_HINT;
@@ -16114,7 +16122,7 @@ async function duplicateReleaseAsNew(releaseId){
 
   const artistSelect=document.getElementById('r-artist-select');
   if(artistSelect&&artistSelect.style.display!=='none'&&r.artist){
-    const hasOption=Array.from(artistSelect.options).some(o=>o.value===r.artist);
+    const hasOption=Array.from(artistSelect.options).some(o=>o.value===r.artist&&!o.disabled);
     if(hasOption)artistSelect.value=r.artist;
   }
 
@@ -16516,10 +16524,10 @@ async function setupPrimaryArtistField(){
     if(select)select.style.display='none';
     if(input){
       input.style.display='';
-      input.value=profile?.artist_name||profile?.full_name||user?.email?.split('@')[0]||'';
+      input.value=profile?.artist_name||'';
       input.readOnly=true;input.style.cursor='not-allowed';input.style.opacity='.75';
     }
-    if(note)note.innerHTML='Auto-filled from your profile. Change your artist name in <a onclick="goPage(\'profile\',null)" style="color:var(--gold);cursor:pointer">Profile Settings</a>.';
+    if(note)note.innerHTML=profile?.artist_name?'This is the artist name on your account.':'Add your artist name in <a onclick="goPage(\'profile\',null)" style="color:var(--gold);cursor:pointer">Profile Settings</a> first.';
     if(badge)badge.style.display='flex';
     return;
   }
@@ -16534,16 +16542,22 @@ async function setupPrimaryArtistField(){
     const {data,error}=await sb.from('roster_artists').select('*').eq('user_id',activeAccountId()).order('created_at',{ascending:true});
     if(error)throw error;
     const roster=data||[];
-    if(!roster.length){
+    const own=String(profile?.artist_name||'').trim();
+    const key=v=>String(v||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+    const ownRow=own?roster.find(a=>key(a.name)===key(own)):null;
+    const opts=roster.map(a=>'<option value="'+esc(a.name)+'" data-rid="'+esc(a.id)+'"'+(a.approved===false?' disabled':'')+'>'+esc(a.name)+(a.approved===false?' (waiting for approval)':'')+'</option>');
+    if(own&&!ownRow)opts.unshift('<option value="'+esc(own)+'">'+esc(own)+'</option>');
+    if(!opts.length){
       if(select)select.innerHTML='<option value="">No artists yet</option>';
       if(note)note.innerHTML='You haven\'t added any artist names yet. Add one in <a onclick="goPage(\'myartists\',null)" style="color:var(--gold);cursor:pointer">My Artists</a> before submitting.';
       return;
     }
     if(select){
-      select.innerHTML=roster.map(a=>'<option value="'+esc(a.name)+'" data-rid="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');
-      select.value=roster[0].name;
+      select.innerHTML=opts.join('');
+      const first=ownRow?ownRow.name:own||(roster.find(a=>a.approved!==false)||{}).name||'';
+      select.value=first;
     }
-    if(note)note.innerHTML='Choose which of your roster artists this release is under. Manage your roster in <a onclick="goPage(\'myartists\',null)" style="color:var(--gold);cursor:pointer">My Artists</a>.';
+    if(note)note.innerHTML='Choose the artist name for this release. A new name needs our approval first. Manage names in <a onclick="goPage(\'myartists\',null)" style="color:var(--gold);cursor:pointer">My Artists</a>.';
   }catch(e){
     console.error('Roster fetch error (wizard):',e);
     if(select)select.innerHTML='<option value="">Could not load roster</option>';
@@ -17860,7 +17874,7 @@ async function restoreWizardState(state){
     await setupPrimaryArtistField();
     const artistSelect=document.getElementById('r-artist-select');
     if(artistSelect){
-      const hasOption=Array.from(artistSelect.options).some(o=>o.value===state.artist);
+      const hasOption=Array.from(artistSelect.options).some(o=>o.value===state.artist&&!o.disabled);
       if(hasOption)artistSelect.value=state.artist;
     }
   }
@@ -18965,6 +18979,7 @@ async function loadAdminActionQueue(){
     const goingLive=(releases||[]).filter(r=>axRelDue(r)==='soon');
     const {count:faults}=await Promise.resolve(sb.from('site_errors').select('id',{count:'exact',head:true}).is('fixed_at',null)).catch(()=>({count:0}));
     axBadge('err-alert',faults||0);
+    const {count:nameReqs}=await Promise.resolve(sb.from('roster_artists').select('id',{count:'exact',head:true}).eq('approved',false)).catch(()=>({count:0}));
     let bkDue=0,bkSub='';
     if(user?.email===ADMIN_EMAIL){
       try{
@@ -18983,6 +18998,7 @@ async function loadAdminActionQueue(){
       {label:'Takedown requests',sub:'Releases to pull from the stores',count:(takedowns||[]).length,tab:'notifications',icon:'ti-broadcast-off',tone:'warn'},
       {label:'Renewals due in 14 days',sub:'Plans that end soon',count:(renewals||[]).length,tab:'subs',icon:'ti-calendar-due',tone:'warn'},
       {label:'Live releases missing an ISRC',sub:'Add the code to each track',count:missingIsrc.length,tab:'releases',icon:'ti-barcode',tone:'violet'},
+      {label:'Artist names to approve',sub:'Artists who want to use another name',count:nameReqs||0,tab:'users',icon:'ti-user-plus',tone:'warn'},
       {label:'Back up your records',sub:bkSub,count:bkDue,tab:'backup',icon:'ti-download',tone:'warn'}
     ];
     const total=items.filter(i=>!i.info).reduce((a,i)=>a+i.count,0);   // 'going live' is good news, so it never stops the 'all caught up' message
@@ -20389,7 +20405,36 @@ async function loadAdminUsers(){
   allUsersCache=data;
   renderAdminUsersTable(data);
   loadBlockedNames();
+  loadNameRequests();
   loadAdminTeam();
+}
+// Extra artist names that artists asked for. They cannot release under one until it is approved here.
+let _nameReqs=[];
+async function loadNameRequests(){
+  const box=document.getElementById('name-requests');if(!box)return;
+  const {data,error}=await sb.from('roster_artists').select('id,user_id,name').eq('approved',false).order('created_at',{ascending:true});
+  _nameReqs=(!error&&data)||[];
+  if(!_nameReqs.length){box.innerHTML='';return;}
+  const who=id=>(allUsersCache||[]).find(p=>p.id===id)||{};
+  box.innerHTML='<section class="ax-card" style="margin-bottom:18px"><div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-user-plus"></i> Artist names waiting for your OK</h2></div>'
+    +_nameReqs.map(r=>{const p=who(r.user_id);return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0"><span style="flex:1;min-width:180px"><b>'+esc(r.name)+'</b><br><small class="ax-sm">asked by '+esc(p.artist_name||p.full_name||'an artist')+' '+esc(p.email||'')+'</small></span>'
+    +'<span style="display:flex;gap:8px"><button type="button" class="ax-btn sm" onclick="decideArtistName('+jsArg(r.id)+',true)">Approve</button>'
+    +'<button type="button" class="ax-btn sm danger" onclick="decideArtistName('+jsArg(r.id)+',false)">Decline</button></span></div>';}).join('')+'</section>';
+}
+async function decideArtistName(id,ok){
+  if(!isAdmin())return;
+  const r=_nameReqs.find(x=>x.id===id);if(!r)return;
+  if(!confirm(ok?'Let this account release under "'+r.name+'"?':'Decline "'+r.name+'"? It is removed from their artists.'))return;
+  const t=sb.from('roster_artists');
+  const {data,error}=await (ok?t.update({approved:true}):t.delete()).eq('id',id).select('id');
+  if(error||!data||!data.length){toast('Could not '+(ok?'approve':'decline')+' this name. Refresh and try again.','err');return;}
+  try{
+    const {error:nErr}=await sb.from('user_notices').insert({user_id:r.user_id,title:ok?'Artist name approved':'Artist name not approved',
+      body:ok?'You can now release music as "'+r.name+'".':'We could not approve the artist name "'+r.name+'". Message Support if you have questions.',max_shows:1});
+    if(nErr)throw nErr;
+    toast(ok?'Approved. They will see a popup.':'Declined. They will see a popup.','ok');
+  }catch(e){console.warn('name popup:',e);toast((ok?'Approved':'Declined')+', but the popup could not be sent.','err');}
+  loadNameRequests();
 }
 async function loadAdminTeam(){
   const wrap=document.getElementById('admin-team-list');if(!wrap)return;
