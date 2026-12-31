@@ -3613,10 +3613,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 #sj-who a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .sj-whead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:#fff}
 .sj-whead .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}
-.frn-list{margin:0 0 14px;display:grid;gap:8px}
+.frn-list{margin:0 0 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .frn-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.02)}
 .frn-row .who{flex:1 1 200px;min-width:0}.frn-row .who b{display:block;font-size:14px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.frn-row .who span{font-size:12px;color:rgba(255,255,255,.5)}
+.frn-row .who span{font-size:12px;color:rgba(255,255,255,.5);overflow-wrap:anywhere}
 .frn-row .meta{font-size:12.5px;color:rgba(255,255,255,.6)}.frn-row .meta i{font-style:normal;color:#fbbf24}
 .frn-row .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}.frn-row .btn.arm{background:rgba(212,175,55,.18);border-color:var(--gold);color:var(--gold)}
 .frn-row .meta i.bad{color:#F87171}
@@ -6143,6 +6143,12 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
               <div id="sj-who" aria-live="polite"></div>
               <p class="ur-last" id="sj-note">Checkout visits have only been recorded since 7 December 2026. Someone who opened checkout before then and did not pay is not counted at that step.</p>
               <div class="ur-msg" id="sj-msg" role="status"></div>
+            </section>
+            <section class="ax-card ax-gap ur-card" id="uc-card" aria-labelledby="uc-t" style="margin-top:18px">
+              <div class="ax-card-h"><h2 class="ax-card-t" id="uc-t"><i class="ti ti-mail-question"></i> Stuck at confirming email</h2></div>
+              <p class="ur-lead">These people signed up but have not tapped the link in their email, so they cannot log in. Sending again gives them a fresh link and uses one email. Ask them to check spam and to open only the newest email.</p>
+              <div class="frn-list" id="uc-list" aria-live="polite"></div>
+              <div class="ur-msg" id="uc-msg" role="status"></div>
             </section>
             <section class="ax-card ax-gap ur-card" id="ur-card" aria-labelledby="ur-t" style="margin-top:18px">
               <div class="ax-card-h">
@@ -19707,6 +19713,55 @@ function showUnsubscribe(tok,kind){
     }
   };
 }
+// ---- Stuck at confirming email: who has not tapped the link yet, and a way to send it again ----
+let ucRows=null,ucArmed='',ucArmTimer=null,ucBusy=false;
+const ucSent={};   // ids sent from this screen, so the same person is not emailed twice by accident
+function ucMsg(t,bad){const m=document.getElementById('uc-msg');if(m){m.textContent=t||'';m.className='ur-msg'+(bad?' bad':'');}}
+async function ucFetch(){
+  const {data,error}=await sb.rpc('blk_unconfirmed_signups');
+  if(error)throw error;
+  return Array.isArray(data)?data:[];
+}
+async function loadUnconfirmed(){
+  const box=document.getElementById('uc-list');if(!box)return;
+  try{ucRows=await ucFetch();ucRender();}
+  catch(e){console.warn('Unconfirmed signups:',e);ucRows=null;box.innerHTML='';ucMsg('Could not load this list. Refresh to try again.',true);}
+}
+function ucRender(){
+  const box=document.getElementById('uc-list');if(!box||!ucRows)return;
+  if(!ucRows.length){box.innerHTML='<div class="frn-empty">Everyone who signed up has confirmed their email.</div>';return;}
+  const day=d=>d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}):'unknown';
+  box.innerHTML=ucRows.map(r=>{
+    const sent=!!ucSent[r.id],armed=ucArmed===r.id;
+    return '<div class="frn-row"><div class="who"><b>'+esc(r.name||r.email)+'</b>'+(r.name?'<span>'+esc(r.email)+'</span>':'')+'</div>'
+      +'<div class="meta">Signed up '+esc(day(r.created_at))+' · last email '+esc(day(r.sent_at))+'</div>'
+      +'<button type="button" class="btn btn-ghost btn-sm'+(armed?' arm':'')+'" onclick="ucSend('+jsArg(r.id)+')"'+(sent?' disabled':'')+'>'+(sent?'Sent':armed?'Tap again to send':'Send again')+'</button></div>';
+  }).join('');
+}
+async function ucSend(id){
+  const row=(ucRows||[]).find(x=>x.id===id);if(!row||ucBusy||ucSent[id])return;
+  if(ucArmed!==id){
+    ucArmed=id;ucRender();
+    clearTimeout(ucArmTimer);ucArmTimer=setTimeout(()=>{ucArmed='';ucRender();},6000);
+    return;
+  }
+  clearTimeout(ucArmTimer);ucArmed='';ucBusy=true;ucMsg('Sending…');
+  try{
+    // they may have confirmed since the list was drawn: don't claim to send what will not go
+    ucRows=await ucFetch();
+    if(!ucRows.some(x=>x.id===id)){ucRender();ucMsg(row.email+' has just confirmed, so nothing was sent.');return;}
+    const {error}=await sb.auth.resend({type:'signup',email:row.email,options:{emailRedirectTo:'https://blakkstonemusic.com'}});
+    if(error)throw error;
+    ucSent[id]=true;
+    try{ucRows=await ucFetch();}catch(e){}
+    ucRender();ucMsg('Sent again to '+row.email+'. Ask them to check spam too.');
+  }catch(e){
+    console.error('Resend for signup:',e);
+    const m=String(e&&e.message||''),wait=m.match(/after (\d+) seconds?/i);
+    ucRender();ucMsg(wait?'Please wait '+wait[1]+' seconds, then try again.':/rate limit/i.test(m)?'Too many emails just now. Try again in an hour.':'Could not send it. Please try again.',true);
+  }finally{ucBusy=false;}
+}
+
 // ---- Signup journey: how far new artists get, and who stopped where (b149) ----
 const SJ_STEPS=[
   ['Signed up','have not confirmed their email'],
@@ -19775,6 +19830,7 @@ async function sjCopy(){
 }
 async function loadAdminDashboard(){
   loadSignupJourney();
+  loadUnconfirmed();
   loadUpgradeReminders();
   loadFirstRelease();
   loadMonthlyUpdate();
