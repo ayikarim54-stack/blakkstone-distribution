@@ -16969,7 +16969,7 @@ async function addTrack(file){
   }catch(e){}
   // Auto-fill title from first track
   if(wizTracks.length===1){
-    const titleEl=document.getElementById('r-title');if(titleEl&&!titleEl.value) titleEl.value=cleanName;
+    const titleEl=document.getElementById('r-title');if(titleEl&&!titleEl.value) titleEl.value=track.name;
   }
   updateArtPreviewTitle();
   // Upload to Supabase Storage immediately so draft can reference it
