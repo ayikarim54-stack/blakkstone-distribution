@@ -2637,6 +2637,8 @@ html:has(#page-submit.active){scroll-padding-top:calc(var(--wz-nav-h) + var(--wz
 .htr-foot{margin:14px 0 0;font-size:12.5px;line-height:1.6;color:rgba(255,255,255,.55)}
 .htr-link{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--gold);text-decoration:underline;cursor:pointer}
 .htr-go{margin-top:14px}
+.htr-pre{margin-top:2rem;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 14px}
+.htr-pre h3{margin:0 0 14px;font-size:15px;font-weight:800;color:#fff}
 .wz{position:relative;display:flex;flex-direction:column;color:#fff;overflow-x:clip;min-height:calc(100vh - var(--wz-nav-h) - var(--wz-mnav))}
 @supports (height:100dvh){.wz{min-height:calc(100dvh - var(--wz-nav-h) - var(--wz-mnav))}}
 .wz [hidden]{display:none!important}
@@ -4792,6 +4794,10 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
         <h2 style="font-size:20px;font-weight:800;color:#fff;margin-bottom:.75rem">Ready to release your music?</h2>
         <p style="font-size:14px;color:rgba(255,255,255,.5);line-height:1.7;margin-bottom:1.5rem">Distributing to 150+ stores worldwide needs an active plan. Pick one starting at <span data-usd-price="14" data-trim>$14</span>/year — unlimited releases, no per-release fees.</p>
         <button class="btn btn-gold" onclick="goPage('upgrade',null)">View Plans</button>
+        <section class="htr-pre" aria-labelledby="pw-htr-h">
+          <h3 id="pw-htr-h">How releasing works</h3>
+          <ol class="htr-list" id="pw-htr-list"></ol>
+        </section>
       </div>
       <!-- BLOCKED: TEAM MEMBER (VIEW-ONLY) -->
       <div id="submit-blocked-team" style="display:none;max-width:520px;margin:4rem auto;text-align:center;padding:0 1.5rem">
@@ -14302,7 +14308,7 @@ function showLegalPage(page){
 }
 // ── FAQ PAGE (/?faq) ──
 // Answers only state what the app really does; keep them in step with the pricing, payouts and release rules.
-// How to release a song. One list, shown on the Submit page, in Support's quick answers and in the FAQ: keep it true to
+// How to release a song. One list, shown on the Submit page (and its choose-a-plan screen), in Support's quick answers and in the FAQ: keep it true to
 // what the five Submit steps actually ask for.
 const RELEASE_STEPS=[
   ['Upload your music','Add your audio. WAV, FLAC or AIFF is best, and MP3 is accepted. One file makes a single; several make an EP or album.'],
@@ -14313,7 +14319,7 @@ const RELEASE_STEPS=[
 ];
 (function(){
   const full=RELEASE_STEPS.map(([t,x])=>'<li><b>'+t+'</b><span>'+x+'</span></li>').join('');
-  ['htr-list','sup-htr-list'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=full;});
+  ['htr-list','sup-htr-list','pw-htr-list'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=full;});
 })();
 const FAQ_GROUPS=[
   ['start','Getting started',[
