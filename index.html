@@ -3604,6 +3604,10 @@ body:has(#page-submit.active) .toast{bottom:calc(var(--wz-mnav) + var(--wz-bar-h
 .frn-row .btn{min-height:40px;color:#fff;border-color:rgba(255,255,255,.4)}.frn-row .btn.arm{background:rgba(212,175,55,.18);border-color:var(--gold);color:var(--gold)}
 .frn-row .meta i.bad{color:#F87171}
 .frn-empty{font-size:13px;color:rgba(255,255,255,.5);padding:6px 2px}
+.frn-stuck{flex:1 1 100%;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.65);overflow-wrap:anywhere}.frn-stuck b{color:var(--gold);font-weight:700}.frn-stuck .bad{color:#FCA5A5}
+.frn-btns{display:flex;gap:8px;flex-wrap:wrap}
+.frn-pop{flex:1 1 100%;display:grid;gap:8px}.frn-pop label{font-size:12px;color:rgba(255,255,255,.6)}
+.frn-pop textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;line-height:1.5;color:#fff;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 12px;resize:vertical}
 .ur-res{margin-top:-4px}.ur-last{margin:0 0 14px;font-size:13px;color:rgba(255,255,255,.6)}.ur-last.bad{color:#fbbf24}
 @media(max-width:560px){.ur-stats{grid-template-columns:1fr}}
 /* ── ADMIN LOOK (b140): stone surfaces lit with gold, Bricolage for headings and figures ── */
@@ -16209,6 +16213,21 @@ function wzScrollTop(instant){
   const reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   window.scrollTo({top:0,behavior:(instant||reduce)?'auto':'smooth'});
 }
+// Remembers the furthest Submit step an account reached and the last message that stopped them, so the team can help a
+// paid artist who has not released yet (Admin > Overview > First release nudges). Never gets in the way of submitting.
+let _spLast='';
+function spNote(step,problem){
+  try{
+    if(!user||!profile||isAdmin()||isTeamViewerOnly()||sessionStorage.getItem('_adminOriginalSession')||!wzOnSubmitPage())return;
+    if(document.getElementById('submit-wizard-body')?.style.display==='none')return;
+    const s=step||wizStep;
+    const msg=problem?String(problem).replace(/"[^"]*"/g,'"…"').slice(0,160):null;
+    const key=user.id+'|'+s+'|'+(msg||'');
+    if(key===_spLast)return;
+    _spLast=key;
+    Promise.resolve(sb.rpc('blk_submit_step',{p_step:s,p_problem:msg})).catch(()=>{});
+  }catch(e){}
+}
 function wzUpdateChrome(){
   const step=wizStep;
   const back=document.getElementById('wz-back');if(back)back.hidden=(step===1);
@@ -16221,6 +16240,7 @@ function wzUpdateChrome(){
 function wzShowStep(step,opts){
   opts=opts||{};
   wizStep=step;
+  spNote(step);
   document.querySelectorAll('.wizard-panel').forEach(p=>p.classList.remove('active'));
   const panel=document.getElementById('wpanel-'+step);
   if(panel)panel.classList.add('active');
@@ -16636,6 +16656,7 @@ function wizShowErrors(step, errors, opts){
   }).join('');
   banner.classList.add('show');
   if(!opts.noScroll)banner.scrollIntoView({behavior:'smooth', block:'start'});
+  spNote(step,errors.map(e=>e.label).slice(0,3).join(', '));
 
   // Highlight individual fields
   errors.forEach(e=>{
@@ -17492,6 +17513,7 @@ const WZ_ART_HOW={
 function wzArtErr(msg,kind){
   const el=document.getElementById('art-err');if(!el)return;
   if(!msg){el.textContent='';el.hidden=true;return;}
+  spNote(0,'Cover art: '+msg);
   const how=WZ_ART_HOW[kind];
   el.innerHTML='<div>'+esc(msg)+'</div>'+(how?'<details class="wz-art-how"><summary>How to fix this</summary><ol>'+how.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></details>':'');
   el.hidden=false;
@@ -18146,6 +18168,7 @@ async function checkReleaseLimit(){
 }
 async function submitRelease(){
   if(isTeamViewerOnly()){toast('Team members can only view this account, not submit releases','err');return;}
+  spNote(6);   // they pressed Submit: recorded even if a check below stops it
   // Re-validate all steps before final submit
   const step1Errors=validateStep(1);
   const step2Errors=validateStep(2);
@@ -18410,6 +18433,7 @@ function fileChosen(input,zoneId,labelId){
 // wording that only a fault in the site produces (not "please fill in this field" or a dropped connection)
 const FAULT_WORDS=/violates|row-level security|is not defined|is not a function|cannot read|cannot access|undefined is not|null value in column|duplicate key|permission denied|does not exist|schema cache|syntax error|invalid input|unexpected token|internal server error|non-2xx|upload failed \(\d+\)|mime type|bucket not found|\bjwt\b/i;
 function toast(msg,type,ms){
+  if(type==='err')spNote(0,msg);
   if(type==='err'&&window.blkReport&&FAULT_WORDS.test(String(msg)))window.blkReport('shown',String(msg).replace(/^"[^"]*"/,'"a file"'),'');
   const t=document.getElementById('toast');
   t.textContent=msg;t.className='toast'+(type==='ok'?' ok':type==='err'?' err':'');
@@ -19178,6 +19202,7 @@ async function loadFirstRelease(force,keepMsg){
     const r=await sb.functions.invoke('first-release-nudges',{body:{list:1}});
     if(r.error||!r.data||!r.data.ok){document.getElementById('frn-list').innerHTML='<div class="frn-empty">Could not load the list.</div>';frnMsg('Could not load the list. Is the first-release-nudges function deployed?',true);return;}
     frnRows=r.data.rows||[];
+    await frnLoadStuck();
     document.getElementById('frn-count').textContent=frnRows.length;
     document.getElementById('frn-due').textContent=r.data.dueAuto;
     frnRender();
@@ -19192,15 +19217,71 @@ function frnLastRun(row){
   el.textContent=r.ok===false?'Last run ('+when+') could not finish: '+(r.error||'unknown error')+'. It tries again tomorrow.'
     :'Last run ('+when+'): '+r.sent+' sent'+(r.failed?', '+r.failed+' could not be sent':'')+(r.skipped?', '+r.skipped+' skipped':'')+'.';
 }
+// Where each of them got to on Submit, and any pop-up already waiting. If this cannot be read the list still shows.
+let frnStuck=null,frnPops={},frnOpen='';
+const FRN_STEPS=['Upload','Details','Schedule','Stores','Review','Pressed Submit'];
+async function frnLoadStuck(){
+  frnStuck=null;frnPops={};
+  const ids=frnRows.map(r=>r.id);if(!ids.length)return;
+  try{
+    const [a,b]=await Promise.all([
+      sb.from('submit_progress').select('user_id,step,furthest,problem,problem_step,updated_at').in('user_id',ids),
+      sb.from('user_notices').select('user_id,shows,max_shows').eq('action','submit').in('user_id',ids)
+    ]);
+    if(!a.error){frnStuck={};(a.data||[]).forEach(x=>{frnStuck[x.user_id]=x;});}
+    if(!b.error)(b.data||[]).forEach(x=>{frnPops[x.user_id]=x.shows<x.max_shows?'waiting':'seen';});
+  }catch(e){console.warn('Submit progress:',e);}
+}
+const frnStepName=n=>n>=6?FRN_STEPS[5]:'step '+n+', '+FRN_STEPS[n-1];
+function frnStuckHtml(r){
+  if(!frnStuck)return '';
+  const x=frnStuck[r.id];
+  if(!x)return '<div class="frn-stuck">Has not opened Submit since we started recording (31 Dec).</div>';
+  const when=new Date(x.updated_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+  return '<div class="frn-stuck">Furthest: <b>'+esc(frnStepName(x.furthest))+'</b> · last there '+esc(when)
+    +(x.problem?'<br><span class="bad">Last error they saw'+(x.problem_step?' (step '+x.problem_step+')':'')+': '+esc(x.problem)+'</span>':'')+'</div>';
+}
+// A first draft of the pop-up, matched to where they stopped. You can change it before sending.
+function frnSuggest(r){
+  const x=frnStuck&&frnStuck[r.id];
+  const hi='Hi '+r.name+', ';
+  if(!x)return hi+'your plan is active and ready. Tap below to start your first release. If anything is unclear, message Support and we will help.';
+  if(x.furthest>=6)return hi+'it looks like your release did not go through. Please try again, and message Support if it stops you.';
+  return hi+'you got to '+frnStepName(x.furthest)+' of your release. Tap below to carry on. If anything is stopping you, message Support and we will help.';
+}
+function frnPop(id){frnOpen=frnOpen===id?'':id;frnRender();if(frnOpen)document.getElementById('frn-pop-text')?.focus();}
+let frnPopBusy=false;
+async function frnPopSend(id){
+  const row=frnRows.find(x=>x.id===id),body=(document.getElementById('frn-pop-text')?.value||'').trim();
+  if(!row||frnPopBusy)return;
+  if(!body){frnMsg('Write a message first.',true);return;}
+  frnPopBusy=true;
+  try{
+    // one waiting at a time: a newer message replaces the old one
+    const del=await sb.from('user_notices').delete().eq('user_id',id).eq('action','submit');
+    if(del.error)throw del.error;
+    const {error}=await sb.from('user_notices').insert({user_id:id,title:'Finish your first release',body:body.slice(0,600),max_shows:2,action:'submit'});
+    if(error)throw error;
+    frnOpen='';frnPops[id]='waiting';frnRender();
+    frnMsg('Pop-up ready for '+row.name+'. They see it next time they open BlakkStone.');
+  }catch(e){console.error('Nudge pop-up:',e);frnMsg('Could not send the pop-up: '+(e.message||'please try again.'),true);}
+  finally{frnPopBusy=false;}
+}
 function frnRender(){
   const box=document.getElementById('frn-list');if(!box)return;
   if(!frnRows.length){box.innerHTML='<div class="frn-empty">Everyone who paid has submitted a release.</div>';return;}
+  const typed=document.getElementById('frn-pop-text')?.value,typedFor=document.getElementById('frn-pop-text')?.dataset.id;
   box.innerHTML=frnRows.map(r=>{
     const next=Math.min(3,(r.sent||0)+1);
     const done=r.sent>=3,blocked=r.optedOut;
     const meta=esc(r.plan)+' · paid '+r.days+' day'+(r.days===1?'':'s')+' ago · '+r.sent+' of 3 emails sent'+(r.hasDraft?' · <i>has a draft</i>':'')+(blocked?' · <i>unsubscribed</i>':'');
     return '<div class="frn-row"><div class="who"><b>'+esc(r.name)+'</b><span>'+esc(r.email)+'</span></div><div class="meta">'+meta+'</div>'
-      +'<button type="button" class="btn btn-ghost btn-sm" data-id="'+esc(r.id)+'" data-n="'+next+'" onclick="frnSend(this)"'+(done||blocked?' disabled':'')+'>'+(done?'All 3 sent':blocked?'Unsubscribed':'Send email '+next)+'</button></div>';
+      +frnStuckHtml(r)
+      +'<div class="frn-btns"><button type="button" class="btn btn-ghost btn-sm frn-popb" aria-expanded="'+(frnOpen===r.id)+'" onclick="frnPop('+jsArg(r.id)+')"><i class="ti ti-bell-ringing"></i> '+(frnPops[r.id]==='waiting'?'Pop-up waiting':frnPops[r.id]==='seen'?'Pop-up seen, send again':'Send pop-up')+'</button>'
+      +'<button type="button" class="btn btn-ghost btn-sm" data-id="'+esc(r.id)+'" data-n="'+next+'" onclick="frnSend(this)"'+(done||blocked?' disabled':'')+'>'+(done?'All 3 sent':blocked?'Unsubscribed':'Send email '+next)+'</button></div>'
+      +(frnOpen===r.id?'<div class="frn-pop"><label for="frn-pop-text">Pop-up to '+esc(r.name)+' (uses no email)</label><textarea id="frn-pop-text" data-id="'+esc(r.id)+'" maxlength="600" rows="4">'+esc(typedFor===r.id?typed:frnSuggest(r))+'</textarea>'
+        +'<div class="frn-btns"><button type="button" class="btn btn-gold btn-sm" onclick="frnPopSend('+jsArg(r.id)+')">Send this pop-up</button><button type="button" class="btn btn-ghost btn-sm" onclick="frnPop('+jsArg(r.id)+')">Cancel</button></div></div>':'')
+      +'</div>';
   }).join('');
 }
 // Tap twice to send: the first tap arms the button (and says what will happen), the second sends.
@@ -23573,15 +23654,15 @@ async function maybeShowUserNotice(){
     const due=data.filter(x=>x.shows<x.max_shows&&(!x.expires_at||new Date(x.expires_at)>new Date())&&!sessionStorage.getItem('blk_notice_'+x.id));
     // a notice about phone alerts gets a one-tap button, and is skipped on a device that already has them on
     const alerts=due.some(x=>x.action==='alerts')&&pushAllowedHere()?await pushState():'';
-    const n=due.find(x=>!(x.action==='alerts'&&alerts==='on')&&!(x.action==='support'&&supIsOpen()));
+    const n=due.find(x=>!(x.action==='alerts'&&alerts==='on')&&!(x.action==='support'&&supIsOpen())&&!(x.action==='submit'&&wzOnSubmitPage()));
     if(!n)return;
     if(box.classList.contains('open')||document.getElementById('tc-overlay')?.classList.contains('open'))return;
     sessionStorage.setItem('blk_notice_'+n.id,'1');
-    const reply=n.action==='support';
-    const offer=reply||(n.action==='alerts'&&alerts==='off');
+    const reply=n.action==='support',release=n.action==='submit';
+    const offer=reply||release||(n.action==='alerts'&&alerts==='off');
     const act=document.getElementById('un-act');act.style.display=offer?'':'none';
-    act.innerHTML=reply?'<i class="ti ti-message-circle"></i> Open Support':'<i class="ti ti-bell"></i> Turn on alerts';
-    act.onclick=reply?()=>{closeUserNotice();openSupportChat();}:()=>{closeUserNotice();pushEnable();};
+    act.innerHTML=reply?'<i class="ti ti-message-circle"></i> Open Support':release?'<i class="ti ti-upload"></i> Go to Submit':'<i class="ti ti-bell"></i> Turn on alerts';
+    act.onclick=reply?()=>{closeUserNotice();openSupportChat();}:release?()=>{closeUserNotice();goPage('submit',null);}:()=>{closeUserNotice();pushEnable();};
     const ok=document.getElementById('un-ok');ok.textContent=offer?'Not now':'Got it';ok.className=offer?'btn adm-btn-sec':'btn btn-gold';
     document.getElementById('un-h').textContent=n.title;
     document.getElementById('un-body').textContent=n.body;
