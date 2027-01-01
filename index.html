@@ -526,10 +526,10 @@ html:has(#landing.active),body:has(#landing.active){background:#08080C}
 
 /* ── AUTH ── Sign-up, log-in and forgot-password share one screen (#auth). The three screens that follow it (#confirm, #reset-sent, #set-new-pw) wear the same look.
    Everything is scoped by those four ids and the au- prefix, so none of it can reach the dashboard, the landing page or the legal page. */
-html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa).active),body:has(:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa).active){background:#08080C}
-#auth,#confirm,#reset-sent,#set-new-pw,#mfa{--au-bg:#08080C;--au-line:rgba(255,255,255,.08);--au-line2:rgba(255,255,255,.15);--au-text:#F3F0E8;--au-body:#B8B8C4;--au-dim:#8E8E9C;--au-gold:#D4AF37;--au-gold2:#E3C25A;--au-bad:#FF8484;--au-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;--au-gut:clamp(20px,4.2vw,48px);position:relative;overflow:clip;background:var(--au-bg);color:var(--au-body);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark;min-height:100vh;min-height:100dvh}
-:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa) :focus-visible{outline:2px solid var(--au-gold2);outline-offset:3px}   /* the ring follows each control's own shape (pill, square, field) */
-:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa) .au-field input:focus-visible{outline:none}   /* a field shows focus with its gold border and glow instead */
+html:has(:is(#auth,#confirm,#confirm-link,#reset-sent,#set-new-pw,#mfa).active),body:has(:is(#auth,#confirm,#confirm-link,#reset-sent,#set-new-pw,#mfa).active){background:#08080C}
+#auth,#confirm,#confirm-link,#reset-sent,#set-new-pw,#mfa{--au-bg:#08080C;--au-line:rgba(255,255,255,.08);--au-line2:rgba(255,255,255,.15);--au-text:#F3F0E8;--au-body:#B8B8C4;--au-dim:#8E8E9C;--au-gold:#D4AF37;--au-gold2:#E3C25A;--au-bad:#FF8484;--au-display:'Bricolage Grotesque','Inter',system-ui,sans-serif;--au-gut:clamp(20px,4.2vw,48px);position:relative;overflow:clip;background:var(--au-bg);color:var(--au-body);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark;min-height:100vh;min-height:100dvh}
+:is(#auth,#confirm,#confirm-link,#reset-sent,#set-new-pw,#mfa) :focus-visible{outline:2px solid var(--au-gold2);outline-offset:3px}   /* the ring follows each control's own shape (pill, square, field) */
+:is(#auth,#confirm,#confirm-link,#reset-sent,#set-new-pw,#mfa) .au-field input:focus-visible{outline:none}   /* a field shows focus with its gold border and glow instead */
 .au-link:focus-visible,.au-brand:focus-visible{border-radius:6px}   /* text links have no shape of their own: give the ring a soft corner */
 
 /* top bar: same height and gutters as the landing nav, so the logo does not jump when you arrive from the home page */
@@ -603,8 +603,8 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa).active),body:has(:is(#
 .au-foot{margin-top:20px;text-align:center;font-size:15px;line-height:1.5;color:var(--au-dim)}
 
 /* the screens after the form: check your email / reset link sent / set a new password */
-#confirm,#reset-sent,#set-new-pw,#mfa{align-items:center;justify-content:center;padding:32px var(--au-gut)}
-:is(#confirm,#reset-sent,#set-new-pw,#mfa)::before{content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(900px,200%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 17px,rgba(255,255,255,.085) 17px 18px);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0,rgba(0,0,0,.8) 30%,transparent 62%);mask-image:radial-gradient(circle at 50% 50%,#000 0,rgba(0,0,0,.8) 30%,transparent 62%)}
+#confirm,#confirm-link,#reset-sent,#set-new-pw,#mfa{align-items:center;justify-content:center;padding:32px var(--au-gut)}
+:is(#confirm,#confirm-link,#reset-sent,#set-new-pw,#mfa)::before{content:"";position:absolute;z-index:0;left:50%;top:50%;width:min(900px,200%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 17px,rgba(255,255,255,.085) 17px 18px);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 0,rgba(0,0,0,.8) 30%,transparent 62%);mask-image:radial-gradient(circle at 50% 50%,#000 0,rgba(0,0,0,.8) 30%,transparent 62%)}
 .au-note{position:relative;z-index:1;width:100%;max-width:460px;padding:44px 36px 36px;border-radius:22px;text-align:center;background:linear-gradient(180deg,#15151d 0,#0f0f15 100%);border:1px solid var(--au-line2);box-shadow:0 50px 90px -40px rgba(0,0,0,.9),0 0 0 1px rgba(0,0,0,.4)}
 .au-note-icon{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;display:grid;place-items:center;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.4)}
 .au-note-icon i{font-size:28px;line-height:1;color:var(--au-gold)}
@@ -656,7 +656,7 @@ html:has(:is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa).active),body:has(:is(#
   .au-brand img{display:none}   /* the logo and the 'Back to home' button no longer fit side by side: the name stays */
 }
 @media(prefers-reduced-motion:reduce){
-  :is(#auth,#confirm,#reset-sent,#set-new-pw,#mfa) *{transition:none!important}
+  :is(#auth,#confirm,#confirm-link,#reset-sent,#set-new-pw,#mfa) *{transition:none!important}
 }
 .fg{margin-bottom:.875rem}
 .fg label{display:block;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
@@ -4170,6 +4170,18 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
   </div>
 </div>
 
+<!-- ══════════════ CONFIRM FROM THE EMAIL LINK ══════════════ -->
+<div class="view" id="confirm-link">
+  <div class="au-note">
+    <div class="au-note-icon"><i class="ti ti-mail-check" aria-hidden="true"></i></div>
+    <h1>Confirm your email</h1>
+    <p>Tap the button to finish creating your Blakkstone Music account.</p>
+    <button type="button" class="au-btn au-btn-gold" id="confirm-link-btn" onclick="confirmFromLink()">Confirm my email</button>
+    <p class="au-small au-status" id="confirm-link-msg" role="status" aria-live="polite"></p>
+    <p class="au-small">Didn't sign up? You can close this page.</p>
+  </div>
+</div>
+
 <!-- ══════════════ RESET LINK SENT ══════════════ -->
 <div class="view" id="reset-sent">
   <div class="au-note">
@@ -7458,6 +7470,9 @@ function calculateUpgradeDiscount(targetPlan){
 // Read before the library tidies the address: a dead e-mail link comes back as #error=…&error_code=…
 const AUTH_LINK_ERROR=/[#&]error_code=|[#&]error=access_denied/.test(window.location.hash);
 const AUTH_LINK_MSG='That email link has expired or was already used. Only the newest email works. Log in below: if your email still needs confirming, we will offer to send a new link. To reset a password, tap “Forgot password?”.';
+// The sign-up email links to blakkstonemusic.com/#confirm=<token hash>, our own address. What follows the # is never sent to a server.
+const CONFIRM_LINK=window.location.hash.startsWith('#confirm=');
+const CONFIRM_TOKEN=(window.location.hash.match(/^#confirm=([A-Za-z0-9_-]{20,200})$/)||[])[1]||'';
 const sb=supabase.createClient(SB_URL,SB_KEY);
 
 // ── DSP STORES + CHART ──────────────────────────────────
@@ -7948,6 +7963,56 @@ async function resendConfirmEmail(){
     cfCooldown(wait?Math.min(+wait[1],120):30);
   }
 }
+// ── CONFIRM FROM THE EMAIL LINK ──
+// Signed out, the link is only used up when the person taps the button, so a mail scanner that opens links cannot spend it.
+let _linkToken='';
+// 'ok' = signed in · 'dead' = used or expired · 'retry' = no answer from the server, so the link is still good
+async function confirmUseToken(token){
+  try{
+    const {data,error}=await sb.auth.verifyOtp({token_hash:token,type:'email'});
+    if(!error&&data&&data.session)return {result:'ok',user:data.session.user};
+    const status=error&&error.status;
+    return {result:(status>=400&&status<500&&status!==429)?'dead':'retry'};
+  }catch(e){return {result:'retry'};}
+}
+function confirmLinkClean(){history.replaceState(history.state,'',window.location.pathname+window.location.search);}
+function confirmLinkDead(){
+  _linkToken='';confirmLinkClean();showAuth('login');
+  const n=document.getElementById('auth-link-msg');if(n){n.textContent=AUTH_LINK_MSG;n.hidden=false;}
+}
+async function openConfirmLink(session){
+  if(session&&session.user){
+    // Already signed in, often the same link tapped twice. A mail scanner never has a session, so use the link straight away.
+    const r=CONFIRM_TOKEN?await confirmUseToken(CONFIRM_TOKEN):{result:'dead'};
+    confirmLinkClean();
+    await loadProfile(r.result==='ok'?r.user:session.user);
+    if(r.result==='ok')toast('Email confirmed. Welcome to Blakkstone!','ok');
+    else if(r.result==='dead')toast('You are already logged in.','ok');
+    else toast('We could not check that link. Please open it from your email again in a moment.','err',9000);
+  } else if(CONFIRM_TOKEN){
+    _linkToken=CONFIRM_TOKEN;showView('confirm-link');
+  } else confirmLinkDead();
+}
+async function confirmFromLink(){
+  const b=document.getElementById('confirm-link-btn'),msg=document.getElementById('confirm-link-msg');
+  if(!b||b.disabled||!_linkToken)return;
+  b.disabled=true;b.innerHTML='<span class="loader"></span> Please wait...';msg.textContent='';msg.classList.remove('bad');
+  const r=await confirmUseToken(_linkToken);
+  if(r.result==='ok'){
+    _linkToken='';confirmLinkClean();
+    toast('Email confirmed. Welcome to Blakkstone!','ok');
+    try{if(!user)await loadProfile(r.user);}
+    catch(e){console.error('Could not open the dashboard after confirming:',e);window.location.reload();}
+  } else if(r.result==='dead'){
+    confirmLinkDead();
+  } else {
+    msg.classList.add('bad');msg.textContent='We could not reach Blakkstone. Check your connection and try again.';
+  }
+  b.disabled=false;b.textContent='Confirm my email';
+}
+// Pasting the link into a tab that already has the site open only changes what follows the #, so load it properly.
+window.addEventListener('hashchange',()=>{if(window.location.hash.startsWith('#confirm='))window.location.reload();});
+
 async function doAuth(){
   if(authMode==='forgot')return doForgotPasswordRequest();
   const btn=document.getElementById('auth-btn');
@@ -24527,6 +24592,8 @@ function renderSplitRows(){
         toast('This reset link has expired or already been used. Please request a new one.','err');
         showAuth('forgot');
       }
+    } else if(CONFIRM_LINK){
+      await openConfirmLink(session);
     } else if(session?.user){
       await loadProfile(session.user);
       if(AUTH_LINK_ERROR){history.replaceState(history.state,'',window.location.pathname+window.location.search);toast('That email link has expired or was already used. You are already logged in.','err',9000);}
