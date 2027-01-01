@@ -24460,7 +24460,8 @@ function showAdminAlert(title,body){
   el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><div style="font-size:15px;font-weight:700;color:#F4F4F6;margin-bottom:3px">'+esc(title)+'</div><div style="font-size:14px;color:rgba(255,255,255,.7)">'+esc(body)+'</div></div><button type="button" aria-label="Dismiss" onclick="this.parentElement.parentElement.remove()" style="width:36px;height:36px;border-radius:9px;border:1px solid #34343F;background:rgba(255,255,255,.05);cursor:pointer;font-size:18px;color:rgba(255,255,255,.75);flex-shrink:0">×</button></div>';
   document.body.appendChild(el);setTimeout(()=>el.remove(),8000);
 }
-async function requestNotifPermission(){if(Notification.permission==='default') await Notification.requestPermission();}
+// iPhone Safari has no Notification at all unless the site is on the home screen, and some browsers refuse a question nobody tapped for.
+async function requestNotifPermission(){try{if(window.Notification&&Notification.permission==='default')await Notification.requestPermission();}catch(e){}}
 
 // ── SPLIT-SHEET ──────────────────────────────────────────────
 let splitRows=[];
