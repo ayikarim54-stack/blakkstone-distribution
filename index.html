@@ -103,14 +103,13 @@
 window.addEventListener('load',function(){try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('/sw.js').catch(function(){});}catch(e){}});
 </script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
 <link rel="preconnect" href="https://rzfnocgqcompyddlzdjy.supabase.co" crossorigin/>
 <link rel="preconnect" href="https://ipwho.is" crossorigin/>
 <link rel="preconnect" href="https://open.er-api.com" crossorigin/>
-<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"/>
+<link rel="preload" as="script" href="/lib/supabase-js-2.120.0.js"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/></noscript>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<link rel="stylesheet" href="/lib/tabler-icons-2.44.0/tabler-icons.min.css"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -7183,7 +7182,7 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
 </div>
 
 <script>
-/* The library below comes from another server. Without it nothing can start, so say so instead of spinning for ever.
+/* Nothing can start without the library below (our own copy, in /lib). If it does not arrive, say so instead of spinning for ever.
    The timer covers a request that hangs. If the library arrives late, the page carries on and replaces this message. */
 window.blkBootFail=function(title){
   var b=document.getElementById('boot-loader');if(!b)return;
@@ -7195,7 +7194,7 @@ window.blkBootFail=function(title){
 };
 setTimeout(function(){if(!window.supabase)window.blkBootFail('This is taking longer than usual');},20000);
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+<script src="/lib/supabase-js-2.120.0.js"></script>
 <script>if(!window.supabase)window.blkBootFail('Blakkstone couldn\u2019t load');</script>
 <script>
 // Paystack is only needed at checkout, so it is not loaded with the page (a slow paystack.co used to delay the whole app).
