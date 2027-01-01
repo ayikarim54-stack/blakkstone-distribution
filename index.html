@@ -13103,6 +13103,13 @@ async function sendTestNotificationEmail(){
   }
   if(btn){btn.disabled=false;btn.innerHTML='<i class="ti ti-mail"></i> Send Test Notification';}
 }
+// New releases and support messages also buzz the owner's phone (blk_push_admin in the database). Their emails are only
+// for when no phone is set up. A message with no chat id cannot raise that alert, so it is always emailed.
+function phoneCoversIt(type,data){return type==='release_submitted'||(type==='support_message'&&!!(data&&data.conversationId));}
+async function ownerAlertsOn(){
+  try{const {data}=await sb.rpc('blk_owner_alerts_on');return data===true;}
+  catch(e){console.error('Could not check for phone alerts:',e);return false;}
+}
 async function notifyAdminEmail(type,data){
   // Fire-and-forget — a failure here must never block the actual action
   // (release submission, payout request, support message) that triggered
@@ -13113,6 +13120,7 @@ async function notifyAdminEmail(type,data){
   // in the in-app Notifications panel regardless).
   // Returns true when the email was accepted, false when it was not.
   try{
+    if(phoneCoversIt(type,data)&&await ownerAlertsOn())return true;
     const {data:res,error}=await sb.functions.invoke('send-notification-email',{body:{type,data}});
     if(error||(res&&res.error)){
       console.error('Admin email notification failed (the action itself still succeeded):',await explainFnFailure(error,'send-notification-email',res));
