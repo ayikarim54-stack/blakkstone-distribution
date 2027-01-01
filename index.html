@@ -13215,7 +13215,10 @@ async function sendSignupEmails(uid,email,fullName,artistName){
   });
   await once('admin',async()=>{
     if(sentFlags().signup_admin_sent)return true;
-    const ok=await notifyAdminEmail('new_signup',{email,fullName,artistName});
+    // The database sends the owner a phone alert for each new account. The email is only for when no phone is set up.
+    let onPhone=false;
+    try{const {data}=await sb.rpc('blk_owner_alerts_on');onPhone=data===true;}catch(e){console.error('Could not check for phone alerts:',e);}
+    const ok=onPhone||await notifyAdminEmail('new_signup',{email,fullName,artistName});
     if(ok)await remember('signup_admin_sent');
     return ok;
   });
