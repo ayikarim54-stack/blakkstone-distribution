@@ -4174,11 +4174,11 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
 <div class="view" id="confirm-link">
   <div class="au-note">
     <div class="au-note-icon"><i class="ti ti-mail-check" aria-hidden="true"></i></div>
-    <h1>Confirm your email</h1>
-    <p>Tap the button to finish creating your Blakkstone Music account.</p>
+    <h1 id="confirm-link-title">Confirm your email</h1>
+    <p id="confirm-link-text">Tap the button to finish creating your Blakkstone Music account.</p>
     <button type="button" class="au-btn au-btn-gold" id="confirm-link-btn" onclick="confirmFromLink()">Confirm my email</button>
     <p class="au-small au-status" id="confirm-link-msg" role="status" aria-live="polite"></p>
-    <p class="au-small">Didn't sign up? You can close this page.</p>
+    <p class="au-small" id="confirm-link-foot">Didn't sign up? You can close this page.</p>
   </div>
 </div>
 
@@ -7484,9 +7484,11 @@ function calculateUpgradeDiscount(targetPlan){
 // Read before the library tidies the address: a dead e-mail link comes back as #error=…&error_code=…
 const AUTH_LINK_ERROR=/[#&]error_code=|[#&]error=access_denied/.test(window.location.hash);
 const AUTH_LINK_MSG='That email link has expired or was already used. Only the newest email works. Log in below: if your email still needs confirming, we will offer to send a new link. To reset a password, tap “Forgot password?”.';
-// The sign-up email links to blakkstonemusic.com/#confirm=<token hash>, our own address. What follows the # is never sent to a server.
+// The sign-up and reset emails link to blakkstonemusic.com/#confirm=<token hash> and /#reset=<token hash>, our own address. What follows the # is never sent to a server.
 const CONFIRM_LINK=window.location.hash.startsWith('#confirm=');
 const CONFIRM_TOKEN=(window.location.hash.match(/^#confirm=([A-Za-z0-9_-]{20,200})$/)||[])[1]||'';
+const RESET_LINK=window.location.hash.startsWith('#reset=');
+const RESET_TOKEN=(window.location.hash.match(/^#reset=([A-Za-z0-9_-]{20,200})$/)||[])[1]||'';
 const sb=supabase.createClient(SB_URL,SB_KEY);
 
 // ── DSP STORES + CHART ──────────────────────────────────
@@ -7977,13 +7979,27 @@ async function resendConfirmEmail(){
     cfCooldown(wait?Math.min(+wait[1],120):30);
   }
 }
-// ── CONFIRM FROM THE EMAIL LINK ──
+// ── CONFIRM OR RESET FROM AN EMAIL LINK ──
 // Signed out, the link is only used up when the person taps the button, so a mail scanner that opens links cannot spend it.
-let _linkToken='';
+let _linkToken='',_linkKind='confirm';
+let _holdSignIn=false;   // true while a password is being reset, so a sign-in event cannot jump to the dashboard
+let _mfaNext=null;       // what to do after a two-step code, when it is not "open the dashboard"
+const LINK_SCREENS={
+  confirm:{type:'email',title:'Confirm your email',text:'Tap the button to finish creating your Blakkstone Music account.',button:'Confirm my email',foot:"Didn't sign up? You can close this page."},
+  reset:{type:'recovery',title:'Reset your password',text:'Tap the button to choose a new password.',button:'Choose a new password',foot:"Didn't ask for this? Close this page and your password stays the same."}
+};
+function showLinkScreen(kind,token){
+  const c=LINK_SCREENS[kind];_linkKind=kind;_linkToken=token;
+  document.getElementById('confirm-link-title').textContent=c.title;
+  document.getElementById('confirm-link-text').textContent=c.text;
+  document.getElementById('confirm-link-btn').textContent=c.button;
+  document.getElementById('confirm-link-foot').textContent=c.foot;
+  showView('confirm-link');
+}
 // 'ok' = signed in · 'dead' = used or expired · 'retry' = no answer from the server, so the link is still good
-async function confirmUseToken(token){
+async function confirmUseToken(token,type){
   try{
-    const {data,error}=await sb.auth.verifyOtp({token_hash:token,type:'email'});
+    const {data,error}=await sb.auth.verifyOtp({token_hash:token,type:type||'email'});
     if(!error&&data&&data.session)return {result:'ok',user:data.session.user};
     const status=error&&error.status;
     return {result:(status>=400&&status<500&&status!==429)?'dead':'retry'};
@@ -8004,28 +8020,55 @@ async function openConfirmLink(session){
     else if(r.result==='dead')toast('You are already logged in.','ok');
     else toast('We could not check that link. Please open it from your email again in a moment.','err',9000);
   } else if(CONFIRM_TOKEN){
-    _linkToken=CONFIRM_TOKEN;showView('confirm-link');
+    showLinkScreen('confirm',CONFIRM_TOKEN);
   } else confirmLinkDead();
+}
+async function resetLinkDead(){
+  _linkToken='';_holdSignIn=false;confirmLinkClean();
+  let u=null;try{const {data}=await sb.auth.getSession();u=data&&data.session&&data.session.user;}catch(e){}
+  if(u){await loadProfile(u);toast('That reset link has expired or was already used. You are already logged in.','err',9000);}
+  else{showAuth('forgot');toast('This reset link has expired or already been used. Please request a new one.','err',9000);}
+}
+function resetReady(u){
+  const em=document.getElementById('reset-pw-email');if(em)em.textContent=u.email||'';
+  showView('set-new-pw');
+}
+// An account with two-step login must enter its code before the server will accept a new password.
+async function resetAfterLink(u){
+  _mfaNext=()=>resetReady(u);
+  if(await mfaGate(u))return;
+  _mfaNext=null;resetReady(u);
+}
+// Never used up on its own, signed in or not: the person asked for a new password, so they tap for it.
+async function openResetLink(){
+  _holdSignIn=true;
+  if(RESET_TOKEN)showLinkScreen('reset',RESET_TOKEN);
+  else await resetLinkDead();
 }
 async function confirmFromLink(){
   const b=document.getElementById('confirm-link-btn'),msg=document.getElementById('confirm-link-msg');
   if(!b||b.disabled||!_linkToken)return;
   b.disabled=true;b.innerHTML='<span class="loader"></span> Please wait...';msg.textContent='';msg.classList.remove('bad');
-  const r=await confirmUseToken(_linkToken);
-  if(r.result==='ok'){
+  const kind=_linkKind,c=LINK_SCREENS[kind];
+  const r=await confirmUseToken(_linkToken,c.type);
+  if(r.result==='ok'&&kind==='reset'){
+    _linkToken='';confirmLinkClean();
+    try{await resetAfterLink(r.user);}
+    catch(e){console.error('Could not open the new password screen:',e);window.location.reload();}
+  } else if(r.result==='ok'){
     _linkToken='';confirmLinkClean();
     toast('Email confirmed. Welcome to Blakkstone!','ok');
     try{if(!user)await loadProfile(r.user);}
     catch(e){console.error('Could not open the dashboard after confirming:',e);window.location.reload();}
   } else if(r.result==='dead'){
-    confirmLinkDead();
+    if(kind==='reset')await resetLinkDead();else confirmLinkDead();
   } else {
     msg.classList.add('bad');msg.textContent='We could not reach Blakkstone. Check your connection and try again.';
   }
-  b.disabled=false;b.textContent='Confirm my email';
+  b.disabled=false;b.textContent=c.button;
 }
 // Pasting the link into a tab that already has the site open only changes what follows the #, so load it properly.
-window.addEventListener('hashchange',()=>{if(window.location.hash.startsWith('#confirm='))window.location.reload();});
+window.addEventListener('hashchange',()=>{if(/^#(confirm|reset)=/.test(window.location.hash))window.location.reload();});
 
 async function doAuth(){
   if(authMode==='forgot')return doForgotPasswordRequest();
@@ -13920,6 +13963,7 @@ async function doPasswordUpdate(){
   if(btn.disabled)return; // still waiting for the answer: a second Enter must not send a second request
   btn.disabled=true;btn.innerHTML='<span class="loader"></span> Updating...';
   await updatePassword('new-pw','new-pw2',async(data)=>{
+    _holdSignIn=false;
     history.replaceState(null,'',window.location.pathname);
     toast('Password updated! Welcome back.','ok');
     if(data.user)await loadProfile(data.user);
@@ -24005,14 +24049,15 @@ async function mfaVerify(){
     const {error:ve}=await sb.auth.mfa.verify({factorId:fac.id,challengeId:ch.id,code});
     if(ve){msg.textContent="That code didn't work. Wait for a new code in your app and try again.";inp.value='';inp.focus();btn.disabled=false;btn.textContent='Verify';return;}
     const u=_mfaUser;
-    await loadProfile(u);
+    if(_mfaNext){const next=_mfaNext;_mfaNext=null;next();}
+    else await loadProfile(u);
   }catch(e){
     console.error('Two-step verify error:',e);
     msg.textContent='Could not check the code: '+(e.message||'please try again.');
   }
   btn.disabled=false;btn.textContent='Verify';
 }
-async function mfaCancel(){try{await sb.auth.signOut();}catch(e){}user=null;profile=null;_mfaUser=null;showView('landing');}
+async function mfaCancel(){try{await sb.auth.signOut();}catch(e){}user=null;profile=null;_mfaUser=null;_mfaNext=null;_holdSignIn=false;showView('landing');}
 let _mfaOffArm=false,_mfaOffTimer=null;
 async function mfaRenderStatus(){
   const box=document.getElementById('pf-mfa');if(!box)return;
@@ -24606,6 +24651,8 @@ function renderSplitRows(){
         toast('This reset link has expired or already been used. Please request a new one.','err');
         showAuth('forgot');
       }
+    } else if(RESET_LINK){
+      await openResetLink();
     } else if(CONFIRM_LINK){
       await openConfirmLink(session);
     } else if(session?.user){
@@ -24633,7 +24680,7 @@ function renderSplitRows(){
   }
   try{const flash=sessionStorage.getItem('_flash');if(flash){sessionStorage.removeItem('_flash');toast(flash,'err',9000);}}catch(e){}
   sb.auth.onAuthStateChange(async(event,session)=>{
-    if(event==='SIGNED_IN'&&session?.user&&!user&&!isRecovery)await loadProfile(session.user);
+    if(event==='SIGNED_IN'&&session?.user&&!user&&!isRecovery&&!_holdSignIn)await loadProfile(session.user);
     if(event==='USER_UPDATED'&&session?.user){
       const oldEmail=user?.email;
       user=session.user;
