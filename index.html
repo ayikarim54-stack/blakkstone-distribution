@@ -1059,6 +1059,10 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .pay-hint b{display:block;margin-bottom:2px}
 .pay-hint ul{margin:4px 0 0;padding-left:18px}
 .pay-hint .pw-link{padding:6px 0}
+.pay-wa{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:.625rem 0 .25rem;padding:.5rem .75rem;border-radius:9px;border:1px solid var(--gold);color:var(--gold);font-weight:700;text-decoration:none;text-align:center}
+.pay-wa i{font-size:18px;color:#25d366}
+.pay-wa:hover{background:rgba(212,175,55,.12)}
+.pay-wa[hidden]{display:none}
 .pay-modal .modal-actions{flex:none;margin:0;padding:1rem 2rem;gap:10px;border-top:1px solid #23232D}
 .pay-modal .modal-actions .btn{min-height:44px;justify-content:center;font-size:14px}
 .pay-modal .modal-actions .btn-ghost{border:1px solid #3A3A48;color:#B8B8C4}
@@ -7185,10 +7189,10 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
     <div class="pay-hint" id="pay-fail-hint" role="status" hidden>
       <b>Payment not completed</b>
       <ul>
-        <li>Mobile Money: check the network and number, then approve the prompt on your phone. If none appears, dial *170# (MTN) and open My Approvals.</li>
-        <li>Card: international cards are sometimes declined. Try Mobile Money or another card.</li>
-        <li>Still stuck? Try again in a minute.</li>
+        <li id="pay-momo-tip">Mobile Money: check the network and number, then approve the prompt on your phone. If none appears, dial *170# (MTN) and open My Approvals.</li>
+        <li>Card: international cards are sometimes declined. <span id="pay-card-tip">Try Mobile Money or another card.</span></li>
       </ul>
+      <a id="pay-wa" class="pay-wa" target="_blank" rel="noopener" hidden><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Get help on WhatsApp</a>
       <button type="button" class="pw-link" onclick="openVerifyPayment()">Charged but your plan is not active? Check my payment</button>
     </div>
     <div class="modal-actions">
@@ -22386,12 +22390,17 @@ function openSupportChat(opts){
 }
 // Blakkstone Support on WhatsApp, for signed-in artists. The first message says who is writing.
 const SUPPORT_WHATSAPP='15109692230';
+// '' when there is no button to offer: signed out, the admin, or a blocked account
+function supWaLink(ask){
+  if(!user||isAdmin()||profile?.status_flag==='blocked')return '';
+  const who=(profile?.artist_name||profile?.full_name||'').trim(),id=profile?.account_id;
+  return 'https://wa.me/'+SUPPORT_WHATSAPP+'?text='+encodeURIComponent('Hi Blakkstone Support'+(who?', this is '+who:'')+(id?' (account '+id+')':'')+'. '+(ask||''));
+}
 function supWhatsApp(){
   const a=document.getElementById('sup-wa');if(!a)return;
-  if(!user||isAdmin()||profile?.status_flag==='blocked'){a.style.display='none';a.removeAttribute('href');return;}
-  const who=(profile?.artist_name||profile?.full_name||'').trim(),id=profile?.account_id;
-  a.href='https://wa.me/'+SUPPORT_WHATSAPP+'?text='+encodeURIComponent('Hi Blakkstone Support'+(who?', this is '+who:'')+(id?' (account '+id+')':'')+'. ');
-  a.style.display='';
+  const url=supWaLink('');
+  if(url)a.href=url;else a.removeAttribute('href');
+  a.style.display=url?'':'none';
 }
 function closeSupportChat(){
   const popup=document.getElementById('chat-widget-popup');
@@ -23964,7 +23973,16 @@ function openPaystack(plan){
 // not set up yet, or the note cannot be saved, checkout carries on exactly as before). A later job emails people whose payment never arrived.
 function notePayAttempt(ref,plan,usd){try{if(!user?.id)return;Promise.resolve(sb.from('payment_attempts').insert({user_id:user.id,ref,plan,usd})).catch(()=>{});}catch(e){}}
 function notePayOutcome(ref,outcome){try{if(!user?.id)return;Promise.resolve(sb.from('payment_attempts').update({outcome,updated_at:new Date().toISOString()}).eq('ref',ref)).catch(()=>{});}catch(e){}}
-function payHint(show){const h=document.getElementById('pay-fail-hint');if(h)h.hidden=!show;}
+function payHint(show){
+  const h=document.getElementById('pay-fail-hint');if(!h)return;
+  if(show){
+    const momo=payChannels().includes('mobile_money'),wa=document.getElementById('pay-wa'),url=supWaLink('I need help paying for the '+(PLANS[selectedPlan]?.label||'')+' plan.');
+    document.getElementById('pay-momo-tip').hidden=!momo;
+    document.getElementById('pay-card-tip').textContent=momo?'Try Mobile Money or another card.':'Try another card.';
+    wa.hidden=!url;if(url)wa.href=url;else wa.removeAttribute('href');
+  }
+  h.hidden=!show;
+}
 function closePaystack(){payHint(false);document.getElementById('pay-overlay').classList.remove('open');currentUpgradeDiscount=null;currentReferralDiscount=null;}
 // Referral reward discounts are discontinued entirely (the checkout check
 // that used to populate this was removed). It stays declared and always null
