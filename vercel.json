@@ -75,6 +75,9 @@
     },
     "api/sitemap.js": {
       "includeFiles": "index.html"
+    },
+    "api/store-links.js": {
+      "includeFiles": "index.html"
     }
   },
   "images": {

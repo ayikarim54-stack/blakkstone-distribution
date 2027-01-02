@@ -6771,7 +6771,9 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
           <!-- ── STORE LINKS (b120) ── -->
           <div class="admin-section" id="admin-storelinks">
             <div class="ax-bar">
-              <p class="ax-p" style="flex:1;margin:0">Paste each release's store links here once it is out. Fans see them as buttons on the release's smart link.</p>
+              <p class="ax-p" style="flex:1;margin:0">Paste each release's store links here once it is out, or look up Apple Music and Deezer by UPC. Fans see them as buttons on the release's smart link.</p>
+              <button type="button" class="ax-btn primary" id="sl-find-all" onclick="slFindAll(this)"><i class="ti ti-search"></i> Find links for all</button>
+              <button type="button" class="ax-btn" id="sl-save-all" onclick="slSaveAll(this)" style="display:none"></button>
               <button type="button" class="ax-btn" onclick="loadStoreLinks()"><i class="ti ti-refresh"></i> Reload</button>
             </div>
             <div class="ax-bar" style="gap:10px;flex-wrap:wrap">
@@ -18662,7 +18664,7 @@ const AX_TABS={
   messages:['Messages','Conversations with artists, and a way to write to one.'],
   broadcast:['Broadcast','Send one announcement to many artists at once.'],
   notifications:['Alerts','Requests and items that are waiting for you.'],
-  storelinks:['Store links','Add each release\'s store links by hand. Fans see them on its smart link.'],
+  storelinks:['Store links','Add each release\'s store links. Fans see them on its smart link.'],
   activitylog:['Activity log','A record of what admins changed, and when.'],
   storage:['Storage','How full your file space is, and which files nothing is using.'],
   backup:['Backup','A copy of your records that you keep yourself.'],
@@ -18780,7 +18782,7 @@ function switchRoyTab(tab,el){
 }
 
 // ── ADMIN: STORE LINKS (b120) ──
-let _slRows=[],_slFilter='needs';
+let _slRows=[],_slFilter='needs',_slFound={},_slBusy=false;
 const SL_HOSTS={
   'Spotify':/(^|\.)spotify\.com$|(^|\.)spotify\.link$|(^|\.)spoti\.fi$/,
   'Apple Music':/(^|\.)apple\.com$|(^|\.)apple$/,
@@ -18807,9 +18809,10 @@ async function loadStoreLinks(){
   const box=document.getElementById('sl-list');if(!box)return;
   box.innerHTML='<div class="ax-empty"><span class="loader"></span></div>';
   try{
-    const {data,error}=await sb.from('releases').select('id,user_id,title,artist,status,artwork_url,platform_links,external_smart_link_url,release_date').in('status',['live','approved']).order('release_date',{ascending:false});
+    const {data,error}=await sb.from('releases').select('id,user_id,title,artist,status,artwork_url,platform_links,external_smart_link_url,release_date,upc').in('status',['live','approved']).order('release_date',{ascending:false});
     if(error)throw error;
     _slRows=(data||[]).slice().sort((a,b)=>String(b.release_date||'').localeCompare(String(a.release_date||'')));
+    _slFound={};
     renderStoreLinks();
   }catch(e){
     console.error('loadStoreLinks:',e);
@@ -18843,11 +18846,13 @@ function renderStoreLinks(){
     const fields=DSP_STORES.filter(s=>s.logo).map(s=>{
       const id='sl-in-'+r.id+'-'+s.name.replace(/\W/g,'');
       return '<div class="sl-adm-f"><label for="'+id+'"><i class="ti '+({'Spotify':'ti-brand-spotify','Apple Music':'ti-brand-apple','YouTube Music':'ti-brand-youtube','Amazon Music':'ti-brand-amazon'}[s.name]||'ti-music')+'" aria-hidden="true"></i>'+esc(s.name)+'</label>'
-        +'<input id="'+id+'" class="ax-in" type="url" inputmode="url" autocomplete="off" data-store="'+esc(s.name)+'" value="'+esc(links[s.name]||'')+'" placeholder="Paste the '+esc(s.name)+' link" oninput="slInputCheck(this)"><div class="sl-adm-hint" aria-live="polite"></div></div>';
+        +'<input id="'+id+'" class="ax-in" type="url" inputmode="url" autocomplete="off" data-store="'+esc(s.name)+'" value="'+esc(links[s.name]||slFoundUrl(r.id,s.name))+'" placeholder="Paste the '+esc(s.name)+' link" oninput="slInputCheck(this)"><div class="sl-adm-hint" aria-live="polite"></div></div>';
     }).join('');
     const warnLive=r.status!=='live'?'<p class="ax-p" style="margin:10px 0 0;color:#fbbf24">This release is not live yet. Fans only see these buttons once it is marked Live.</p>':'';
     return '<details class="sl-adm-row" data-id="'+esc(r.id)+'"'+(open.has(r.id)?' open':'')+'><summary>'+art+'<div class="sl-adm-t"><b>'+esc(r.title||'Untitled')+'</b><span>'+esc(r.artist||'')+' · '+esc(AX_REL_LABEL[r.status]||r.status)+'</span></div>'+pill+'<i class="ti ti-chevron-down" aria-hidden="true"></i></summary>'
-      +'<div class="sl-adm-body">'+warnLive+fields
+      +'<div class="sl-adm-body">'+warnLive
+      +'<div class="sl-adm-find">'+(r.upc?'<button type="button" class="ax-btn sm" onclick="slFindOne(\''+esc(r.id)+'\',this)"><i class="ti ti-search"></i> Find Apple Music and Deezer</button>':'<p class="ax-hint">No UPC is saved for this release, so links cannot be looked up.</p>')
+      +'<div class="sl-adm-found" aria-live="polite">'+slFoundHtml(r)+'</div></div>'+fields
       +'<div class="sl-adm-ext"><p>Have a ready-made smart link (for example from ONErpm)? Paste it here and fans go straight there. The store boxes above are then not used.</p>'
       +'<div class="sl-adm-f" style="margin-top:0"><label for="sl-ext-'+esc(r.id)+'"><i class="ti ti-external-link" aria-hidden="true"></i>ONErpm link</label><input id="sl-ext-'+esc(r.id)+'" class="ax-in" type="url" inputmode="url" autocomplete="off" data-ext="1" value="'+esc(r.external_smart_link_url||'')+'" placeholder="https://onerpm.link/..." oninput="slInputCheck(this)"><div class="sl-adm-hint" aria-live="polite"></div></div></div>'
       +'<div class="sl-adm-actions"><button type="button" class="ax-btn primary" onclick="saveStoreLinks(\''+esc(r.id)+'\',this)"><i class="ti ti-device-floppy"></i> Save links</button>'
@@ -18864,7 +18869,102 @@ function slCopy(id){
   const r=_slRows.find(x=>x.id===id);if(!r)return;
   navigator.clipboard.writeText(shareCardLink(r)).then(()=>toast('Smart link copied','ok')).catch(()=>toast('Could not copy. Open the smart link and copy it from the address bar.','err'));
 }
-async function saveStoreLinks(id,btn){
+// ── Look the links up by UPC (Apple Music and Deezer). Found links only fill the boxes: nothing is saved until you save. ──
+const SL_FINDS=[['apple','Apple Music'],['deezer','Deezer']];
+const slPlain=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/\(.*?\)|\[.*?\]/g,'').replace(/ - (single|ep)\s*$/,'').replace(/[^\p{L}\p{N}]/gu,'');
+// The store's title should be ours, give or take an artist name or "- Single" on either side.
+function slSameSong(r,hit){const a=slPlain(r.title),b=slPlain(hit&&hit.title);return !!a&&!!b&&(a.includes(b)||b.includes(a));}
+function slFoundUrl(id,store){
+  const f=_slFound[id];if(!f)return '';
+  const k=SL_FINDS.find(x=>x[1]===store);return k&&f[k[0]]?f[k[0]].url:'';
+}
+function slFoundHtml(r){
+  const f=_slFound[r.id];if(!f)return '';
+  return SL_FINDS.map(([k,name])=>{
+    const hit=f[k];
+    if(!hit)return '<p class="ax-hint">'+name+': '+((f.failed||[]).includes(name)?'did not answer. Try again in a minute.':'not found for this UPC yet.')+'</p>';
+    const ok=slSameSong(r,hit);
+    return '<p class="ax-hint"'+(ok?'':' style="color:#fbbf24"')+'>'+name+': '+(ok?'found':'check this one, the store calls it')+' “'+esc(hit.title)+'” by '+esc(hit.artist)+'. <a href="'+esc(safeUrl(hit.url)||'#')+'" target="_blank" rel="noopener">Open</a></p>';
+  }).join('');
+}
+async function slLookup(upc){
+  const {data:s}=await sb.auth.getSession();
+  const res=await fetch('/api/store-links',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.session?s.session.access_token:'')},body:JSON.stringify({upc})});
+  const j=await res.json().catch(()=>null);
+  if(!res.ok||!j||!j.ok)throw new Error((j&&j.error)||'the lookup did not answer ('+res.status+')');
+  return j;
+}
+// Fills only empty boxes, without redrawing the list, so nothing you typed is lost.
+function slShowFound(r){
+  const row=document.querySelector('#sl-list details[data-id="'+r.id+'"]');if(!row)return;
+  row.querySelectorAll('input[data-store]').forEach(inp=>{const u=slFoundUrl(r.id,inp.dataset.store);if(u&&!inp.value.trim()){inp.value=u;slInputCheck(inp);}});
+  const box=row.querySelector('.sl-adm-found');if(box)box.innerHTML=slFoundHtml(r);
+}
+async function slFind(r){
+  _slFound[r.id]=await slLookup(r.upc);
+  slShowFound(r);
+  return !!(_slFound[r.id].apple||_slFound[r.id].deezer);
+}
+async function slFindOne(id,btn){
+  const r=_slRows.find(x=>x.id===id);if(!isAdmin()||!r||_slBusy)return;
+  _slBusy=true;if(btn)btn.disabled=true;
+  try{
+    if(await slFind(r))toast('Found. Check the links, then tap Save links.','ok');
+    else toast((_slFound[id].failed||[]).length?'A store did not answer. Try again in a minute.':'Neither store has this UPC yet','err');
+  }catch(e){console.error('Store link lookup:',e);toast('Could not look it up: '+e.message,'err');}
+  finally{_slBusy=false;if(btn)btn.disabled=false;slSaveAllButton();}
+}
+async function slFindAll(btn){
+  if(!isAdmin()||_slBusy)return;
+  const todo=_slRows.filter(r=>slNeeds(r)&&r.upc);
+  if(!todo.length){toast('No release that needs links has a UPC','err');return;}
+  _slBusy=true;btn.disabled=true;
+  let found=0,errors=0,last='';
+  try{
+    for(let i=0;i<todo.length;i++){
+      btn.textContent='Looking '+(i+1)+' of '+todo.length+'…';
+      try{
+        if(await slFind(todo[i])){
+          found++;
+          const row=document.querySelector('#sl-list details[data-id="'+todo[i].id+'"]');if(row)row.open=true;
+        }
+        errors=0;
+      }catch(e){console.error('Store link lookup:',e);last=e.message;if(++errors>=2)break;}
+      if(i<todo.length-1)await new Promise(ok=>setTimeout(ok,3000));   // Apple allows only a few lookups a minute
+    }
+    if(errors>=2)toast('Stopped: '+last,'err');
+    else toast(found?'Found links for '+found+' of '+todo.length+'. Check them, then save.':'No links found for these yet',found?'ok':'err');
+  }finally{
+    _slBusy=false;btn.disabled=false;btn.innerHTML='<i class="ti ti-search"></i> Find links for all';
+    slSaveAllButton();
+  }
+}
+// "Save all" covers only releases where every store found shows the same title as ours.
+function slReady(){
+  return _slRows.filter(r=>{
+    const f=_slFound[r.id];if(!f)return false;
+    const hits=SL_FINDS.map(x=>f[x[0]]).filter(Boolean);
+    return hits.length&&hits.every(h=>slSameSong(r,h))&&!!document.querySelector('#sl-list details[data-id="'+r.id+'"]');
+  });
+}
+function slSaveAllButton(){
+  const b=document.getElementById('sl-save-all');if(!b)return;
+  const n=slReady().length;
+  b.style.display=n?'':'none';b.innerHTML='<i class="ti ti-device-floppy"></i> Save '+n+' found';
+}
+async function slSaveAll(btn){
+  if(!isAdmin()||_slBusy)return;
+  const list=slReady();if(!list.length)return;
+  if(!confirm('Save the links for these '+list.length+'?\n\n'+list.map(r=>r.title+' — '+(r.artist||'')).join('\n')))return;
+  _slBusy=true;btn.disabled=true;
+  let done=0;
+  try{for(const r of list)if(await saveStoreLinks(r.id,null,true))done++;}
+  finally{
+    _slBusy=false;btn.disabled=false;slSaveAllButton();
+    toast(done===list.length?'Saved links for '+done:'Saved '+done+' of '+list.length+'. Check the rest.',done===list.length?'ok':'err');
+  }
+}
+async function saveStoreLinks(id,btn,quiet){
   if(!isAdmin())return;
   const r=_slRows.find(x=>x.id===id);if(!r)return;
   const row=document.querySelector('#sl-list details[data-id="'+id+'"]');if(!row)return;
@@ -18886,8 +18986,10 @@ async function saveStoreLinks(id,btn){
     r.platform_links=links;r.external_smart_link_url=ext||null;
     [_releaseMap[id],(typeof allReleasesCache!=='undefined'?allReleasesCache:[]).find(x=>x.id===id)].forEach(o=>{if(o){o.platform_links=links;o.external_smart_link_url=ext||null;}});
     sb.from('admin_audit_log').insert({target_user_id:r.user_id,field:'store_links',old_value:String(oldN)+' stores',new_value:String(slLinkCount(r))+' stores'+(ext?' + ONErpm link':''),changed_by:user?.email||'Admin'}).then(({error:e2})=>{if(e2)console.error('Audit log insert error (the change itself succeeded):',e2);});
-    toast('Store links saved','ok');
-    renderStoreLinks();
+    delete _slFound[id];
+    if(!quiet)toast('Store links saved','ok');
+    renderStoreLinks();slSaveAllButton();
+    return true;
   }catch(e){
     console.error('saveStoreLinks:',e);toast('Could not save: '+(e.message||'please try again.'),'err');
     if(btn)btn.disabled=false;
