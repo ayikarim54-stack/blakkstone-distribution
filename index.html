@@ -11503,6 +11503,7 @@ function renderPlatformLinksEditor(r){
     +'</div>';
 }
 async function commitExternalSmartLink(releaseId,url){
+  url=slCleanUrl(url);
   if(url&&!/^https?:\/\//i.test(url)){toast('Enter a full URL starting with http:// or https://','err');return false;}
   try{
     const {error}=await sb.from('releases').update({external_smart_link_url:url||null}).eq('id',releaseId);
@@ -11539,7 +11540,7 @@ async function quickSetSmartLink(releaseId){
 async function savePlatformLinks(releaseId){
   const inputs=document.querySelectorAll('#rel-modal-platform-links input[data-platform]');
   const links={};
-  inputs.forEach(inp=>{const v=inp.value.trim();if(v)links[inp.dataset.platform]=v;});
+  inputs.forEach(inp=>{const v=slCleanUrl(inp.value);if(v)links[inp.dataset.platform]=v;});
   const {error}=await sb.from('releases').update({platform_links:links}).eq('id',releaseId);
   if(error){console.error('Save platform links error:',error);toast('Could not save: '+error.message,'err');return;}
   if(_releaseMap[releaseId]){_releaseMap[releaseId].platform_links=links;renderSmartLinkStatus(_releaseMap[releaseId]);}
@@ -18793,6 +18794,17 @@ const SL_HOSTS={
   'Tidal':/(^|\.)tidal\.com$/,
   'Deezer':/(^|\.)deezer\.com$|(^|\.)deezer\.page\.link$|(^|\.)dzr\.page\.link$/
 };
+// Mends two things that go wrong when a link is copied on a phone: Google's extra tracking text, and "?" "=" turned into codes.
+function slCleanUrl(val){
+  let v=String(val||'').trim();
+  if(!/^https?:\/\//i.test(v))return v;
+  const g=v.match(/^https?:\/\/(?:www\.)?google\.[a-z.]+\/url\?(.+)$/i);
+  if(g){const q=new URLSearchParams(g[1]),to=q.get('q')||q.get('url');if(/^https?:\/\//i.test(to||''))v=to;}
+  const at=v.search(/%3F[\w-]+(%3D|=)/i);
+  if(at>0&&!v.includes('?'))v=v.slice(0,at)+'?'+v.slice(at+3).replace(/%3D/gi,'=').replace(/%26/g,'&');
+  if(/&ved=/.test(v))v=v.replace(/&(sa|ved|usg|opi|rct|esrc|cd|cad|uact)=[^&#]*/g,'');
+  return v;
+}
 // '' = fine or empty, 'bad' = cannot be saved, otherwise a soft warning that still saves
 function slCheckUrl(store,val){
   const v=String(val||'').trim();if(!v)return {level:'',msg:''};
@@ -18862,7 +18874,10 @@ function renderStoreLinks(){
 }
 function slInputCheck(inp){
   const hint=inp.parentElement.querySelector('.sl-adm-hint');
+  const typed=inp.value.trim(),clean=slCleanUrl(typed);
+  if(clean!==typed)inp.value=clean;
   const c=slCheckUrl(inp.dataset.ext?'':inp.dataset.store,inp.value);
+  if(!c.msg&&clean!==typed)c.msg='Tidied the pasted link';
   if(hint){hint.textContent=c.msg;hint.className='sl-adm-hint'+(c.level==='bad'?' bad':'');}
 }
 function slCopy(id){
@@ -18971,12 +18986,13 @@ async function saveStoreLinks(id,btn,quiet){
   const links={...(r.platform_links||{})};
   let bad=null;
   row.querySelectorAll('input[data-store]').forEach(inp=>{
-    const v=inp.value.trim();slInputCheck(inp);
+    slInputCheck(inp);const v=inp.value.trim();
     if(v&&slCheckUrl(inp.dataset.store,v).level==='bad'&&!bad)bad=inp;
     if(v)links[inp.dataset.store]=v;else delete links[inp.dataset.store];
   });
-  const extInp=row.querySelector('input[data-ext]');const ext=(extInp?.value||'').trim();
-  if(extInp){slInputCheck(extInp);if(ext&&slCheckUrl('',ext).level==='bad'&&!bad)bad=extInp;}
+  const extInp=row.querySelector('input[data-ext]');if(extInp)slInputCheck(extInp);
+  const ext=(extInp?.value||'').trim();
+  if(extInp){if(ext&&slCheckUrl('',ext).level==='bad'&&!bad)bad=extInp;}
   if(bad){toast('Fix the link marked in red first','err');bad.focus();return;}
   if(btn)btn.disabled=true;
   try{
