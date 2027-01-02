@@ -1109,6 +1109,7 @@ body.admin-only .dash-topnav-links>:not(#admin-nav):not([title="Profile"]),
 body.admin-only #mobile-nav>:not(#mob-admin):not(#mob-profile),
 body.admin-only #artist-notif-btn,
 body.admin-only #announcement-banner,
+body.admin-only #notice-bar,
 body.admin-only #chat-widget-btn,
 body.admin-only #chat-widget-popup,
 body.admin-only #page-profile .artist-only{display:none!important}
@@ -4375,6 +4376,13 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
     </div>
   </div>
 
+  <!-- NOTICE BAR: one message for everyone, switched on in Admin → Broadcast -->
+  <div id="notice-bar" class="ann-bar" style="display:none" role="status">
+    <div class="ann-inner">
+      <span id="notice-bar-text" class="ann-text"></span>
+      <button type="button" class="ann-close" aria-label="Dismiss notice" onclick="closeNoticeBar()"><i class="ti ti-x"></i></button>
+    </div>
+  </div>
   <!-- ANNOUNCEMENT BANNER -->
   <div id="announcement-banner" class="ann-bar" style="display:none">
     <div class="ann-inner">
@@ -6697,6 +6705,14 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
 
           <!-- ── BROADCAST ── -->
           <div class="admin-section" id="admin-broadcast">
+            <section class="ax-card" style="margin-bottom:18px">
+              <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-info-circle"></i> Notice bar for everyone</h2></div>
+              <p class="ax-hint" style="margin-bottom:14px">A message at the top of every artist's screen, including people who sign up later. No email or pop-up is sent.</p>
+              <div class="ax-field"><label class="ax-lab" for="nb-text">Message</label><textarea id="nb-text" class="ax-ta" maxlength="200" style="min-height:70px" placeholder="e.g. Stores are slower than usual over the holidays. Pick a release date at least 3 weeks ahead."></textarea></div>
+              <div class="ax-field"><label class="ax-lab" for="nb-until">Last day to show it</label><input id="nb-until" class="ax-in" type="date"></div>
+              <p class="ax-hint" id="nb-state" role="status"></p>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="ax-btn primary" id="nb-save" onclick="saveNoticeBar()">Show the notice</button><button type="button" class="ax-btn" id="nb-off" onclick="clearNoticeBar()" style="display:none">Take it down</button></div>
+            </section>
             <div class="ax-grid2">
               <section class="ax-card">
                 <div class="ax-card-h"><h2 class="ax-card-t"><i class="ti ti-speakerphone"></i> Broadcast to artists</h2></div>
@@ -9397,6 +9413,7 @@ function enterDashboard(){
     if(maNav)maNav.style.display=_rm>0?'':'none';
     document.body.classList.toggle('admin-only',adminOnly());
     showView('dashboard');
+    loadNoticeBar();
     const {page:pathPage,sub:pathSub}=parsePath();
     const validPages=['overview','releases','submit','myartists','analytics','royalties','payout','upgrade','profile','admin'];
     const page=pageFor(validPages.includes(pathPage)?pathPage:'overview');
@@ -18904,7 +18921,7 @@ function switchAdminTab(tab,el){
   if(tab==='messages')loadAdminMessages();
   if(tab==='notifications')loadNotifications();
   if(tab==='reports')loadAdminReports();
-  if(tab==='broadcast'){loadBroadcastHistory();loadArtistPopups();}
+  if(tab==='broadcast'){loadBroadcastHistory();loadArtistPopups();loadNoticeAdmin();}
   if(tab==='streams'){initAdminStreams();loadAdminStreamsRecent();}
   if(tab==='royalties'){initAdminRoyalties();}
   if(tab==='activitylog')loadAdminActivityLog();
@@ -19105,7 +19122,7 @@ async function loadAdminActivityLog(){
       payout_status:'Payout status changed',payout_deleted:'Payout deleted',
       plan:'Plan changed',streams:'Streams edited',earnings:'Earnings edited',
       message_deleted:'Message deleted',conversation_deleted:'Conversation deleted',
-      broadcast_sent:'Broadcast sent',account_deletion:'Account deletion processed',
+      broadcast_sent:'Broadcast sent',notice_bar:'Notice bar changed',account_deletion:'Account deletion processed',
       impersonation:'Admin logged in as artist',files_deleted:'Unused files deleted',backup:'Backup made'
     };
     container.innerHTML=logs.map(l=>{
@@ -20639,6 +20656,71 @@ async function copyPayoutDetails(id){
   const text=[(prof.artist_name||prof.full_name||prof.email||'')+' (ref '+payoutRef(p.id)+')',(p.method==='momo'?'Mobile Money '+(p.network||''):'Bank transfer').trim(),p.account||'','Send: GHS '+(net*rate).toFixed(2)+' ($'+net.toFixed(2)+')'].join('\n');
   try{await navigator.clipboard.writeText(text);toast('Payment details copied','ok');}
   catch(e){prompt('Copy the payment details:',text);}
+}
+// ── A notice bar for everyone (Admin → Broadcast): one message with a last day. New accounts see it too. ──
+let _nbRow=null,_nbBusy=false,_nbShown='';
+const nbToday=()=>new Date().toISOString().slice(0,10);   // Ghana time is UTC
+const nbKey=n=>'blk_bar_'+n.updated_at;
+const nbDay=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+async function loadNoticeBar(){
+  const bar=document.getElementById('notice-bar');if(!bar)return;
+  try{
+    const {data,error}=await sb.from('site_notice').select('message,until,updated_at').maybeSingle();
+    if(error)throw error;
+    if(!data||!data.message||!(data.until>=nbToday())||sessionStorage.getItem(nbKey(data))){bar.style.display='none';return;}
+    _nbShown=nbKey(data);
+    document.getElementById('notice-bar-text').textContent=data.message;
+    bar.style.display='flex';
+  }catch(e){bar.style.display='none';console.warn('Notice bar:',e);}
+}
+// Closed for this visit only; a new or reworded notice shows again.
+function closeNoticeBar(){
+  document.getElementById('notice-bar').style.display='none';
+  try{if(_nbShown)sessionStorage.setItem(_nbShown,'1');}catch(e){}
+}
+async function loadNoticeAdmin(){
+  const state=document.getElementById('nb-state');if(!state)return;
+  const text=document.getElementById('nb-text'),until=document.getElementById('nb-until');
+  const {data,error}=await sb.from('site_notice').select('message,until,updated_at').maybeSingle();
+  if(error){state.textContent='Could not read the notice. Open this tab again.';return;}
+  _nbRow=data||null;
+  const on=!!(data&&data.until>=nbToday());
+  if(data&&!text.value)text.value=data.message;
+  until.min=nbToday();
+  if(on)until.value=data.until;
+  else if(!until.value||until.value<nbToday())until.value=new Date(Date.now()+14*864e5).toISOString().slice(0,10);
+  state.textContent=on?'Showing now, up to and including '+nbDay(data.until)+'.':data?'Not showing. The last one ended on '+nbDay(data.until)+'.':'Not showing.';
+  document.getElementById('nb-save').textContent=on?'Update the notice':'Show the notice';
+  document.getElementById('nb-off').style.display=on?'':'none';
+}
+async function saveNoticeBar(){
+  if(!isAdmin()||_nbBusy)return;
+  const message=document.getElementById('nb-text').value.trim(),until=document.getElementById('nb-until').value;
+  if(!message){toast('Write a message first','err');return;}
+  if(!until||until<nbToday()){toast('Choose today or a later day','err');return;}
+  if(!confirm('Show this to every artist until '+nbDay(until)+'?\n\n'+message))return;
+  _nbBusy=true;document.getElementById('nb-save').disabled=true;
+  try{
+    const {data,error}=await sb.from('site_notice').upsert({id:1,message,until,updated_at:new Date().toISOString()}).select('id');
+    if(error||!data||!data.length)throw error||new Error('Nothing was saved');
+    logAudit(null,null,'notice_bar',null,message+' (until '+until+')');
+    toast('The notice is showing','ok');
+    await loadNoticeAdmin();
+  }catch(e){console.error('Notice save:',e);toast('Could not save the notice: '+(e.message||'please try again.'),'err');}
+  finally{_nbBusy=false;document.getElementById('nb-save').disabled=false;}
+}
+async function clearNoticeBar(){
+  if(!isAdmin()||_nbBusy||!confirm('Take the notice down for everyone?'))return;
+  _nbBusy=true;
+  try{
+    const {data,error}=await sb.from('site_notice').delete().eq('id',1).select('id');
+    if(error||!data||!data.length)throw error||new Error('Nothing was removed');
+    logAudit(null,null,'notice_bar',_nbRow?_nbRow.message:null,'taken down');
+    toast('Notice taken down','ok');
+    document.getElementById('nb-text').value='';document.getElementById('notice-bar').style.display='none';
+    await loadNoticeAdmin();
+  }catch(e){console.error('Notice remove:',e);toast('Could not take it down. Refresh and try again.','err');}
+  finally{_nbBusy=false;}
 }
 // ── A popup to one artist (Admin → Broadcast) ──
 let _pnPeople=[],_pnBusy=false;
