@@ -5823,6 +5823,12 @@ var SL={'applemusic':'data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjRkEyNDNDIiByb2xl
         <div class="divhr" id="myartists-pointer-divider" style="display:none"></div>
         <p id="myartists-pointer" style="display:none;font-size:12px;color:rgba(255,255,255,.4)" class="artist-only">Managing multiple artists? Add and remove names on the <a onclick="goPage('myartists',null)" style="color:var(--gold);cursor:pointer">My Artists</a> page.</p>
         </section>
+        <section class="pc" id="prof-cn" style="display:none">
+        <div class="slabel"><i class="ti ti-brand-whatsapp"></i> WhatsApp number</div>
+        <p id="cn-note" style="font-size:12px;color:rgba(255,255,255,.4);line-height:1.6;margin-bottom:.875rem">Optional and private. Only Blakkstone sees it, to reach you about your releases and account. It is not the Booking WhatsApp on your artist page.</p>
+        <div class="fg"><label for="p-cn">Your WhatsApp number</label><input id="p-cn" type="tel" maxlength="20" placeholder="+233 24 123 4567" autocomplete="tel" aria-describedby="cn-note" onkeydown="if(event.key==='Enter')saveContactNumber()"></div>
+        <button type="button" class="btn btn-purple" id="cn-save" onclick="saveContactNumber()"><i class="ti ti-device-floppy"></i> Save number</button>
+        </section>
         <section class="pc" id="prof-push" style="display:none" aria-live="polite"></section>
         <section class="pc">
         <div class="slabel"><i class="ti ti-lock"></i> Change Password</div>
@@ -14397,7 +14403,7 @@ const LEGAL_DOCS={
     ['19. Governing Law',[`These terms are governed by the laws of Ghana. If we cannot settle a disagreement by talking it through, it will be dealt with by the courts of Ghana. If any part of these terms is found unenforceable, the rest still applies.`]],
     ['20. Contact',[`Questions about these terms can be sent to support@blakkstonemusic.com or to Support from within your dashboard.`]]
   ]},
-  privacy:{title:'Privacy Policy',intro:`This policy explains what personal information Blakkstone Music Distribution ("Blakkstone", "we", "us") collects, why, who we share it with, and the choices you have. We are based in Accra, Ghana, and we handle your information in line with the Data Protection Act, 2012 (Act 843) of Ghana.`,sections:[
+  privacy:{title:'Privacy Policy',updated:'2 January 2027',intro:`This policy explains what personal information Blakkstone Music Distribution ("Blakkstone", "we", "us") collects, why, who we share it with, and the choices you have. We are based in Accra, Ghana, and we handle your information in line with the Data Protection Act, 2012 (Act 843) of Ghana.`,sections:[
     ['1. Who We Are',[`Blakkstone Music Distribution is responsible for the personal information described here. You can reach us at support@blakkstonemusic.com or through Support in your dashboard.`]],
     ['2. Information We Collect',[
       `Information you give us:`,
@@ -14406,6 +14412,7 @@ const LEGAL_DOCS={
        `Royalty splits: the names and shares you enter for collaborators and, if you choose to add one, a collaborator's email address. We use it only to show that person their share. Add an email only for someone who is happy for you to do so.`,
        `Collaborations: the email of the artist you invite and the share you agree. After they accept, each of you sees the other's artist name, the release and your own share of its earnings.`,
        `Payout details: the Mobile Money number or bank details you give us so we can pay you.`,
+       `WhatsApp number (optional): if you add one in your Profile, we use it to contact you about your releases and account. Only Blakkstone can see it.`,
        `Messages: what you send to Support and the replies we send back.`,
        `Team and roster details: names and email addresses of team members or artists you add to your account.`],
       `Information about payments: card and Mobile Money details are handled by Paystack, our payment provider, and are not stored by us. We receive confirmation that a payment was made, with its reference, amount, plan and the email on the payment.`,
@@ -18762,6 +18769,7 @@ function axBubble(m,isOut,deleteFn,actions,subject){
 // ── ADMIN ──────────────────────────────────────────────
 let allReleasesCache=[],allUsersCache=[],allPayoutsCache=[];
 let userRelStats={count:{},streams:{},earnings:{}};
+let userWa={};   // account id -> private WhatsApp number (digits), for the Users list
 let payoutProfileMap={};
 function toggleSelectAll(kind,el){
   document.querySelectorAll('.'+kind+'-cb').forEach(cb=>{cb.checked=el.checked;});
@@ -20927,6 +20935,9 @@ async function loadAdminUsers(){
   const relCount={},relStreams={},relEarn={};
   (allRel||[]).forEach(r=>{relCount[r.user_id]=(relCount[r.user_id]||0)+1;relStreams[r.user_id]=(relStreams[r.user_id]||0)+(r.streams||0);relEarn[r.user_id]=(relEarn[r.user_id]||0)+(r.earnings||0);});
   userRelStats={count:relCount,streams:relStreams,earnings:relEarn};
+  const {data:nums,error:numErr}=await sb.from('contact_numbers').select('user_id,whatsapp');
+  if(numErr)console.error('contact numbers:',numErr);
+  userWa=Object.fromEntries((nums||[]).map(n=>[n.user_id,String(n.whatsapp).replace(/\D/g,'')]));
   allUsersCache=data;
   renderAdminUsersTable(data);
   loadBlockedNames();
@@ -21069,6 +21080,10 @@ function axLegalName(p){
   const two=n.split(/\s+/).filter(Boolean).length>=2;
   return two?'<small class="ax-legal">Legal name: '+esc(n)+'</small>':'<small class="ax-legal ax-legal-none">Legal name: not given yet</small>';
 }
+function axWhatsApp(p){
+  const d=userWa[p.id];
+  return d?'<small><a class="ax-wa" href="https://wa.me/'+d+'" target="_blank" rel="noopener" style="color:#34d399"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> +'+d+'</a></small>':'';
+}
 function renderAdminUsersTable(data){
   const tbody=document.getElementById('admin-users-tbody');if(!tbody)return;
   if(!data.length){tbody.innerHTML=axMsgRow(8,'No artists match.');axChips('user');return;}
@@ -21076,7 +21091,7 @@ function renderAdminUsersTable(data){
   tbody.innerHTML=data.map(p=>{
     const name=p.artist_name||p.full_name||p.email;const joined=p.created_at?new Date(p.created_at).toLocaleDateString('en-GB'):'—';
     return '<tr>'
-      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(p.email||'')+'</small>'+axLegalName(p)+(p.status_flag==='blocked'?'<small style="color:#f87171;font-weight:700">Blocked</small>':'')+'</div></td>'
+      +'<td class="ax-c-main" data-l="Artist"><div class="ax-who"><b>'+esc(name)+'</b><small>'+esc(p.email||'')+'</small>'+axWhatsApp(p)+axLegalName(p)+(p.status_flag==='blocked'?'<small style="color:#f87171;font-weight:700">Blocked</small>':'')+'</div></td>'
       +'<td data-l="Account ID"><span class="ax-id">'+esc(p.account_id||'—')+'</span></td>'
       +'<td data-l="Plan"><select class="ax-pillsel" data-s="'+esc(p.plan||'free')+'" aria-label="Plan for '+esc(name)+'" onchange="this.dataset.s=this.value;updateUserPlan(\''+p.id+'\',this.value)">'+axOpts(AX_PLAN_LABEL,p.plan)+'</select></td>'
       +'<td class="r" data-l="Releases">'+(relCount[p.id]||0)+'</td>'
@@ -21097,7 +21112,7 @@ function filterUsers(){
   const q=(document.getElementById('user-search')?.value||'').toLowerCase();
   const plan=document.getElementById('user-plan-filter')?.value||'';
   let data=allUsersCache;
-  if(q) data=data.filter(p=>(p.artist_name||'').toLowerCase().includes(q)||(p.full_name||'').toLowerCase().includes(q)||(p.email||'').toLowerCase().includes(q)||(p.account_id||'').toLowerCase().includes(q));
+  if(q) data=data.filter(p=>(p.artist_name||'').toLowerCase().includes(q)||(p.full_name||'').toLowerCase().includes(q)||(p.email||'').toLowerCase().includes(q)||(p.account_id||'').toLowerCase().includes(q)||(/^\+?[\d\s]{4,}$/.test(q)&&(userWa[p.id]||'').includes(q.replace(/\D/g,'').replace(/^0/,''))));
   if(plan) data=data.filter(p=>p.plan===plan);
   renderAdminUsersTable(data);
 }
@@ -24178,6 +24193,39 @@ function ppFill(){
   ppRenderPhotos();
   const b=document.getElementById('pp-save');if(b)b.style.display=viewer?'none':'';
   try{renderProfileChecklist();pfFillSecurity();mfaRenderStatus();}catch(e){}
+  loadContactNumber();
+}
+// A private number Blakkstone can reach the account owner on. It is not the public Booking WhatsApp, and team members never see it.
+let _cnFor=null;
+const cnOwner=()=>!!user&&!isAdmin()&&activeAccountId()===user.id;
+async function loadContactNumber(){
+  const card=document.getElementById('prof-cn'),inp=document.getElementById('p-cn');if(!card||!inp)return;
+  if(!cnOwner()){card.style.display='none';inp.value='';_cnFor=null;return;}
+  const me=user.id;
+  if(_cnFor!==me){card.style.display='none';inp.value='';}
+  try{
+    const {data,error}=await sb.from('contact_numbers').select('whatsapp').eq('user_id',me).maybeSingle();
+    if(error)throw error;
+    if(!cnOwner()||user.id!==me)return;
+    if(_cnFor!==me||document.activeElement!==inp)inp.value=data?'+'+data.whatsapp:'';
+    _cnFor=me;card.style.display='';
+  }catch(e){console.error('loadContactNumber:',e);}
+}
+async function saveContactNumber(){
+  const inp=document.getElementById('p-cn'),btn=document.getElementById('cn-save');
+  if(!cnOwner()||!inp||btn.disabled)return;
+  const wa=ppCleanWhatsApp(inp.value);
+  if(!wa.ok||wa.v.startsWith('0')){toast('Enter the number with the country code, like +233 24 123 4567','err');inp.focus();return;}
+  btn.disabled=true;
+  try{
+    const {error}=wa.v
+      ?await sb.from('contact_numbers').upsert({user_id:user.id,whatsapp:wa.v},{onConflict:'user_id'})
+      :await sb.from('contact_numbers').delete().eq('user_id',user.id);
+    if(error)throw error;
+    inp.value=wa.v?'+'+wa.v:'';
+    toast(wa.v?'Number saved':'Number removed','ok');
+  }catch(e){console.error('saveContactNumber:',e);toast('Could not save your number. Please try again.','err');}
+  btn.disabled=false;
 }
 // A handle ("@name"), a link, or a link without https:// are fine; anything else with a colon (javascript:, data:, ...) is not.
 function ppCleanSocial(v){
