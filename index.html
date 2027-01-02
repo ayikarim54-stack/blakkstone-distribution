@@ -17121,10 +17121,15 @@ async function wzDropMissingFiles(){
 // under one key per user, rather than one key per draft, since localStorage
 // has no query capability and a single JSON array is simplest to reason
 // about for a handful of drafts.
+// Always a list. Some browsers still hold something else under this key (such as one draft on its own), and
+// treating that as a list stopped the artist deleting any draft.
 function getLocalDrafts(){
   try{
-    const raw=localStorage.getItem(DRAFT_KEY+'_'+activeAccountId());
-    return raw?JSON.parse(raw):[];
+    const v=JSON.parse(localStorage.getItem(DRAFT_KEY+'_'+activeAccountId())||'[]');
+    if(Array.isArray(v))return v.filter(d=>d&&typeof d==='object');
+    if(!v||typeof v!=='object')return [];
+    if(v.state)return [v];
+    return (v.title||(v.tracks&&v.tracks.length))?[{id:v.id||null,state:v}]:[];
   }catch(e){return [];}
 }
 function saveLocalDraft(draftId,state){
